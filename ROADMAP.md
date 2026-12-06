@@ -1,0 +1,210 @@
+# Blockweek — Roadmap (v1)
+
+Derived from `SPEC.md`. On conflict, `SPEC.md` wins.
+
+Each milestone is one Claude Code session, one branch and one PR. A milestone is done when its **Done when** list is true and CI is green. Start each session by pasting the milestone's prompt.
+
+| Milestone | Branch           | Summary                                                        |
+| --------- | ---------------- | -------------------------------------------------------------- |
+| M0        | `m0-scaffold`    | Project scaffold, tooling, CI, GitHub Pages deploy             |
+| M1        | `m1-domain`      | Data model, stores, pure logic, unit tests                     |
+| M2        | `m2-task-list`   | Left panel: task list                                          |
+| M3        | `m3-calendar`    | Right panel: calendar (no drag yet)                            |
+| M4a       | `m4a-dnd-core`   | Drag list→calendar, move, resize                               |
+| M4b       | `m4b-dnd-extras` | Alt-copy, week copy/move, context menu, Playwright             |
+| M5        | `m5-data-safety` | Import/export, backups, sample data, multi-tab, storage errors |
+| M6        | `m6-polish`      | Empty states, a11y, responsive stacking, README, release       |
+
+---
+
+## M0 — Scaffold
+
+**Scope:** TECH-01…19, REL-02 (files only).
+
+**Done when**
+
+- Vite + React + TS strict app renders "Blockweek" on a dark background with Geist fonts.
+- Tailwind v4, ESLint flat config, Prettier (+ tailwind plugin), Vitest with one passing test.
+- `.nvmrc`, `engines`, `package-lock.json`, `"private": true`, MIT `LICENSE`, `src/config.ts` (CONFIG-01).
+- GitHub Actions: CI (lint, typecheck, test, build) and Pages deploy from `main`. The deployed URL loads with correct asset paths.
+- Dependabot config (monthly, npm + actions).
+- dnd-kit API choice checked and written into SPEC.md as TECH-03a; DROP-03 (primary-button-only drag) verified for that version.
+
+**Prompt**
+
+```
+Read CLAUDE.md and SPEC.md (sections 0, 1, 15, 18). Implement milestone M0 from ROADMAP.md on branch m0-scaffold.
+
+1. Scaffold a Vite + React + TypeScript (strict) app with the tooling in TECH-01..19. Install current stable versions; lock them with package-lock.json; pin Node LTS in .nvmrc and engines.
+2. Check the current stable dnd-kit release. Decide between classic @dnd-kit/core + @dnd-kit/sortable and the newer API, explain the choice in 3-4 lines, and add it to SPEC.md as TECH-03a. Confirm whether only the primary mouse button starts a drag (DROP-03).
+3. Add src/config.ts exactly as CONFIG-01.
+4. Add CI and GitHub Pages deploy workflows (TECH-17, TECH-18) and Dependabot (TECH-19).
+5. Render a minimal dark page with the Blockweek name using Geist (TECH-12).
+
+Don't build any features yet. Finish with lint, typecheck, test and build passing, then open a PR.
+```
+
+---
+
+## M1 — Domain logic
+
+**Scope:** DATA-_, TIME-_, STATUS-_, EVT-_, SYNC-_, DROP-02/04/06/07/08/09 placement functions, CAL-05, CAL-07, WEEK-_, UNDO-*, TEST-01/02. No UI beyond what already exists.
+
+**Done when**
+
+- Types and Zod schemas for both stores; migration framework with a v1 baseline.
+- Date helpers with DST tests.
+- `blockStatus`, `taskStatus`, progress, actual-time sum.
+- Store actions for every EVT-* and SYNC-* operation, CRUD for tasks/entries/categories, fractional ordering.
+- Pure placement functions: `snapMinute`, drop placement for grid on/off, overflow pull-back, resize clamp.
+- Overlap layout, chip ordering, copy/move week with duplicate check, move to today.
+- Snapshot undo/redo (20 steps) wired into the data store.
+- Clock store (TIME-01).
+- Unit tests named with rule IDs for everything in TEST-02.
+
+**Prompt**
+
+```
+Read CLAUDE.md and SPEC.md sections 2, 3, 4, 5, 7.3, 8, 9 and 17. Implement milestone M1 from ROADMAP.md on branch m1-domain.
+
+Build only pure logic and stores, no UI:
+- src/domain: types, Zod schemas, migrations, date helpers (TIME-03), blockStatus/taskStatus (STATUS-*), event operations (EVT-*, SYNC-*), drop placement and snapping (DROP-02, 04, 06-09), overlap layout (CAL-05), chip order (CAL-07), week copy/move (WEEK-*), move to today (EVT-12).
+- src/store: data store (persisted to blockweek:data), ui store (blockweek:ui), clock store (TIME-01), snapshot undo/redo (UNDO-*).
+
+Every function that needs the current time takes `now` as a parameter. Write Vitest tests first or alongside, named with rule IDs, covering all of TEST-02 including DST weeks. If any rule is ambiguous, stop and ask me before choosing. Finish with all checks green and open a PR.
+```
+
+---
+
+## M2 — Task list
+
+**Scope:** LIST-_, LAYOUT-01 (top bar shell), LAYOUT-02 (menu shell), LAYOUT-03, LAYOUT-05, COLOR-_, FMT-*, KEY-03/04/05 (list-related keys), UNDO-02/05 toasts.
+
+**Done when**
+
+- Two-panel shell with top bar and `⋯` menu (items can be stubs until their milestone).
+- Card rows, chips, status badge, sub-rows from entries of the displayed week, `+N wk` badge.
+- Quick add, inline title edit, chip popovers, row `⋯` menu, Details popover, Schedule… dialog, Duplicate, Defer/Undefer, Archive, Delete with confirm.
+- Sort, search, filters, flat/grouped view, Completed section, Archive drawer, Manage categories.
+- Reorder by drag in flat manual mode (LIST-10), keyboard reorder.
+- Undo toasts via sonner; `mod+Z` / `mod+Shift+Z`.
+
+**Prompt**
+
+```
+Read CLAUDE.md and SPEC.md sections 6, 12, 13, 14, 11 and 9. Implement milestone M2 from ROADMAP.md on branch m2-task-list.
+
+Build the app shell (top bar, ⋯ app menu, 35/65 split) and the full left-panel task list using the M1 stores and domain functions. Don't put business logic in components; if you need new logic, add it to src/domain with tests. Calendar panel can be a placeholder. Drag from list to calendar is M4a; only list reordering (LIST-10) is in this milestone. Finish with all checks green and open a PR.
+```
+
+---
+
+## M3 — Calendar
+
+**Scope:** CAL-01…12, CAL-14 (menu UI only, actions that exist), CAL-15, CAL-16, DATA-14, KEY-01/02/03 (calendar keys), PERF-*.
+
+**Done when**
+
+- Week navigation with `?week=` URL param, Today, date range.
+- Sticky All-Day area, 24 h grid, scroll to 07:00, now line, today highlight.
+- Blocks rendered with status colours, overlap layout, short-block tooltip, due-date warning icon.
+- Grid toggle with chip-list mode and correct chip order.
+- Block selection, popover, hover `×` and checkbox, Delete/Backspace, Go to task.
+- Minute tick re-renders only time-dependent parts.
+
+**Prompt**
+
+```
+Read CLAUDE.md and SPEC.md sections 7.1, 7.2, 11, 13, 16 and DATA-14. Implement milestone M3 from ROADMAP.md on branch m3-calendar.
+
+Build the weekly calendar panel without drag and drop and without resize (those are M4a). Use the overlap layout and chip ordering functions from M1. Keep re-renders from the clock tick narrow (PERF-01). Finish with all checks green and open a PR.
+```
+
+---
+
+## M4a — Drag and drop core
+
+**Scope:** DROP-01…07, DROP-09…12, CAL-13, KEY-06.
+
+**Done when**
+
+- One DndContext across both panels; droppables per day column and per All-Day cell.
+- List task → calendar creates a block (grid on and off), sub-row → calendar moves the block.
+- Moving blocks inside the calendar in both grid modes, overflow pull-back.
+- Bottom-edge resize with snapping and 24:00 clamp.
+- Click vs drag separated (distance 5), right-click never drags.
+- List reorder still works alongside calendar drops.
+
+**Prompt**
+
+```
+Read CLAUDE.md and SPEC.md section 8, CAL-13 and KEY-06. Implement milestone M4a from ROADMAP.md on branch m4a-dnd-core.
+
+Wire drag and drop using the placement functions from M1 (don't re-implement snapping or placement in components). Use one DndContext for both panels, one droppable per day column plus one per All-Day cell, and compute the minute from pointer y. Implement resize with dedicated pointer handlers, not dnd-kit. Test manually in the browser for each DROP rule and list what you verified in the PR description. Finish with all checks green and open a PR.
+```
+
+---
+
+## M4b — Drag extras, week actions, Playwright
+
+**Scope:** DROP-08, CAL-14 (all actions), EVT-12 UI, WEEK-02…06, LAYOUT-01 (Copy week button), TEST-03.
+
+**Done when**
+
+- Alt/Option drop copies.
+- Full block right-click menu: Mark done, Start/Stop rules, Move to today, Duplicate, Copy to next week, Move to next week, Convert to all-day, Go to task, Defer/Undefer, Delete.
+- "Copy week to next" with counts toast and Undo.
+- Playwright configured; the five smoke tests in TEST-03 pass locally and in CI (export/import test can be marked `fixme` until M5).
+
+**Prompt**
+
+```
+Read CLAUDE.md and SPEC.md sections 7.2, 7.3, DROP-08, EVT-03/04/12 and TEST-03. Implement milestone M4b from ROADMAP.md on branch m4b-dnd-extras.
+
+Add Alt/Option copy on drop, the complete block context menu, Copy week to next week, Move/Copy to next week, with toasts and undo. Set up Playwright and write the TEST-03 smoke tests; add them to CI. Finish with all checks green and open a PR.
+```
+
+---
+
+## M5 — Data safety
+
+**Scope:** IO-*, DATA-15/16/17, LAYOUT-02 items (Clear sample data, Restore pre-import backup), UNDO-04/06.
+
+**Done when**
+
+- Export and import with Zod validation, migration, summary confirm, replace, Undo import, pre-import snapshot and restore.
+- Backup reminder banner with snooze.
+- Sample data seeding, banner, clear action.
+- Multi-tab rehydrate with undo reset.
+- Corrupt-data screen and storage-error banner with Export now.
+- Export/import Playwright test enabled.
+
+**Prompt**
+
+```
+Read CLAUDE.md and SPEC.md section 10, DATA-15..17 and UNDO-04/06. Implement milestone M5 from ROADMAP.md on branch m5-data-safety.
+
+Build import/export, backups, sample data, multi-tab sync and storage error handling. Put validation, migration and summary logic in src/domain with unit tests. Test quota errors by mocking localStorage.setItem in unit tests. Enable the export/import Playwright test. Finish with all checks green and open a PR.
+```
+
+---
+
+## M6 — Polish and release
+
+**Scope:** LAYOUT-04, LAYOUT-06, A11Y-*, COLOR-05/07 audit, REL-01.
+
+**Done when**
+
+- All empty states.
+- Narrow-window stacking with collapsible panels.
+- Accessibility pass: aria-labels, focus rings, contrast check against COLOR-05.
+- README with demo GIF, live link, shortcuts, privacy and multi-tab notes, roadmap.
+- Version 1.0.0 tagged; live demo updated.
+
+**Prompt**
+
+```
+Read CLAUDE.md and SPEC.md sections 12, 13, 16 and 18. Implement milestone M6 from ROADMAP.md on branch m6-polish.
+
+Add empty states, narrow-window stacking, and do an accessibility and contrast pass. Write the README (REL-01). List anything in SPEC.md v1 that is still missing or behaves differently. Finish with all checks green and open a PR.
+```
