@@ -1,0 +1,482 @@
+# Blockweek — Product & Technical Specification (v1)
+
+> **This file is the single source of truth for Blockweek.** `CLAUDE.md` and `ROADMAP.md` are derived from it. On any conflict, `SPEC.md` wins.
+>
+> Every rule has a stable ID (e.g. `STATUS-04`, `DROP-07`). Code comments, tests and roadmap prompts reference rules by ID instead of restating them. When a rule changes, edit it here; never renumber an existing ID (retire it and add a new one instead).
+
+- **Spec version:** 1.0 (2026-12-06)
+- **Status:** Approved for implementation.
+
+---
+
+## 0. Product
+
+| ID      | Rule                                                                                                                                                                                                                                             |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| PROD-01 | **Name:** Blockweek. Repo and package name: `blockweek`. `package.json` has `"private": true` (the npm name is not published).                                                                                                                   |
+| PROD-02 | **Purpose:** task management combined with weekly time-blocking, in a single page.                                                                                                                                                               |
+| PROD-03 | **Core idea:** a task exists **once** in the task list and can become **many blocks** on the calendar. The sub-rows under a task in the list are another view of its calendar blocks, never separate data. List and calendar are always in sync. |
+| PROD-04 | Public on GitHub, **MIT** license.                                                                                                                                                                                                               |
+| PROD-05 | Everything is **English**: UI, code, comments, commits, README, docs. No i18n library.                                                                                                                                                           |
+| PROD-06 | Single route (`/`). Desktop first. Mobile is not a v1 priority (see LAYOUT-*).                                                                                                                                                                   |
+| PROD-07 | All data stays in the user's browser (localStorage). No server, no account, no secrets in the repo. The data model is shaped so it can later move to Supabase.                                                                                   |
+
+---
+
+## 1. Tech stack
+
+| ID       | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TECH-01  | **Vite + React + TypeScript** (`strict: true`). Pure client-side SPA. No SSR, no React Router.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| TECH-02  | **Tailwind CSS v4** via `@tailwindcss/vite`. Dark mode only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| TECH-03  | **dnd-kit** for all drag and drop (list reorder + list→calendar + calendar moves). Which dnd-kit API (classic `@dnd-kit/core` + `@dnd-kit/sortable`, or the newer API) is decided in M0 after checking the current stable release, then recorded here as TECH-03a.                                                                                                                                                                                                                                                                                                         |
+| TECH-03a | **Decision (M0, 2026-12-06): classic `@dnd-kit/core` 6.3.1 + `@dnd-kit/sortable` 10.0.0 (+ `@dnd-kit/utilities`).** The newer `@dnd-kit/react` is still 0.x (0.5.3) with no stable release; the classic packages are stable and provide the `PointerSensor`, `KeyboardSensor`, `DndContext` and `useDroppable` APIs this spec relies on. Revisit when `@dnd-kit/react` reaches 1.0. Verified in `@dnd-kit/core` 6.3.1: `PointerSensor` activates only when `event.isPrimary && event.button === 0`, and a right-click cancels an active drag, so DROP-03 and DROP-11 hold. |
+| TECH-04  | **Zustand** with `persist` middleware.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| TECH-05  | **date-fns** for formatting and calendar math, always with an explicit locale (`en-GB`, see FMT-01).                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| TECH-06  | **Radix UI** primitives (Popover, Dialog, ContextMenu, DropdownMenu, Tooltip). All visuals are Tailwind.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| TECH-07  | **lucide-react** icons.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| TECH-08  | **sonner** for toasts (including the Undo action button).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| TECH-09  | **Zod** for import validation and persisted-state validation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| TECH-10  | IDs: `crypto.randomUUID()` (UUID v4, compatible with Supabase `uuid`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| TECH-11  | Ordering keys: `fractional-indexing` package (string keys).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| TECH-12  | Fonts: Geist Sans + Geist Mono via `@fontsource-variable/geist` and `@fontsource-variable/geist-mono`. Hour labels and times use the mono font.                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| TECH-13  | Animation: CSS transitions + dnd-kit animations only. No framer-motion.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| TECH-14  | Tests: **Vitest** for pure logic (most tests). **Playwright** for 4–5 end-to-end smoke tests, running in CI from M4b (see TEST-*). No component tests (Testing Library).                                                                                                                                                                                                                                                                                                                                                                                                   |
+| TECH-15  | Lint/format: ESLint flat config + `typescript-eslint` + Prettier + `prettier-plugin-tailwindcss`. No pre-commit hooks (no Husky); CI enforces.                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| TECH-16  | npm, Node current LTS. Node version pinned in `.nvmrc` and `package.json` `engines`. Current stable versions installed in M0 and locked by `package-lock.json`.                                                                                                                                                                                                                                                                                                                                                                                                            |
+| TECH-17  | CI: GitHub Actions runs lint, typecheck, unit tests, build (and Playwright from M4b) on every PR and on `main`.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| TECH-18  | Deploy: **GitHub Pages** via GitHub Actions (`actions/upload-pages-artifact` + `actions/deploy-pages`). Vite `base: '/blockweek/'`. Build output `dist/`. Auto-deployed from `main` starting in M0, so base-path problems surface early. No Vercel.                                                                                                                                                                                                                                                                                                                        |
+| TECH-19  | Git: Conventional Commits. One branch + one PR per milestone. No merge while CI is red. Dependabot runs monthly (npm + GitHub Actions).                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+---
+
+## 2. Data model
+
+### 2.1 Stores
+
+| ID      | Rule                                                                                                                                                                                      |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DATA-01 | Two separate persisted stores: the **data store** (synced/exported data) and the **UI store** (device-only preferences). Only the data store goes into export files and, later, Supabase. |
+| DATA-02 | localStorage keys: `blockweek:data` (data store), `blockweek:ui` (UI store), `blockweek:pre-import` (snapshot taken before an import, see IO-07).                                         |
+| DATA-03 | **Derived state is never persisted.** Task status, block status, progress, actual-time totals and sub-rows are always computed by selectors.                                              |
+| DATA-04 | Sub-rows in the task list are never stored. They are always derived from `scheduleEntries` (single source of truth).                                                                      |
+
+### 2.2 Schema (data store)
+
+```ts
+type ISODate = string; // "YYYY-MM-DD", local calendar date, no time zone
+type ISODateTime = string; // full ISO timestamp, e.g. new Date().toISOString()
+type CategoryColor = 'sky' | 'cyan' | 'teal' | 'lime' | 'orange' | 'pink' | 'fuchsia' | 'stone';
+type Priority = 'low' | 'medium' | 'high' | 'very-high';
+
+interface Category {
+  id: string;
+  name: string;
+  color: CategoryColor; // palette key, never a hex value (COLOR-06)
+  order: string; // fractional index
+  isSample: boolean;
+}
+
+interface Task {
+  id: string;
+  title: string;
+  categoryId: string | null; // null = "Uncategorized"
+  priority: Priority | null; // null = no priority (default)
+  dueDate: ISODate | null;
+  estimatedMinutes: number | null;
+  notes: string;
+  tags: string[];
+  order: string; // fractional index, one global order (LIST-08)
+  createdAt: ISODateTime;
+  completedAt: ISODateTime | null; // authoritative ONLY when the task has no entries (STATUS-11)
+  deferredAt: ISODateTime | null; // non-null = task was deferred
+  deferredUntil: ISODate | null; // optional end of deferral (STATUS-14)
+  archivedAt: ISODateTime | null;
+  isSample: boolean;
+}
+
+interface ScheduleEntry {
+  // a "block"
+  id: string;
+  taskId: string;
+  date: ISODate;
+  startMinute: number | null; // 0–1439 minutes after midnight; null = All-Day
+  duration: number; // minutes, 15–1440, multiple of 15; kept even when All-Day
+  completedAt: ISODateTime | null; // non-null = Done
+  startedAt: ISODateTime | null; // non-null = manually started (In progress)
+  actualMinutes: number | null;
+  createdAt: ISODateTime;
+  seriesId: string | null; // reserved for recurring tasks (v2); always null in v1
+}
+
+interface DataState {
+  schemaVersion: number; // starts at 1
+  categories: Category[];
+  tasks: Task[];
+  scheduleEntries: ScheduleEntry[];
+}
+```
+
+| ID      | Rule                                                                                                                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DATA-05 | There is **no** stored task status and **no** `task.actualMinutes`. A task's actual time is the sum of its entries' `actualMinutes` (null entries ignored; null if all are null).   |
+| DATA-06 | Dates are `"YYYY-MM-DD"`, times are `startMinute`, durations are minutes. No time zones are stored.                                                                                 |
+| DATA-07 | `duration` is preserved when a block becomes All-Day, so it gets the same length if it is placed back on the hour grid.                                                             |
+| DATA-08 | Minimum block duration **15 min**, maximum **1440 min**, always a multiple of 15.                                                                                                   |
+| DATA-09 | Default duration of a new block: the task's `estimatedMinutes` (rounded up to a multiple of 15), otherwise **60**. Changing `estimatedMinutes` later never changes existing blocks. |
+| DATA-10 | Deleting a category sets `categoryId = null` on its tasks ("Uncategorized").                                                                                                        |
+| DATA-11 | Deleting a task deletes all of its entries.                                                                                                                                         |
+
+### 2.3 UI store (device only, never exported)
+
+| ID      | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DATA-12 | UI store fields: `gridVisible` (default `true`), `listView` (`'flat'` default \| `'grouped'`), `sortBy` (`'manual'` default \| `'priority'` \| `'dueDate'` \| `'created'`), `filters` (category ids, statuses, priorities, tags, `hideDeferred` default `false`), `collapsedGroups`, `collapsedTaskIds` (sub-rows), `completedSectionOpen` (default `false`), `lastExportAt`, `backupReminderSnoozedUntil`, `firstRunAt`, `sampleBannerDismissed`. |
+| DATA-13 | The search query is not persisted.                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| DATA-14 | The displayed week lives in the URL (`?week=YYYY-MM-DD`, the Monday of that week). Missing or invalid → current week. Week navigation updates it with `history.replaceState`.                                                                                                                                                                                                                                                                      |
+
+### 2.4 Persistence and migration
+
+| ID      | Rule                                                                                                                                                                                                                                                        |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DATA-15 | Each persisted store is validated with Zod on load. Older `schemaVersion` values are migrated by a chain of pure migration functions (`migrations[n]: (vN) => vN+1`), each with a test.                                                                     |
+| DATA-16 | If `blockweek:data` fails validation, the app does not overwrite it: it shows a blocking error with "Export raw data" (downloads the raw string) and "Reset" (with confirmation).                                                                           |
+| DATA-17 | A failed write (`QuotaExceededError` or any storage error) is caught. The app shows a persistent error banner: "Couldn't save. Your latest changes are only in this tab." with an **Export now** button. The banner clears after the next successful write. |
+
+---
+
+## 3. Time and dates
+
+| ID      | Rule                                                                                                                                                                                                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| TIME-01 | One **clock source** (`now`) in its own small store. It ticks once per minute, aligned to the start of the minute, and re-syncs immediately on `visibilitychange` (tab visible again) and on window focus.                                                                           |
+| TIME-02 | All status selectors take `now` as a parameter (`blockStatus(entry, task, now)`), so they are pure and testable. Nothing reads `Date.now()` inside business logic.                                                                                                                   |
+| TIME-03 | Date arithmetic on `ISODate` strings uses dedicated date-only helpers (`addDays`, `weekStart`, `isBefore`, `toISODate(now)`, …) that never go through a local `Date` at midnight, so DST changes cannot shift days. These helpers are fully unit tested, including DST-change weeks. |
+| TIME-04 | Weeks start on **Monday** (config `weekStartsOn: 1`). The week key is the ISO date of the Monday.                                                                                                                                                                                    |
+| TIME-05 | "Today" is the local calendar date of `now`.                                                                                                                                                                                                                                         |
+| TIME-06 | A timed block's window is `[startMinute, startMinute + duration)` on its date. An All-Day block's window is the whole date, ending at 00:00 of the next day.                                                                                                                         |
+
+---
+
+## 4. Status model
+
+### 4.1 Statuses
+
+| ID        | Rule                                                                                                                                                      |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| STATUS-01 | Statuses: **Backlog**, **Planned**, **In progress**, **Done**, **Overdue**, **Deferred**.                                                                 |
+| STATUS-02 | **Backlog** = written down so it isn't forgotten; when/how is not decided yet (task has no blocks). **Planned** = the plan is set, only doing it remains. |
+| STATUS-03 | Due date does **not** affect status. A past due date on an unfinished task only turns the due chip red (LIST-05).                                         |
+
+### 4.2 Block status — `blockStatus(entry, task, now)`
+
+Evaluated top to bottom; the first match wins.
+
+| ID        | Order | Condition                                            | Block status                                           |
+| --------- | ----- | ---------------------------------------------------- | ------------------------------------------------------ |
+| STATUS-04 | 1     | `entry.completedAt != null`                          | **Done**                                               |
+| STATUS-05 | 2     | Task is actively deferred (STATUS-14)                | **Deferred** (suppresses auto In progress and Overdue) |
+| STATUS-06 | 3     | `entry.startedAt != null` (manual start)             | **In progress**                                        |
+| STATUS-07 | 4     | Timed block and `now` is inside its window (TIME-06) | **In progress** (automatic)                            |
+| STATUS-08 | 5     | Window has ended (All-Day: next day 00:00)           | **Overdue**                                            |
+| STATUS-09 | 6     | Otherwise                                            | **Planned**                                            |
+
+### 4.3 Task status — `taskStatus(task, entries, now)`
+
+Archived tasks are excluded from the list and the calendar, so their status is only shown in the Archive.
+
+| ID        | Rule                                                                                                                                                                                                                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| STATUS-10 | Precedence: **Done > Deferred > Overdue > In progress > Planned > Backlog**.                                                                                                                                                                                                                                                          |
+| STATUS-11 | **Task without entries:** `completedAt != null` → Done; else actively deferred → Deferred; else Backlog.                                                                                                                                                                                                                              |
+| STATUS-12 | **Task with entries** (all of its entries, all weeks): all blocks Done → Done; else actively deferred → Deferred; else any block Overdue → Overdue; else any block In progress **or** at least one block Done (partial progress) → In progress; else Planned. Partial progress uses the In progress colour (confirmed user decision). |
+| STATUS-13 | `task.completedAt` is read only when the task has no entries. When a task gains its first entry or loses its last entry, `completedAt` is set to `null`. For a task with entries, "completed at" is derived as the latest `entry.completedAt`.                                                                                        |
+| STATUS-14 | A task is **actively deferred** when `deferredAt != null` and (`deferredUntil == null` or today `<` `deferredUntil`). "Defer until 2026-11-05" ends at 2026-11-05 00:00. Expiry is derived; no write is needed.                                                                                                                       |
+
+### 4.4 Events
+
+| ID     | Event                                                                                                           | Effect                                                                                                                                                                                                                                                                                                                                                              |
+| ------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EVT-01 | Tick a block                                                                                                    | `completedAt = now`, `startedAt = null`, `actualMinutes = duration` for a timed block, `null` for an All-Day block (editable later in the block popover).                                                                                                                                                                                                           |
+| EVT-02 | Untick a block                                                                                                  | `completedAt = null`, `actualMinutes = null`. Status recomputes.                                                                                                                                                                                                                                                                                                    |
+| EVT-03 | Start a block                                                                                                   | `startedAt = now`. Available only when the block is not Done, not deferred, not automatically In progress, and its date is **today or earlier**. No Start on future dates.                                                                                                                                                                                          |
+| EVT-04 | Stop a block                                                                                                    | `startedAt = null`. "Stop" is shown **only** on manually started blocks; an automatically In progress block shows no Stop. A manual start never expires on its own.                                                                                                                                                                                                 |
+| EVT-05 | Move / reschedule a block                                                                                       | `completedAt`, `startedAt` and `actualMinutes` are kept.                                                                                                                                                                                                                                                                                                            |
+| EVT-06 | Tick a task **without** entries                                                                                 | `task.completedAt = now`. Untick → `null`.                                                                                                                                                                                                                                                                                                                          |
+| EVT-07 | Tick a task **with** entries                                                                                    | Every not-done entry in **all weeks** gets `completedAt = now`, `startedAt = null`. Default `actualMinutes` (as EVT-01) is written **only** for entries dated today or earlier; future entries keep `actualMinutes = null`. Already-done entries are untouched. No confirmation dialog. A toast states the counts: "Completed 5 blocks (3 in future weeks) · Undo". |
+| EVT-08 | Untick a task with entries                                                                                      | **All** entries get `completedAt = null`, `actualMinutes = null` (confirmed user decision). Toast: "Reopened 5 blocks · Undo".                                                                                                                                                                                                                                      |
+| EVT-09 | Defer a task                                                                                                    | `deferredAt = now`, optional `deferredUntil`. Entries are not changed; they stay on the calendar with the Deferred look.                                                                                                                                                                                                                                            |
+| EVT-10 | Undefer a task (manual)                                                                                         | `deferredAt = null`, `deferredUntil = null`. Past unfinished blocks become Overdue immediately. If any did, toast: "3 past blocks are now overdue".                                                                                                                                                                                                                 |
+| EVT-11 | Deferred blocks can still be dragged, resized and ticked. If all are ticked the task is Done (Done > Deferred). |
+| EVT-12 | Move to today (Overdue block only)                                                                              | **Timed block** stays timed: date = today, `startMinute` = first 15-min slot at or after `now` (round up), duration kept; overlaps are allowed. If it would end after 24:00 it becomes All-Day on today (duration kept). **All-Day block** → All-Day on today. Same rule for a block that became overdue earlier today. The grid toggle never affects this result.  |
+
+---
+
+## 5. Hierarchy and sync
+
+| ID      | Rule                                                                                                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| SYNC-01 | Dragging a task from the list to the calendar creates a new entry. The task stays in the list; a sub-row appears under it. The same task can be dropped many times.            |
+| SYNC-02 | Ticking a block on the calendar or its sub-row in the list is the same write (one record).                                                                                     |
+| SYNC-03 | When all blocks of a task are Done, the task is Done (derived, STATUS-12) and moves to the Completed section.                                                                  |
+| SYNC-04 | Deleting a sub-row deletes the block and vice versa (one record).                                                                                                              |
+| SYNC-05 | Deleting a task asks for confirmation and deletes all of its blocks.                                                                                                           |
+| SYNC-06 | Archived tasks: their blocks are hidden on the calendar (all weeks) but kept in the data. Done, non-archived tasks keep showing their blocks in past weeks with the Done look. |
+| SYNC-07 | Any task can be archived (finished or not), from the row menu or bulk actions (LIST-14). Archiving hides all its blocks, including future ones.                                |
+
+---
+
+## 6. Left panel: task list
+
+### 6.1 Row layout (two-line card row)
+
+| ID      | Rule                                                                                                                                                                                                                                                                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LIST-01 | Each task is a card row with a status stripe (left border + light tint, COLOR-*).                                                                                                                                                                                                                                                   |
+| LIST-02 | **Line 1:** drag handle, checkbox, title, small text status badge (status is never conveyed by colour alone).                                                                                                                                                                                                                       |
+| LIST-03 | **Line 2:** chips, only for fields that have a value: category (dot + name), priority flag, due date, estimate, progress (`2/5`), other-weeks badge (`+2 wk`), tags (max 2 shown, then `+3`).                                                                                                                                       |
+| LIST-04 | Progress `done/total` counts entries in **all** weeks.                                                                                                                                                                                                                                                                              |
+| LIST-05 | Due chip is red when the due date is before today and the task is not Done.                                                                                                                                                                                                                                                         |
+| LIST-06 | `+N wk` badge: number of other weeks that contain entries of this task. It is **red** if any of those weeks contains an Overdue block. Click → navigates to the nearest week with an Overdue block, otherwise the nearest other week.                                                                                               |
+| LIST-07 | **Sub-rows:** indented under the card, only entries of the **displayed week**, sorted by date then time (All-Day first within a day). Label format (FMT-02): `Mon 19 Oct · 14:00–15:00`, or `Mon 19 Oct · All day`. Each sub-row has its own checkbox and status stripe. Sub-rows are expanded by default and collapsible per task. |
+
+### 6.2 Ordering, views, search, filter
+
+| ID      | Rule                                                                                                                                                                                                                                                        |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LIST-08 | One global `order` (fractional index) for tasks. Reorder updates a single task's `order`.                                                                                                                                                                   |
+| LIST-09 | **Sort by:** Manual (default), Priority, Due date, Created.                                                                                                                                                                                                 |
+| LIST-10 | Drag-to-reorder is enabled **only** when sort = Manual, no search, no filter, and view = flat. Dragging from the list to the calendar is always enabled.                                                                                                    |
+| LIST-11 | **Views:** Flat (default) or Grouped by category (headed, collapsible sections; Uncategorized last). Grouped view is a slice of the global order. In v1 grouped view supports collapse and list→calendar drag only, no reordering or moving between groups. |
+| LIST-12 | **Search** matches title, notes and tags (case-insensitive). **Filters:** category, status, priority, tag, and "Hide deferred" (off by default). In v1 filters affect the list only.                                                                        |
+
+### 6.3 Add and edit
+
+| ID      | Rule                                                                                                                                                                                                                                                                                                                                                              |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LIST-13 | **Quick add** row above the list: title + Enter, with a category picker beside it. New tasks get the first position in the global order.                                                                                                                                                                                                                          |
+| LIST-14 | **Editing:** double-click the title to edit inline. Clicking a chip opens a small popover to edit that field. Each row has a `⋯` row menu (button, not right-click): **Details…**, **Schedule…**, **Duplicate**, **Defer… / Undefer**, **Archive**, **Delete**. "Details…" opens a task popover with all fields, including notes and actual time (read-only sum). |
+| LIST-15 | **Priority:** None (default), Low, Medium, High, Very high. Shown as a small flag icon.                                                                                                                                                                                                                                                                           |
+| LIST-16 | **Estimate:** presets (15m, 30m, 1h, 2h, 3h, 4h) and free input (`90`, `1h30`, `1.5h`, `45m`).                                                                                                                                                                                                                                                                    |
+| LIST-17 | **Tags:** free text, multiple, independent of category.                                                                                                                                                                                                                                                                                                           |
+| LIST-18 | **Notes:** task level only (per-block notes are v2).                                                                                                                                                                                                                                                                                                              |
+| LIST-19 | **Duplicate task** copies task fields only (new id, title + " (copy)", not completed, not deferred), placed right after the original. Blocks are not copied.                                                                                                                                                                                                      |
+| LIST-20 | **Schedule… dialog:** day picker (displayed week ± navigation) + optional start time (15-min steps) + duration. Creates one entry. It is also the keyboard alternative to dragging onto the calendar.                                                                                                                                                             |
+
+### 6.4 Completed and Archive
+
+| ID      | Rule                                                                                                                                            |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| LIST-21 | Done tasks move to a **Completed** section at the bottom, collapsed by default. Rows there are not draggable (neither reorder nor to calendar). |
+| LIST-22 | Completed section header: **Archive all**, **Delete all** (with confirmation). Each completed row: Archive, Delete.                             |
+| LIST-23 | **Archive** drawer (from the `⋯` app menu): restore or permanently delete. No auto-archiving.                                                   |
+
+---
+
+## 7. Right panel: weekly calendar
+
+### 7.1 Layout
+
+| ID     | Rule                                                                                                                                                                                   |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CAL-01 | Real dated weeks. Top bar: ← → week navigation, **Today**, date range label. 7 columns Mon–Sun with day headers; today's column is highlighted.                                        |
+| CAL-02 | **All-Day area** under the day headers, **sticky** while the hour grid scrolls. Min height ~96 px, grows with content up to ~35% of viewport height, then scrolls inside.              |
+| CAL-03 | **Hour grid:** 24 h, 1-hour labels in 24-hour format, 15-minute snapping. On load the grid scrolls to ~07:00.                                                                          |
+| CAL-04 | **Now line:** red horizontal line in today's column, updated by the clock (TIME-01).                                                                                                   |
+| CAL-05 | **Overlapping** timed blocks are laid out side by side (column-packing per overlap cluster, as in common calendar apps). The layout is a pure function, memoized per day, unit tested. |
+| CAL-06 | **Grid toggle (G):** when off, the hour grid is hidden; each day column and its All-Day area become one surface showing a chip list. Timed chips show their time (`14:30–15:30`).      |
+| CAL-07 | **Chip order** (All-Day area and grid-off columns): All-Day chips first by `createdAt`, then timed chips by `startMinute`, then `createdAt`. No manual ordering in v1.                 |
+| CAL-08 | Short blocks (15–30 min) show one line of text; a tooltip shows full details.                                                                                                          |
+| CAL-09 | If a block's date is after its task's due date, the block shows a small warning icon (tooltip: "After due date").                                                                      |
+| CAL-10 | Blocks of archived tasks are hidden. Deferred blocks use the Deferred look (COLOR-*).                                                                                                  |
+
+### 7.2 Block interactions
+
+| ID     | Rule                                                                                                                                                                                                                                                                                          |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CAL-11 | **Click** a block → selects it (focus ring) and opens the block popover: task title, date/time, duration, status, Start/Stop (per EVT-03/04), actual minutes (editable when Done), task notes (read-only), Delete.                                                                            |
+| CAL-12 | Hover shows `×` (delete) and a checkbox on the block.                                                                                                                                                                                                                                         |
+| CAL-13 | **Resize** from the bottom edge only, 15-min snap, min 15 min, stops at 24:00 (DROP-09). Implemented with dedicated pointer handlers, not dnd-kit.                                                                                                                                            |
+| CAL-14 | **Right-click menu** (block): Mark done / Mark not done · Start / Stop (only when allowed) · Move to today (only when Overdue) · Duplicate (same day, same time) · Copy to next week · Move to next week · Convert to all-day (timed only) · Go to task · Defer task / Undefer task · Delete. |
+| CAL-15 | **Go to task** scrolls the list to the task row, expands it and highlights it briefly.                                                                                                                                                                                                        |
+| CAL-16 | **Delete** removes the block (this is also "unschedule"). If it was the task's last block, the task returns to Backlog. Undo toast.                                                                                                                                                           |
+
+### 7.3 Copy and move between weeks
+
+| ID      | Rule                                                                                                                                                                                                                                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| WEEK-01 | v1 has **no recurring tasks**. `seriesId` is reserved for v2, where recurring items will be a separate task type (routine/habit).                                                                                                                                                                                  |
+| WEEK-02 | **Copy this week to next week** (button near week navigation): copies the displayed week's entries of tasks that are **active** (status Planned, In progress or Overdue; not Done, not archived, not deferred) to +7 days. Copies are not done, not started, `actualMinutes = null`; times and durations are kept. |
+| WEEK-03 | **Duplicate check** for every copy: skip if the target date already has an entry of the same task with the same slot. Same slot = both All-Day, or the same `startMinute`.                                                                                                                                         |
+| WEEK-04 | **Copy to next week** (single block): same as WEEK-02/03 for one block.                                                                                                                                                                                                                                            |
+| WEEK-05 | **Move to next week** (single block): date + 7 days, everything else kept (EVT-05).                                                                                                                                                                                                                                |
+| WEEK-06 | Copy/move actions end with a toast stating counts ("Copied 12 blocks, skipped 2 duplicates · Undo").                                                                                                                                                                                                               |
+
+---
+
+## 8. Drag and drop
+
+| ID      | Rule                                                                                                                                                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| DROP-01 | One `DndContext` wraps both panels. Behaviour is chosen by the drop target: list (reorder), calendar All-Day cell of a day, calendar hour grid of a day, grid-off day column.                                                        |
+| DROP-02 | Droppables are **one per day column** (plus one All-Day cell per day), never one per 15-min slot. The start minute is computed from the pointer's y position by a pure, tested `snapMinute(y, …)` function (15-min steps).           |
+| DROP-03 | Pointer sensor `activationConstraint: { distance: 5 }` so click (popover) and drag do not conflict. Only the primary button starts a drag (verify with the installed dnd-kit version in M0).                                         |
+| DROP-04 | **List task → calendar:** creates a new entry (SYNC-01) with the default duration (DATA-09). Grid on: dropped on an hour → timed at the snapped minute; dropped in the All-Day cell → All-Day. Grid off: dropped on a day → All-Day. |
+| DROP-05 | **Sub-row → calendar:** moves that entry (same as dragging the block itself).                                                                                                                                                        |
+| DROP-06 | **Block → calendar, grid on:** to an hour slot → timed at the snapped minute (an All-Day block becomes timed with its kept duration); to an All-Day cell → All-Day (duration kept). A timed block can move to any time on any day.   |
+| DROP-07 | **Block → calendar, grid off:** same day → time kept; another day → `startMinute = null` (All-Day), duration kept. A timed block keeps its time when the grid is toggled off and on.                                                 |
+| DROP-08 | **Copy modifier:** holding **Alt/Option** at drop creates a copy instead of moving (copy is not done, not started, `actualMinutes = null`). Ctrl is not used (Ctrl+click is right-click on macOS).                                   |
+| DROP-09 | **End-of-day overflow:** a timed drop that would end after 24:00 is pulled back: `startMinute = 1440 − duration`; duration is kept. Resize stops at 24:00.                                                                           |
+| DROP-10 | Dropping a block onto the list is not supported in v1 (unschedule via Delete).                                                                                                                                                       |
+| DROP-11 | Right-click never starts a drag. Touch drag and touch context menus are disabled in v1.                                                                                                                                              |
+| DROP-12 | Completed rows (LIST-21) are not draggable. A Done task can still get new blocks via Alt-copy of an existing block; the task then reopens because its status is derived.                                                             |
+
+---
+
+## 9. Undo / redo
+
+| ID      | Rule                                                                                                                                                                              |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UNDO-01 | One **snapshot-based** history for the data store: before each data mutation, the current `{categories, tasks, scheduleEntries}` is pushed to the undo stack. Max **20** entries. |
+| UNDO-02 | **Undo:** `mod+Z`. **Redo:** `mod+Shift+Z`. Any new mutation clears the redo stack. Toast "Undo" buttons call the same undo.                                                      |
+| UNDO-03 | Consecutive edits of the same field of the same item within one inline editing session count as one step.                                                                         |
+| UNDO-04 | The history is not persisted: it resets on page reload, and it is cleared when another tab's change is rehydrated (IO-11).                                                        |
+| UNDO-05 | While an input, textarea or contenteditable has focus, `mod+Z` is the browser's text undo, not the app's.                                                                         |
+| UNDO-06 | Import is one undoable step ("Undo import" toast). The pre-import localStorage snapshot (IO-07) is kept separately and survives reload.                                           |
+| UNDO-07 | UI-store changes (grid toggle, filters, view) are not part of the history.                                                                                                        |
+
+---
+
+## 10. Import, export, backups, sample data, tabs
+
+| ID    | Rule                                                                                                                                                                                                                                                                                                                                      |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IO-01 | **Export JSON** downloads `blockweek-backup-YYYY-MM-DD.json` containing `{ app: "blockweek", schemaVersion, exportedAt, data: {categories, tasks, scheduleEntries} }`. Sets `ui.lastExportAt`.                                                                                                                                            |
+| IO-02 | **Import JSON** validates with Zod (and migrates older `schemaVersion`). An invalid file shows an error and changes nothing.                                                                                                                                                                                                              |
+| IO-03 | Before importing, a confirm dialog shows a summary ("14 tasks, 38 blocks, 4 categories") and states that it **replaces** all current data, including sample data.                                                                                                                                                                         |
+| IO-04 | Import replaces the data store completely.                                                                                                                                                                                                                                                                                                |
+| IO-05 | After import: toast "Imported 14 tasks · Undo" (UNDO-06).                                                                                                                                                                                                                                                                                 |
+| IO-06 | A file with a newer `schemaVersion` than the app supports is rejected with a clear message.                                                                                                                                                                                                                                               |
+| IO-07 | Right before an import, the current data is written to `blockweek:pre-import` (one slot, overwritten each time). The `⋯` menu offers "Restore pre-import backup" while it exists.                                                                                                                                                         |
+| IO-08 | **Backup reminder:** if the data contains at least one non-sample task and `now − (lastExportAt ?? firstRunAt) ≥ 7 days` and not snoozed, show a dismissible banner: "Last backup was N days ago · Export now · Remind me later". "Remind me later" snoozes 3 days.                                                                       |
+| IO-09 | **Sample data:** on first run (no `blockweek:data`), seed English demo categories, tasks and blocks in the current week, all with `isSample: true`, and show a "This is sample data · Clear sample data" banner. Clearing deletes only `isSample` items (and their entries). The action is also in the `⋯` menu while sample items exist. |
+| IO-10 | Dismissing the sample banner only hides it (`sampleBannerDismissed`); the menu item remains.                                                                                                                                                                                                                                              |
+| IO-11 | **Multiple tabs:** on the `storage` event for `blockweek:data`, the tab rehydrates the data store from localStorage and clears its undo history. If two tabs edit at the same time, the last write wins (documented in README).                                                                                                           |
+| IO-12 | Storage errors follow DATA-17.                                                                                                                                                                                                                                                                                                            |
+
+---
+
+## 11. Keyboard and selection
+
+| ID     | Rule                                                                                                                                                                                                                             |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| KEY-01 | **Selection:** single selection, calendar blocks only. Clicking a block selects it (visible focus ring). `Esc` clears the selection.                                                                                             |
+| KEY-02 | `Delete` and `Backspace` delete the selected block (Undo toast). There is no delete shortcut for list rows in v1.                                                                                                                |
+| KEY-03 | `N` focuses the quick-add row. `/` focuses search. `G` toggles the grid. `T` goes to today's week. `←` / `→` previous/next week. `Esc` closes the open popover/dialog, then clears selection. `mod+Z` / `mod+Shift+Z` undo/redo. |
+| KEY-04 | `mod` = Cmd on macOS, Ctrl elsewhere.                                                                                                                                                                                            |
+| KEY-05 | Single-key shortcuts are disabled while an input, textarea or contenteditable has focus, and while a Radix overlay is open (except `Esc`).                                                                                       |
+| KEY-06 | `←` / `→` are disabled during a drag and while a draggable has keyboard focus (they belong to the dnd-kit keyboard sensor).                                                                                                      |
+| KEY-07 | Keyboard dragging onto the calendar grid is not built in v1; the Schedule… dialog (LIST-20) is the keyboard path. List reordering with the dnd-kit keyboard sensor is supported.                                                 |
+
+---
+
+## 12. App chrome and layout
+
+| ID        | Rule                                                                                                                                                                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LAYOUT-01 | **Top bar.** Left: logo + "Blockweek". Center: ← → week navigation, Today, date range, "Copy week to next". Right: Grid toggle, Export JSON, Import JSON, `⋯` app menu.                                                                       |
+| LAYOUT-02 | **`⋯` app menu:** Manage categories, Archive, Clear sample data (while sample items exist), Restore pre-import backup (while it exists), About / GitHub link. There is no settings panel in v1; settings live in a config module (CONFIG-01). |
+| LAYOUT-03 | **Split:** fixed 35 / 65 (list / calendar). Draggable divider is v2.                                                                                                                                                                          |
+| LAYOUT-04 | Narrow windows (< ~1024 px): panels stack (list above calendar), each collapsible. The calendar still shows 7 days (horizontal scroll if needed). Tablet 3-day and phone 1-day views are v1.1.                                                |
+| LAYOUT-05 | **Manage categories** dialog: add, rename, choose colour (8 palette keys), reorder, delete (DATA-10, with confirmation stating how many tasks become Uncategorized).                                                                          |
+| LAYOUT-06 | **Empty states:** no tasks at all; empty week on the calendar; search/filter with no results (with "Clear filters"); empty Completed section; empty Archive.                                                                                  |
+
+---
+
+## 13. Colour and visuals
+
+| ID       | Rule                                                                                                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| COLOR-01 | Dark only, minimal (zinc-900/950 surfaces). Colour is functional.                                                                                                                                                  |
+| COLOR-02 | Status colours: **Backlog** slate · **Planned** indigo · **In progress** mustard `#D4A017` · **Done** green · **Overdue** red · **Deferred** muted violet/grey with a **dashed** border.                           |
+| COLOR-03 | Status is shown as a **left border stripe + light background tint** on list cards, sub-rows and calendar blocks. Category = small dot + name. Priority = small flag icon. A category colour is never a background. |
+| COLOR-04 | Mustard is never a text background. If a solid mustard badge is ever needed, its text is zinc-950.                                                                                                                 |
+| COLOR-05 | Done and Deferred do **not** use opacity. Done: zinc-400 text + strikethrough. Deferred: zinc-400 text + dashed border. All text meets WCAG AA on its background.                                                  |
+| COLOR-06 | Category palette (Tailwind `-400` shades), stored as keys: `sky`, `cyan`, `teal`, `lime`, `orange`, `pink`, `fuchsia`, `stone`.                                                                                    |
+| COLOR-07 | Status is always also given as text (badge or `aria-label`), never by colour alone.                                                                                                                                |
+
+---
+
+## 14. Formatting
+
+| ID     | Rule                                                                                                                                                     |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FMT-01 | Locale fixed to **en-GB** (passed explicitly to date-fns), 24-hour time. Never the browser locale.                                                       |
+| FMT-02 | Formats: day label `Mon 19 Oct`; time `14:00–15:00`; week range `19–25 Oct 2026` (across months `28 Sep – 4 Oct 2026`); durations `15m`, `1h`, `1h 30m`. |
+
+---
+
+## 15. Config module
+
+| ID        | Rule                                                                                                                                                                                                                                                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CONFIG-01 | A single `src/config.ts`: `weekStartsOn: 1`, `timeFormat: '24h'`, `locale: 'en-GB'`, `defaultBlockMinutes: 60`, `minBlockMinutes: 15`, `snapMinutes: 15`, `initialScrollHour: 7`, `backupReminderDays: 7`, `backupSnoozeDays: 3`, `toastDurationMs: 6000`, `undoLimit: 20`. Code reads these instead of literals. Changing `weekStartsOn` is not supported in v1 (no UI). |
+
+---
+
+## 16. Performance and accessibility
+
+| ID      | Rule                                                                                                                                                     |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PERF-01 | The minute tick re-renders only components that read `now` (block status, row status, now line), not the whole tree. Use fine-grained Zustand selectors. |
+| PERF-02 | Overlap layout and per-week entry lookups are memoized per day/week.                                                                                     |
+| A11Y-01 | dnd-kit keyboard sensor for list reordering, `aria-label`s on icon buttons and blocks (title, time, status), visible focus rings everywhere.             |
+| A11Y-02 | Popovers and dialogs are Radix (focus trap, Esc, return focus).                                                                                          |
+
+---
+
+## 17. Testing
+
+| ID      | Rule                                                                                                                                                                                                                                                                                                                          |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TEST-01 | Business logic lives in pure modules (`src/domain/*`) with no React imports and is written **before** the UI. Unit tests reference rule IDs in their names, e.g. `it('STATUS-08: all-day block is overdue at next day 00:00')`.                                                                                               |
+| TEST-02 | Required unit coverage: date helpers (TIME-03, incl. DST weeks), `blockStatus`, `taskStatus`, all EVT-* operations, DROP-* placement functions (snap, overflow, grid on/off), overlap layout (CAL-05), copy/move week (WEEK-_), move to today (EVT-12), undo/redo (UNDO-_), migrations and import validation (DATA-15, IO-*). |
+| TEST-03 | Playwright smoke tests (CI from M4b): (1) drag a task from the list to the calendar and see the sub-row; (2) tick a block and see the sub-row ticked, then tick the last block and see the task in Completed; (3) export, clear, import, data restored; (4) reload keeps data; (5) Alt-drag copies a block.                   |
+
+---
+
+## 18. Release
+
+| ID     | Rule                                                                                                                                                                                                                              |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REL-01 | README (English): short description, demo GIF, feature list, live demo link, local setup, privacy note ("your data stays in your browser"), multi-tab note (IO-11), keyboard shortcuts, roadmap (recurring tasks, Supabase sync). |
+| REL-02 | Repo root contains `SPEC.md`, `CLAUDE.md`, `ROADMAP.md`, `LICENSE` (MIT), `README.md`. The Turkish planning drafts are not committed.                                                                                             |
+
+---
+
+## 19. Scope
+
+### v1 (this spec)
+
+Everything above.
+
+### v1.1 (next)
+
+- Dragging tasks between groups to change category; reordering inside grouped view.
+- Filters dimming non-matching calendar blocks.
+- Right-click "New task here" on empty grid space.
+- Right-click menu on list rows.
+- "Set time…" and "Change duration" in the block right-click menu (the popover covers them in v1).
+- Bulk "Move all to today" after undefer.
+- Tablet (3-day) and phone (1-day + tabs) layouts, touch drag.
+- Keyboard dragging on the calendar grid.
+- Manual ordering of All-Day chips.
+- Dropping a block onto the list to unschedule.
+
+### v2
+
+- Recurring tasks as a separate task type (routine/habit), with "this / following / all" edit scope (`seriesId`).
+- Supabase sync and accounts.
+- Per-block notes.
+- Draggable split divider.
+- Settings UI (Sunday start, 12-hour clock).
