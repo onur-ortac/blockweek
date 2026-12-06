@@ -10,5 +10,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    // TIME-03: run date tests in a zone with DST changes.
+    env: { TZ: 'Europe/London' },
   },
 });
