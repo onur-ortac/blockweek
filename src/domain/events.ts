@@ -185,6 +185,30 @@ export function unarchiveTask(data: DataContent, taskId: string): DataContent {
   return mapTask(data, taskId, (t) => ({ ...t, archivedAt: null }));
 }
 
+/** LIST-22: one step for "Archive all". */
+export function archiveTasks(
+  data: DataContent,
+  taskIds: readonly string[],
+  now: Date,
+): DataContent {
+  const ids = new Set(taskIds);
+  const stamp = now.toISOString();
+  return {
+    ...data,
+    tasks: data.tasks.map((t) => (ids.has(t.id) ? { ...t, archivedAt: stamp } : t)),
+  };
+}
+
+/** LIST-22: one step for "Delete all". DATA-11 applies to every task. */
+export function deleteTasks(data: DataContent, taskIds: readonly string[]): DataContent {
+  const ids = new Set(taskIds);
+  return {
+    ...data,
+    tasks: data.tasks.filter((t) => !ids.has(t.id)),
+    scheduleEntries: data.scheduleEntries.filter((e) => !ids.has(e.taskId)),
+  };
+}
+
 /** EVT-09 */
 export function deferTask(
   data: DataContent,

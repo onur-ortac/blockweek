@@ -33,6 +33,8 @@ export interface DataActions {
   duplicateTask: (id: string) => string | null;
   deleteTask: (id: string) => void;
   archiveTask: (id: string) => void;
+  archiveTasks: (ids: readonly string[]) => void;
+  deleteTasks: (ids: readonly string[]) => void;
   unarchiveTask: (id: string) => void;
   deferTask: (id: string, until?: ISODate | null) => void;
   undeferTask: (id: string) => number;
@@ -153,6 +155,8 @@ export function createDataStore(options: DataStoreOptions = {}) {
           duplicateTask: (id) => created((d, newId) => ev.duplicateTask(d, id, now(), newId)),
           deleteTask: (id) => void commit((d) => ev.deleteTask(d, id)),
           archiveTask: (id) => void commit((d) => ev.archiveTask(d, id, now())),
+          archiveTasks: (ids) => void commit((d) => ev.archiveTasks(d, ids, now())),
+          deleteTasks: (ids) => void commit((d) => ev.deleteTasks(d, ids)),
           unarchiveTask: (id) => void commit((d) => ev.unarchiveTask(d, id)),
           deferTask: (id, until = null) => void commit((d) => ev.deferTask(d, id, now(), until)),
           undeferTask: (id) => withResult((d) => ev.undeferTask(d, id, now()))?.newlyOverdue ?? 0,
