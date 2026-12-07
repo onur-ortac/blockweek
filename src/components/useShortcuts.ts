@@ -5,6 +5,7 @@ import { useClockStore } from '../store/clockStore';
 import { useDataStore } from '../store/dataStore';
 import { useDragStore } from '../store/dragStore';
 import { useFocusStore } from '../store/focusStore';
+import { useOverlayStore } from '../store/overlayStore';
 import { useUiStore } from '../store/uiStore';
 import { useWeekStore } from '../store/weekStore';
 import { deleteEntryAndDeselect } from './actions';
@@ -73,6 +74,18 @@ export function useShortcuts(): void {
         case 'toggle-grid':
           e.preventDefault();
           useUiStore.getState().toggleGrid();
+          break;
+        case 'toggle-list':
+          e.preventDefault();
+          useUiStore.getState().toggleListPanel();
+          break;
+        case 'toggle-details':
+          e.preventDefault();
+          useUiStore.getState().toggleBlockDetails();
+          break;
+        case 'show-help':
+          e.preventDefault();
+          useOverlayStore.getState().setShortcutsOpen(true);
           break;
         case 'go-today':
           e.preventDefault();

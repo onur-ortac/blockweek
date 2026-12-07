@@ -17,6 +17,11 @@ export function formatDayLabel(date: ISODate): string {
   return fmt(date, 'EEE d MMM');
 }
 
+/** CAL-01: day header parts, `{ weekday: 'Mon', day: '19' }` (the month is in the week range). */
+export function formatDayHeader(date: ISODate): { weekday: string; day: string } {
+  return { weekday: fmt(date, 'EEE'), day: fmt(date, 'd') };
+}
+
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** Minutes after midnight → `14:05`; 1440 → `24:00`. */

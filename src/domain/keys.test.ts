@@ -25,6 +25,14 @@ describe('KEY-03: single keys', () => {
     expect(resolveShortcut(key('x'), ctx())).toBeNull();
   });
 
+  it('KEY-08: L toggles the list panel, D block details, ? shows the shortcuts', () => {
+    expect(resolveShortcut(key('l'), ctx())).toBe('toggle-list');
+    expect(resolveShortcut(key('d'), ctx())).toBe('toggle-details');
+    expect(resolveShortcut(key('?', { shiftKey: true }), ctx())).toBe('show-help');
+    expect(resolveShortcut(key('?', { shiftKey: true }), ctx({ editing: true }))).toBeNull();
+    expect(resolveShortcut(key('l'), ctx({ overlayOpen: true }))).toBeNull();
+  });
+
   it('KEY-05: disabled while editing or while an overlay is open, except Esc', () => {
     expect(resolveShortcut(key('n'), ctx({ editing: true }))).toBeNull();
     expect(resolveShortcut(key('/'), ctx({ overlayOpen: true }))).toBeNull();

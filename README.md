@@ -9,9 +9,11 @@ Task list and weekly time-blocking calendar in one page. A task lives once in th
 - **One task, many blocks.** Plan a task across several days; the list shows a sub-row for each block.
 - **Weekly calendar** with an All-Day area, a 24-hour grid, a now line and overlap layout. Turn the grid off for a simple chip list per day.
 - **Drag and drop** from the list to the calendar, move blocks, resize from the bottom edge, and Alt/Option-drop to copy.
-- **Automatic status** (Backlog, Planned, In progress, Done, Overdue, Deferred) derived from blocks, the clock and due dates. It is never stored.
+- **Automatic status** (Backlog, Planned, In progress, Done, Overdue, Deferred) derived from blocks and the clock. It is never stored. Click a status badge to change it: the menu runs the action that leads there (tick, start, stop, defer, schedule) and explains when a status cannot be picked.
 - **Week actions:** copy or move a week to the next one, move a block to today, defer and undefer.
-- **List tools:** categories, priorities, due dates, estimates, search, filters, sorting, grouped view, Completed section and Archive.
+- **Your own categories** with a colour each, created right from the category picker.
+- **Readable blocks:** title, time and duration by default; **Show details** (`D`) adds status, category, priority, due date, tags and notes. Hide the task list (`L`) to give the calendar the full width.
+- **List tools:** priorities, due dates, estimates, search, filters, sorting, grouped view, Completed section and Archive.
 - **Undo and redo** (20 steps) for every change.
 - **Data safety:** JSON export and import with validation, a pre-import backup, a backup reminder, and clear storage-error handling.
 - Dark theme, soft motion that respects `prefers-reduced-motion`, and a layout that stacks on narrow windows.
@@ -25,6 +27,9 @@ Task list and weekly time-blocking calendar in one page. A task lives once in th
 | `N`                     | Focus quick add                                            |
 | `/`                     | Focus search                                               |
 | `G`                     | Toggle the hour grid                                       |
+| `D`                     | Show details on calendar blocks                            |
+| `L`                     | Hide or show the task list                                 |
+| `?`                     | Show all keyboard shortcuts                                |
 | `T`                     | Go to today's week                                         |
 | `←` / `→`               | Previous / next week                                       |
 | `Delete` / `Backspace`  | Delete the selected block                                  |

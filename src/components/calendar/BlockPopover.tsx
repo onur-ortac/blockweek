@@ -9,7 +9,7 @@ import type { Status } from '../../domain/schema';
 import { useClockStore } from '../../store/clockStore';
 import { useDataStore } from '../../store/dataStore';
 import { deleteEntryAndDeselect, goToTask } from '../actions';
-import { STATUS_STYLES } from '../statusStyles';
+import { BlockStatusMenu } from '../StatusMenu';
 import { btn, input, label as labelClass } from '../ui/styles';
 import { CategoryDot } from './CategoryDot';
 
@@ -60,16 +60,17 @@ export function BlockPopover({
   block,
   status,
   onClose,
+  onDefer,
 }: {
   block: DayBlock;
   status: Status;
   onClose: () => void;
+  onDefer: () => void;
 }) {
   const { entry, task, category } = block;
   const now = useClockStore((s) => s.now);
   const startEntry = useDataStore((s) => s.startEntry);
   const stopEntry = useDataStore((s) => s.stopEntry);
-  const style = STATUS_STYLES[status];
 
   return (
     <div className="flex flex-col gap-2">
@@ -86,7 +87,12 @@ export function BlockPopover({
       </div>
 
       <p className="flex items-center gap-2 text-xs">
-        <span className={`rounded border px-1.5 py-0.5 ${style.badge}`}>{style.label}</span>
+        <BlockStatusMenu
+          entryId={entry.id}
+          label={`${task.title}, ${formatEntryLabel(entry)}`}
+          status={status}
+          onDefer={onDefer}
+        />
         {block.afterDue ? <span className="text-amber-300">After due date</span> : null}
       </p>
 

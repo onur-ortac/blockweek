@@ -11,6 +11,7 @@ import { emptyDataState, type Category, type DataContent, type DataState } from 
 import { buildSampleData, clearSampleData } from '../domain/sample';
 import { emptyHistory, record, redo, undo, type History } from '../domain/undo';
 import * as wk from '../domain/week';
+import { applyStatusSteps, type StatusStep } from '../domain/statusMenu';
 import { useSaveStatusStore } from './saveStatusStore';
 import {
   browserStorage,
@@ -26,7 +27,8 @@ type LoadFailure = Extract<LoadResult, { ok: false }>;
 
 export interface DataActions {
   // categories
-  addCategory: (input: ev.NewCategory) => string;
+  /** With `assignToTaskId`, the new category is also set on that task, as one undo step. */
+  addCategory: (input: ev.NewCategory, assignToTaskId?: string) => string;
   updateCategory: (id: string, patch: Partial<Pick<Category, 'name' | 'color'>>) => void;
   reorderCategory: (id: string, toIndex: number) => void;
   deleteCategory: (id: string) => void;
@@ -44,6 +46,11 @@ export interface DataActions {
   deferTask: (id: string, until?: ISODate | null) => void;
   undeferTask: (id: string) => number;
   toggleTaskDone: (id: string) => ev.TaskToggleResult | null;
+  /** STATUS-15 / STATUS-16: run the events behind a status-menu pick as one undo step. */
+  applyStatusSteps: (
+    steps: readonly StatusStep[],
+    target: { taskId: string; entryId: string | null },
+  ) => void;
   // entries
   createEntry: (input: ev.NewEntry) => string | null;
   deleteEntry: (id: string) => void;
@@ -178,7 +185,13 @@ export function createDataStore(options: DataStoreOptions = {}) {
           loadError: null,
           preImportAvailable: raw(PRE_IMPORT_KEY) !== null,
 
-          addCategory: (input) => created((d, id) => ev.addCategory(d, input, id)) ?? '',
+          addCategory: (input, assignToTaskId) =>
+            created((d, id) => {
+              const next = ev.addCategory(d, input, id);
+              return assignToTaskId
+                ? ev.updateTask(next, assignToTaskId, { categoryId: id })
+                : next;
+            }) ?? '',
           updateCategory: (id, patch) => void commit((d) => ev.updateCategory(d, id, patch)),
           reorderCategory: (id, toIndex) => void commit((d) => ev.reorderCategory(d, id, toIndex)),
           deleteCategory: (id) => void commit((d) => ev.deleteCategory(d, id)),
@@ -207,6 +220,9 @@ export function createDataStore(options: DataStoreOptions = {}) {
             });
             return result;
           },
+
+          applyStatusSteps: (steps, target) =>
+            void commit((d) => applyStatusSteps(d, steps, target, now())),
 
           createEntry: (input) => created((d, id) => ev.createEntry(d, input, now(), id)),
           deleteEntry: (id) => void commit((d) => ev.deleteEntry(d, id)),

@@ -15,6 +15,7 @@ export const GITHUB_URL = 'https://github.com/onur-ortac/blockweek';
 export function AppMenu() {
   const setManageOpen = useOverlayStore((s) => s.setManageCategoriesOpen);
   const setArchiveOpen = useOverlayStore((s) => s.setArchiveOpen);
+  const setShortcutsOpen = useOverlayStore((s) => s.setShortcutsOpen);
   const hasSample = useDataStore(hasSampleData);
   const preImportAvailable = useDataStore((s) => s.preImportAvailable);
   const [restoreSummary, setRestoreSummary] = useState<string | null>(null);
@@ -49,6 +50,13 @@ export function AppMenu() {
               </DropdownMenu.Item>
             ) : null}
             <DropdownMenu.Separator className="my-1 h-px bg-zinc-800" />
+            <DropdownMenu.Item
+              className={`${menuItem} justify-between`}
+              onSelect={() => setShortcutsOpen(true)}
+            >
+              Keyboard shortcuts
+              <kbd className="font-sans text-xs text-zinc-500">?</kbd>
+            </DropdownMenu.Item>
             <DropdownMenu.Item className={menuItem} asChild>
               <a href={GITHUB_URL} target="_blank" rel="noreferrer">
                 About / GitHub

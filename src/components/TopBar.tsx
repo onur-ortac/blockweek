@@ -1,5 +1,14 @@
 // LAYOUT-01: top bar.
-import { CalendarRange, ChevronLeft, ChevronRight, Download, Grid3x3 } from 'lucide-react';
+import {
+  CalendarRange,
+  ChevronLeft,
+  ChevronRight,
+  CopyPlus,
+  Download,
+  Grid3x3,
+  PanelLeft,
+  Rows3,
+} from 'lucide-react';
 import { formatWeekRange } from '../domain/format';
 import { useClockStore } from '../store/clockStore';
 import { useUiStore } from '../store/uiStore';
@@ -16,11 +25,26 @@ export function TopBar() {
   const goToToday = useWeekStore((s) => s.goToToday);
   const gridVisible = useUiStore((s) => s.gridVisible);
   const toggleGrid = useUiStore((s) => s.toggleGrid);
+  const listOpen = useUiStore((s) => s.listPanelOpen);
+  const toggleList = useUiStore((s) => s.toggleListPanel);
+  const details = useUiStore((s) => s.blockDetails);
+  const toggleDetails = useUiStore((s) => s.toggleBlockDetails);
   const copyWeek = () => copyWeekToNext(week);
 
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-950 px-3 py-2">
+    <header className="flex items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-950 px-3 py-2 whitespace-nowrap">
       <div className="flex items-center gap-2">
+        {/* LAYOUT-07: hide the task list to see the calendar at full width. */}
+        <button
+          type="button"
+          className={`${iconBtn} ${listOpen ? '' : 'text-zinc-200'}`}
+          aria-label={listOpen ? 'Hide task list' : 'Show task list'}
+          aria-pressed={!listOpen}
+          title={`${listOpen ? 'Hide' : 'Show'} the task list (L)`}
+          onClick={toggleList}
+        >
+          <PanelLeft className="size-[18px]" />
+        </button>
         <CalendarRange className="size-5 text-indigo-400" aria-hidden />
         <span className="text-base font-semibold tracking-tight">Blockweek</span>
       </div>
@@ -45,6 +69,7 @@ export function TopBar() {
         <button
           type="button"
           className={btn}
+          title="Go to today (T)"
           onClick={() => goToToday(useClockStore.getState().now)}
         >
           Today
@@ -52,8 +77,14 @@ export function TopBar() {
         <span className="min-w-36 text-center text-sm text-zinc-200" aria-live="polite">
           {formatWeekRange(week)}
         </span>
-        <button type="button" className={btn} onClick={copyWeek}>
-          Copy week to next
+        <button
+          type="button"
+          className={btn}
+          title="Copy this week's active blocks to next week"
+          onClick={copyWeek}
+        >
+          <CopyPlus className="size-4" aria-hidden />
+          <span className="max-xl:sr-only">Copy week to next</span>
         </button>
       </nav>
 
@@ -66,11 +97,22 @@ export function TopBar() {
           onClick={toggleGrid}
         >
           <Grid3x3 className="size-4" aria-hidden />
-          Grid
+          <span className="max-xl:sr-only">Grid</span>
         </button>
-        <button type="button" className={btn} onClick={exportData}>
+        {/* CAL-17 */}
+        <button
+          type="button"
+          className={`${btn} ${details ? 'border-indigo-400' : ''}`}
+          aria-pressed={details}
+          title="Show every task field on calendar blocks (D)"
+          onClick={toggleDetails}
+        >
+          <Rows3 className="size-4" aria-hidden />
+          <span className="max-xl:sr-only">Show details</span>
+        </button>
+        <button type="button" className={btn} title="Export JSON" onClick={exportData}>
           <Download className="size-4" aria-hidden />
-          Export JSON
+          <span className="max-xl:sr-only">Export JSON</span>
         </button>
         <ImportButton />
         <AppMenu />

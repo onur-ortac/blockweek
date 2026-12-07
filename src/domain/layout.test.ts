@@ -13,36 +13,45 @@ describe('overlapLayout', () => {
   it('CAL-05: non-overlapping blocks get the full width', () => {
     const map = overlapLayout([e('a', 540), e('b', 600), e('c', 720)]);
     expect([...map.values()]).toEqual([
-      { column: 0, columns: 1 },
-      { column: 0, columns: 1 },
-      { column: 0, columns: 1 },
+      { column: 0, columns: 1, span: 1 },
+      { column: 0, columns: 1, span: 1 },
+      { column: 0, columns: 1, span: 1 },
     ]);
   });
 
   it('CAL-05: blocks touching end-to-start do not overlap', () => {
     const map = overlapLayout([e('a', 540), e('b', 600)]);
-    expect(map.get('b')).toEqual({ column: 0, columns: 1 });
+    expect(map.get('b')).toEqual({ column: 0, columns: 1, span: 1 });
   });
 
   it('CAL-05: overlapping blocks are laid out side by side', () => {
     const map = overlapLayout([e('a', 540, 120), e('b', 600), e('c', 630)]);
-    expect(map.get('a')).toEqual({ column: 0, columns: 3 });
-    expect(map.get('b')).toEqual({ column: 1, columns: 3 });
-    expect(map.get('c')).toEqual({ column: 2, columns: 3 });
+    expect(map.get('a')).toEqual({ column: 0, columns: 3, span: 1 });
+    expect(map.get('b')).toEqual({ column: 1, columns: 3, span: 1 });
+    expect(map.get('c')).toEqual({ column: 2, columns: 3, span: 1 });
   });
 
   it('CAL-05: a freed column is reused inside the cluster', () => {
     // a 9:00–11:00, b 9:00–10:00, c 10:00–11:00 → c reuses b's column
     const map = overlapLayout([e('c', 600), e('a', 540, 120), e('b', 540)]);
-    expect(map.get('a')).toEqual({ column: 0, columns: 2 });
-    expect(map.get('b')).toEqual({ column: 1, columns: 2 });
-    expect(map.get('c')).toEqual({ column: 1, columns: 2 });
+    expect(map.get('a')).toEqual({ column: 0, columns: 2, span: 1 });
+    expect(map.get('b')).toEqual({ column: 1, columns: 2, span: 1 });
+    expect(map.get('c')).toEqual({ column: 1, columns: 2, span: 1 });
   });
 
   it('CAL-05: separate clusters have their own column counts', () => {
     const map = overlapLayout([e('a', 540), e('b', 570), e('c', 900)]);
     expect(map.get('a')?.columns).toBe(2);
-    expect(map.get('c')).toEqual({ column: 0, columns: 1 });
+    expect(map.get('c')).toEqual({ column: 0, columns: 1, span: 1 });
+  });
+
+  it('CAL-05: a block widens over columns that are free for its whole window', () => {
+    // a 9:00–12:00, b 9:00–10:00, c 9:30–10:30, d 11:00–11:30
+    const map = overlapLayout([e('a', 540, 180), e('b', 540), e('c', 570), e('d', 660, 30)]);
+    expect(map.get('a')).toEqual({ column: 0, columns: 3, span: 1 });
+    expect(map.get('b')).toEqual({ column: 1, columns: 3, span: 1 });
+    expect(map.get('c')).toEqual({ column: 2, columns: 3, span: 1 });
+    expect(map.get('d')).toEqual({ column: 1, columns: 3, span: 2 });
   });
 
   it('CAL-05: All-Day entries are ignored', () => {

@@ -15,6 +15,7 @@ Each milestone is one Claude Code session, one branch and one PR. A milestone is
 | M4c       | `m4c-motion` | Motion and polish: soft macOS-like transitions, reduced motion |
 | M5        | `m5-data-safety` | Import/export, backups, sample data, multi-tab, storage errors |
 | M6        | `m6-polish`      | Empty states, a11y, responsive stacking, README, release       |
+| M7        | `m7-prerelease-features` | Status menu, own categories in place, readable blocks + Show details, hideable list, shortcuts dialog, favicon (rules marked "decided in M7" in SPEC.md) |
 
 ---
 

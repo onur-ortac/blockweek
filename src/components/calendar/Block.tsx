@@ -2,7 +2,7 @@
 // in the All-Day area and the grid-off columns (CAL-06/07). Draggable (DROP-06/07)
 // and, when timed, resizable from the bottom edge (CAL-13).
 import { useDraggable } from '@dnd-kit/core';
-import { TriangleAlert, X } from 'lucide-react';
+import { Flag, TriangleAlert, X } from 'lucide-react';
 import { ContextMenu, Popover, Tooltip } from 'radix-ui';
 import {
   memo,
@@ -19,11 +19,16 @@ import {
   blockHeight,
   blockTop,
   chipTime,
-  isShortBlock,
   sameBlock,
   type DayBlock,
 } from '../../domain/calendarModel';
-import { formatDuration, formatEntryLabel, formatTimeRange } from '../../domain/format';
+import { toISODate } from '../../domain/dates';
+import {
+  formatDayLabel,
+  formatDuration,
+  formatEntryLabel,
+  formatTimeRange,
+} from '../../domain/format';
 import type { OverlapSlot } from '../../domain/layout';
 import { resizeByPixels } from '../../domain/placement';
 import { blockStatus } from '../../domain/status';
@@ -31,11 +36,13 @@ import { prefersReducedMotion, takeSettleOffset } from '../../motion';
 import { useClockStore } from '../../store/clockStore';
 import { useDataStore } from '../../store/dataStore';
 import { useFocusStore } from '../../store/focusStore';
+import { useUiStore } from '../../store/uiStore';
+import { PRIORITY_FLAG, PRIORITY_LABEL } from '../categoryStyles';
 import { deleteEntryAndDeselect, toggleEntry } from '../actions';
 import { DeferDialog } from '../dialogs/DeferDialog';
 import { pointerListener, type DragData } from '../dndIds';
 import { TaskCheckbox } from '../list/TaskCheckbox';
-import { STATUS_STYLES } from '../statusStyles';
+import { STATUS_STYLES, type StatusStyle } from '../statusStyles';
 import { iconBtn, popoverContent, tooltipContent } from '../ui/styles';
 import { BlockMenu } from './BlockMenu';
 import { BlockPopover } from './BlockPopover';
@@ -51,12 +58,16 @@ interface Props {
 const MIN_VISIBLE_PX = 14;
 
 function BlockImpl({ block, variant, slot }: Props) {
-  const { entry, task, category, afterDue } = block;
+  const { entry, task } = block;
   // PERF-01: re-renders only when this block's status changes, not on every tick.
   const status = useClockStore((s) => blockStatus(entry, task, s.now));
   const selected = useFocusStore((s) => s.selectedEntryId === entry.id);
   const select = useFocusStore((s) => s.select);
   const [popoverOpen, setPopoverOpen] = useState(false);
+  // CAL-17: "Show details" adds every task field to the block.
+  const details = useUiStore((s) => s.blockDetails);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [clipped, setClipped] = useState(false);
   const [deferOpen, setDeferOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -112,9 +123,29 @@ function BlockImpl({ block, variant, slot }: Props) {
   const deferred = status === 'deferred';
   const timed = variant === 'timed' && entry.startMinute !== null;
   const duration = resizeTo ?? entry.duration;
-  const short = timed && isShortBlock(duration);
-  const time = chipTime(entry);
+  // CAL-08: how many 16 px text lines the block has room for decides its layout.
+  // Inside the 2 px gap and 1 px borders: 16 px title lines, a 14 px time line, 2–4 px padding.
+  const innerPx = blockHeight(duration) - 4;
+  const short = timed && innerPx < 30;
+  const lines = timed ? Math.max(1, Math.min(6, Math.floor((innerPx - 18) / 16))) : 3;
   const ariaLabel = `${task.title}, ${formatEntryLabel(entry)}, ${style.label}`;
+
+  // CAL-08 / CAL-17: when a timed block cannot show everything, it fades out at
+  // the bottom and the tooltip shows the rest.
+  useLayoutEffect(() => {
+    const el = contentRef.current;
+    if (!el || !timed) {
+      setClipped(false);
+      return;
+    }
+    const measure = () => setClipped(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    // Column widths change with the list panel (LAYOUT-07) and the window.
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [timed, details, duration, task, entry]);
+  const showTooltip = short || clipped;
 
   const open = () => {
     select(entry.id);
@@ -161,12 +192,13 @@ function BlockImpl({ block, variant, slot }: Props) {
 
   let position: React.CSSProperties | undefined;
   if (timed && entry.startMinute !== null) {
-    const { column, columns } = slot ?? { column: 0, columns: 1 };
+    const { column, columns, span } = slot ?? { column: 0, columns: 1, span: 1 };
+    // CAL-05: side by side with a 2 px gap; a block widens over free columns.
     position = {
-      top: blockTop(entry.startMinute),
+      top: blockTop(entry.startMinute) + 1,
       height: Math.max(blockHeight(duration) - 2, MIN_VISIBLE_PX),
-      left: `calc(${(column / columns) * 100}% + 1px)`,
-      width: `calc(${100 / columns}% - 2px)`,
+      left: `calc(${(column / columns) * 100}% + 2px)`,
+      width: `calc(${(span / columns) * 100}% - 4px)`,
     };
   }
 
@@ -187,41 +219,24 @@ function BlockImpl({ block, variant, slot }: Props) {
       onClick={open}
       onKeyDown={onKeyDown}
       onContextMenu={() => select(entry.id)}
-      className={`group cursor-pointer overflow-hidden rounded border border-l-4 bg-zinc-950 text-xs motion-fast outline-none focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
+      className={`group cursor-pointer overflow-hidden rounded-[5px] border border-l-[3px] bg-zinc-900 text-xs motion-fast outline-none hover:border-zinc-700 focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
         timed ? 'absolute' : 'relative'
       } ${selected ? 'outline-2 outline-indigo-400' : ''} ${isDragging ? 'opacity-40' : ''} ${
         resizing ? 'z-30 select-none' : ''
       }`}
     >
       <span aria-hidden className={`pointer-events-none absolute inset-0 ${style.tint}`} />
-      <div
-        className={`relative flex min-w-0 gap-1 px-1.5 py-0.5 ${
-          timed && !short ? 'h-full flex-col' : 'items-center'
-        }`}
-      >
-        <div className="flex min-w-0 items-center gap-1">
-          {!timed && time ? (
-            <span className="shrink-0 font-mono text-[11px] text-zinc-300">{time}</span>
-          ) : null}
-          {category ? <CategoryDot color={category.color} /> : null}
-          <span className={`min-w-0 flex-1 truncate ${titleClass}`}>{task.title}</span>
-          {afterDue ? (
-            <TriangleAlert
-              className="size-3 shrink-0 text-amber-300"
-              aria-label="After due date"
-              role="img"
-            />
-          ) : null}
-        </div>
-        {timed && !short ? (
-          <>
-            <span className="font-mono text-[11px] text-zinc-300">
-              {formatTimeRange(entry.startMinute!, duration)}
-            </span>
-            <span className="text-[11px] text-zinc-400">{style.label}</span>
-          </>
-        ) : null}
-        {!timed ? <span className="sr-only">{style.label}</span> : null}
+      <div ref={contentRef} className={`@container relative h-full ${clipped ? 'block-fade' : ''}`}>
+        <BlockContent
+          block={block}
+          style={style}
+          duration={duration}
+          timed={timed}
+          short={short}
+          lines={lines}
+          details={details}
+          titleClass={titleClass}
+        />
       </div>
 
       {timed ? (
@@ -284,19 +299,32 @@ function BlockImpl({ block, variant, slot }: Props) {
                   ref.current?.focus();
                 }}
               >
-                <BlockPopover block={block} status={status} onClose={() => setPopoverOpen(false)} />
+                <BlockPopover
+                  block={block}
+                  status={status}
+                  onClose={() => setPopoverOpen(false)}
+                  onDefer={() => {
+                    setPopoverOpen(false);
+                    setDeferOpen(true);
+                  }}
+                />
               </Popover.Content>
             </Popover.Portal>
           </Popover.Root>
-          {short ? (
+          {showTooltip ? (
             <Tooltip.Portal>
               <Tooltip.Content side="top" sideOffset={4} className={tooltipContent}>
                 <p className="font-medium">{task.title}</p>
-                <p className="font-mono text-zinc-300">{formatEntryLabel(entry)}</p>
+                <p className="text-zinc-300 tabular-nums">{formatEntryLabel(entry)}</p>
                 <p className="text-zinc-400">
                   {formatDuration(entry.duration)} · {style.label}
                 </p>
-                {afterDue ? <p className="text-amber-300">After due date</p> : null}
+                {block.afterDue ? <p className="text-amber-300">After due date</p> : null}
+                {details && task.notes.trim() !== '' ? (
+                  <p className="mt-1 line-clamp-6 whitespace-pre-line text-zinc-300">
+                    {task.notes}
+                  </p>
+                ) : null}
               </Tooltip.Content>
             </Tooltip.Portal>
           ) : null}
@@ -305,6 +333,141 @@ function BlockImpl({ block, variant, slot }: Props) {
       </ContextMenu.Root>
       {deferOpen ? <DeferDialog task={task} onOpenChange={setDeferOpen} /> : null}
     </>
+  );
+}
+
+const clamp = (n: number): React.CSSProperties => ({
+  display: '-webkit-box',
+  WebkitLineClamp: n,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+});
+
+interface ContentProps {
+  block: DayBlock;
+  style: StatusStyle;
+  duration: number;
+  timed: boolean;
+  short: boolean;
+  /** Title lines that fit in a timed block (CAL-08). */
+  lines: number;
+  details: boolean;
+  titleClass: string;
+}
+
+/**
+ * CAL-08 / CAL-17: what a block shows. By default the title, time and duration;
+ * with "Show details" also status, category, priority, due date, tags and notes.
+ */
+function BlockContent({
+  block,
+  style,
+  duration,
+  timed,
+  short,
+  lines,
+  details,
+  titleClass,
+}: ContentProps) {
+  const { entry, task, category, afterDue } = block;
+  // Re-renders once a day, not on every tick (PERF-01).
+  const today = useClockStore((s) => toISODate(s.now));
+  const dot = category ? <CategoryDot color={category.color} /> : null;
+  const time =
+    timed && entry.startMinute !== null
+      ? formatTimeRange(entry.startMinute, duration)
+      : chipTime(entry);
+  const warn = afterDue ? (
+    <TriangleAlert
+      className="size-3 shrink-0 self-center text-amber-300"
+      aria-label="After due date"
+      role="img"
+    />
+  ) : null;
+
+  // Default chips (All-Day area, grid off) and short timed blocks: one line.
+  if (!details && (short || !timed)) {
+    const start = timed ? time?.split('–')[0] : null;
+    return (
+      <div className={`flex h-full min-w-0 items-center gap-1.5 ${timed ? 'px-1.5' : 'px-2 py-1'}`}>
+        {!timed && time ? (
+          <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">{time}</span>
+        ) : null}
+        {dot}
+        <span className={`min-w-0 truncate text-[12px] leading-4 font-medium ${titleClass}`}>
+          {task.title}
+        </span>
+        {start ? (
+          <span className="hidden shrink-0 text-[11px] text-zinc-400 tabular-nums @[7.5rem]:inline">
+            {start}
+          </span>
+        ) : null}
+        {warn}
+        <span className="sr-only">{style.label}</span>
+      </div>
+    );
+  }
+
+  const small = 'text-[11px] leading-4';
+  return (
+    <div className={`flex min-w-0 flex-col ${lines < 2 ? 'px-1.5 py-px' : 'px-2 py-0.5'}`}>
+      <div className="flex min-w-0 items-start gap-1.5">
+        {/* In a narrow side-by-side block the dot gives its room to the title. */}
+        {dot ? <span className="hidden h-4 items-center @[5.5rem]:flex">{dot}</span> : null}
+        <span
+          className={`min-w-0 flex-1 overflow-hidden text-[12.5px] leading-4 font-medium break-normal text-ellipsis ${titleClass}`}
+          style={details ? undefined : clamp(lines)}
+        >
+          {task.title}
+        </span>
+        {warn}
+      </div>
+      <span className="truncate text-[11px] leading-[14px] text-zinc-400 tabular-nums">
+        {time}
+        {/* The duration joins the time once the block is wide enough. */}
+        <span className={time ? 'hidden @[9.5rem]:inline' : ''}>
+          {time ? ' · ' : ''}
+          {formatDuration(duration)}
+        </span>
+      </span>
+      {details ? (
+        <>
+          <span className={`${small} text-zinc-400`}>{style.label}</span>
+          {category || task.priority ? (
+            <span
+              className={`${small} flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-zinc-300`}
+            >
+              {category ? <span className="truncate">{category.name}</span> : null}
+              {task.priority ? (
+                <span className="flex items-center gap-1">
+                  <Flag className={`size-3 ${PRIORITY_FLAG[task.priority]}`} aria-hidden />
+                  {PRIORITY_LABEL[task.priority]}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
+          {task.dueDate ? (
+            <span
+              className={`${small} ${task.dueDate < today && entry.completedAt === null ? 'text-red-300' : 'text-zinc-400'}`}
+            >
+              Due {formatDayLabel(task.dueDate)}
+            </span>
+          ) : null}
+          {task.tags.length > 0 ? (
+            <span className={`${small} break-words text-zinc-400`}>{task.tags.join(' · ')}</span>
+          ) : null}
+          {task.notes.trim() !== '' ? (
+            <span
+              className={`${small} mt-0.5 border-t border-zinc-800 pt-1 whitespace-pre-line text-zinc-300`}
+            >
+              {task.notes}
+            </span>
+          ) : null}
+        </>
+      ) : (
+        <span className="sr-only">{style.label}</span>
+      )}
+    </div>
   );
 }
 

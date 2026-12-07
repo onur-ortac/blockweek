@@ -27,9 +27,14 @@ export function ImportButton() {
 
   return (
     <>
-      <button type="button" className={btn} onClick={() => input.current?.click()}>
+      <button
+        type="button"
+        className={btn}
+        title="Import JSON"
+        onClick={() => input.current?.click()}
+      >
         <Upload className="size-4" aria-hidden />
-        Import JSON
+        <span className="max-xl:sr-only">Import JSON</span>
       </button>
       <input
         ref={input}

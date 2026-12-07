@@ -1,15 +1,16 @@
 // LIST-13: quick add row, title + Enter, with a category picker.
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { sortByOrder } from '../../domain/order';
 import { useDataStore } from '../../store/dataStore';
 import { btnPrimary, input } from '../ui/styles';
+import { CategoryButton } from './FieldEditors';
 
 export const QUICK_ADD_ID = 'quick-add-input';
 
 export function QuickAdd() {
   const categories = useDataStore((s) => s.categories);
   const addTask = useDataStore((s) => s.addTask);
+  const addCategory = useDataStore((s) => s.addCategory);
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState<string>('');
 
@@ -41,19 +42,13 @@ export function QuickAdd() {
           if (e.key === 'Escape') (e.target as HTMLInputElement).blur();
         }}
       />
-      <select
-        aria-label="Category for the new task"
-        className={`${input} w-32! shrink-0`}
-        value={known}
-        onChange={(e) => setCategoryId(e.target.value)}
-      >
-        <option value="">Uncategorized</option>
-        {sortByOrder(categories).map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
+      <CategoryButton
+        label="Category for the new task"
+        className="w-40! shrink-0"
+        value={known || null}
+        onChange={(id) => setCategoryId(id ?? '')}
+        onCreate={(name, color) => addCategory({ name, color })}
+      />
       <button type="submit" className={btnPrimary} disabled={title.trim() === ''}>
         <Plus className="size-4" aria-hidden />
         Add

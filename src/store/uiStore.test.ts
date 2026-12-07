@@ -27,6 +27,31 @@ describe('ui store', () => {
     expect(JSON.parse(storage.getItem(UI_KEY)!).state).not.toHaveProperty('toggleGrid');
   });
 
+  it('DATA-15: a UI state stored before LAYOUT-07 / CAL-17 keeps its values', () => {
+    const older: Record<string, unknown> = {
+      ...defaultUiState(),
+      gridVisible: false,
+      lastExportAt: '2026-12-01T10:00:00.000Z',
+    };
+    delete older.listPanelOpen;
+    delete older.blockDetails;
+    const parsed = parseUiState(older);
+    expect(parsed.gridVisible).toBe(false);
+    expect(parsed.lastExportAt).toBe('2026-12-01T10:00:00.000Z');
+    expect(parsed.listPanelOpen).toBe(true);
+    expect(parsed.blockDetails).toBe(false);
+  });
+
+  it('LAYOUT-07 / CAL-17: list panel and block details toggles persist', () => {
+    const storage = createMemoryStorage();
+    const a = createUiStore(storage);
+    a.getState().toggleListPanel();
+    a.getState().toggleBlockDetails();
+    const b = createUiStore(storage).getState();
+    expect(b.listPanelOpen).toBe(false);
+    expect(b.blockDetails).toBe(true);
+  });
+
   it('DATA-13: the search query is not part of the UI store', () => {
     expect(Object.keys(defaultUiState())).not.toContain('search');
   });
