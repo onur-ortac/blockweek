@@ -59,3 +59,45 @@ describe('KEY-04 / UNDO-02 / UNDO-05: undo and redo', () => {
     expect(resolveShortcut(key('z', { metaKey: true }), ctx({ overlayOpen: true }))).toBe('undo');
   });
 });
+
+describe('KEY-03: calendar keys', () => {
+  it('T, left and right arrows', () => {
+    expect(resolveShortcut(key('t'), ctx())).toBe('go-today');
+    expect(resolveShortcut(key('ArrowLeft'), ctx())).toBe('prev-week');
+    expect(resolveShortcut(key('ArrowRight'), ctx())).toBe('next-week');
+  });
+
+  it('KEY-05: off while editing or while an overlay is open', () => {
+    expect(resolveShortcut(key('t'), ctx({ editing: true }))).toBeNull();
+    expect(resolveShortcut(key('ArrowLeft'), ctx({ overlayOpen: true }))).toBeNull();
+  });
+
+  it('KEY-06: arrows are off while a draggable has focus, T still works', () => {
+    expect(resolveShortcut(key('ArrowLeft'), ctx({ arrowsBlocked: true }))).toBeNull();
+    expect(resolveShortcut(key('ArrowRight'), ctx({ arrowsBlocked: true }))).toBeNull();
+    expect(resolveShortcut(key('t'), ctx({ arrowsBlocked: true }))).toBe('go-today');
+  });
+
+  it('modifier combinations are not shortcuts', () => {
+    expect(resolveShortcut(key('t', { metaKey: true }), ctx())).toBeNull();
+    expect(resolveShortcut(key('ArrowLeft', { altKey: true }), ctx())).toBeNull();
+  });
+});
+
+describe('KEY-02: delete the selected block', () => {
+  it('Delete and Backspace', () => {
+    expect(resolveShortcut(key('Delete'), ctx())).toBe('delete-selected');
+    expect(resolveShortcut(key('Backspace'), ctx())).toBe('delete-selected');
+  });
+
+  it('KEY-05: not while editing, not while another overlay is open', () => {
+    expect(resolveShortcut(key('Delete'), ctx({ editing: true }))).toBeNull();
+    expect(resolveShortcut(key('Backspace'), ctx({ overlayOpen: true }))).toBeNull();
+  });
+
+  it('works while only the block popover is open, other single keys do not', () => {
+    const c = ctx({ overlayOpen: true, onlyBlockPopoverOpen: true });
+    expect(resolveShortcut(key('Delete'), c)).toBe('delete-selected');
+    expect(resolveShortcut(key('t'), c)).toBeNull();
+  });
+});

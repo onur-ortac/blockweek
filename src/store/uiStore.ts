@@ -24,6 +24,9 @@ export interface UiActions {
   /** `null` stands for the Uncategorized group. */
   toggleGroupCollapsed: (categoryId: string | null) => void;
   toggleTaskCollapsed: (taskId: string) => void;
+  /** CAL-15: Go to task expands the row and its group. */
+  expandTask: (taskId: string) => void;
+  expandGroup: (categoryId: string | null) => void;
   setCompletedSectionOpen: (open: boolean) => void;
   setLastExportAt: (at: ISODateTime) => void;
   setBackupReminderSnoozedUntil: (until: ISODateTime | null) => void;
@@ -58,6 +61,10 @@ export function createUiStore(storage?: Storage) {
           set((s) => ({ collapsedGroups: toggle(s.collapsedGroups, id) })),
         toggleTaskCollapsed: (id) =>
           set((s) => ({ collapsedTaskIds: toggle(s.collapsedTaskIds, id) })),
+        expandTask: (id) =>
+          set((s) => ({ collapsedTaskIds: s.collapsedTaskIds.filter((x) => x !== id) })),
+        expandGroup: (id) =>
+          set((s) => ({ collapsedGroups: s.collapsedGroups.filter((x) => x !== id) })),
         setCompletedSectionOpen: (completedSectionOpen) => set({ completedSectionOpen }),
         setLastExportAt: (lastExportAt) => set({ lastExportAt }),
         setBackupReminderSnoozedUntil: (backupReminderSnoozedUntil) =>

@@ -49,4 +49,18 @@ describe('ui store', () => {
     s.getState().clearFilters();
     expect(s.getState().filters.hideDeferred).toBe(false);
   });
+
+  it('CAL-15: expandTask and expandGroup undo a collapse', () => {
+    const s = createUiStore(createMemoryStorage());
+    s.getState().toggleTaskCollapsed('t1');
+    s.getState().toggleGroupCollapsed('c1');
+    s.getState().toggleGroupCollapsed(null);
+    s.getState().expandTask('t1');
+    s.getState().expandGroup('c1');
+    s.getState().expandGroup(null);
+    expect(s.getState().collapsedTaskIds).toEqual([]);
+    expect(s.getState().collapsedGroups).toEqual([]);
+    s.getState().expandTask('t1');
+    expect(s.getState().collapsedTaskIds).toEqual([]);
+  });
 });

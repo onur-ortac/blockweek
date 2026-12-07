@@ -1,0 +1,146 @@
+// CAL-11: the block popover.
+import { Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import type { DayBlock } from '../../domain/calendarModel';
+import { canStopEntry, canStartEntry } from '../../domain/events';
+import { parseEstimate } from '../../domain/estimate';
+import { formatDuration, formatEntryLabel } from '../../domain/format';
+import type { Status } from '../../domain/schema';
+import { useClockStore } from '../../store/clockStore';
+import { useDataStore } from '../../store/dataStore';
+import { deleteEntryAndDeselect, goToTask } from '../actions';
+import { STATUS_STYLES } from '../statusStyles';
+import { btn, input, label as labelClass } from '../ui/styles';
+import { CategoryDot } from './CategoryDot';
+
+function ActualMinutes({ id, minutes }: { id: string; minutes: number | null }) {
+  const setActual = useDataStore((s) => s.setEntryActualMinutes);
+  const [text, setText] = useState(minutes === null ? '' : formatDuration(minutes));
+  const [invalid, setInvalid] = useState(false);
+
+  const commit = () => {
+    if (text.trim() === '') {
+      setInvalid(false);
+      if (minutes !== null) setActual(id, null);
+      return;
+    }
+    const parsed = parseEstimate(text);
+    if (parsed === null) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    setText(formatDuration(parsed));
+    if (parsed !== minutes) setActual(id, parsed);
+  };
+
+  return (
+    <div>
+      <label className={labelClass} htmlFor={`actual-${id}`}>
+        Actual time
+      </label>
+      <input
+        id={`actual-${id}`}
+        className={`${input} ${invalid ? 'border-red-400' : ''}`}
+        value={text}
+        placeholder="e.g. 45, 1h30"
+        aria-invalid={invalid}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit();
+        }}
+      />
+      {invalid ? <p className="mt-1 text-xs text-red-300">Use minutes or e.g. 1h30.</p> : null}
+    </div>
+  );
+}
+
+export function BlockPopover({
+  block,
+  status,
+  onClose,
+}: {
+  block: DayBlock;
+  status: Status;
+  onClose: () => void;
+}) {
+  const { entry, task, category } = block;
+  const now = useClockStore((s) => s.now);
+  const startEntry = useDataStore((s) => s.startEntry);
+  const stopEntry = useDataStore((s) => s.stopEntry);
+  const style = STATUS_STYLES[status];
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div>
+        <p className="flex items-center gap-1.5 text-sm font-medium">
+          {category ? <CategoryDot color={category.color} /> : null}
+          <span className="min-w-0 break-words">{task.title}</span>
+        </p>
+        <p className="mt-1 font-mono text-xs text-zinc-300">{formatEntryLabel(entry)}</p>
+        <p className="mt-0.5 text-xs text-zinc-400">
+          Duration {formatDuration(entry.duration)}
+          {entry.startMinute === null ? ' (kept when All-Day)' : ''}
+        </p>
+      </div>
+
+      <p className="flex items-center gap-2 text-xs">
+        <span className={`rounded border px-1.5 py-0.5 ${style.badge}`}>{style.label}</span>
+        {block.afterDue ? <span className="text-amber-300">After due date</span> : null}
+      </p>
+
+      {canStartEntry(entry, task, now) ? (
+        <button type="button" className={btn} onClick={() => startEntry(entry.id)}>
+          Start
+        </button>
+      ) : null}
+      {canStopEntry(entry) ? (
+        <button type="button" className={btn} onClick={() => stopEntry(entry.id)}>
+          Stop
+        </button>
+      ) : null}
+
+      {entry.completedAt !== null ? (
+        <ActualMinutes
+          key={entry.actualMinutes ?? 'none'}
+          id={entry.id}
+          minutes={entry.actualMinutes}
+        />
+      ) : null}
+
+      {task.notes.trim() !== '' ? (
+        <div>
+          <p className={labelClass}>Task notes</p>
+          <p className="max-h-24 overflow-y-auto text-xs whitespace-pre-wrap text-zinc-300">
+            {task.notes}
+          </p>
+        </div>
+      ) : null}
+
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <button
+          type="button"
+          className={btn}
+          onClick={() => {
+            onClose();
+            goToTask(task.id);
+          }}
+        >
+          Go to task
+        </button>
+        <button
+          type="button"
+          className={`${btn} text-red-300`}
+          onClick={() => {
+            onClose();
+            deleteEntryAndDeselect(entry.id);
+          }}
+        >
+          <Trash2 className="size-4" aria-hidden />
+          Delete
+        </button>
+      </div>
+    </div>
+  );
+}
