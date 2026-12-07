@@ -32,7 +32,7 @@ import {
 import type { OverlapSlot } from '../../domain/layout';
 import { resizeByPixels } from '../../domain/placement';
 import { blockStatus } from '../../domain/status';
-import { prefersReducedMotion, takeSettleOffset } from '../../motion';
+import { isSettling, prefersReducedMotion, takeSettleOffset } from '../../motion';
 import { useClockStore } from '../../store/clockStore';
 import { useDataStore } from '../../store/dataStore';
 import { useFocusStore } from '../../store/focusStore';
@@ -94,7 +94,10 @@ function BlockImpl({ block, variant, slot }: Props) {
   // MOTION-05: settle from the drop point after a drag-and-drop landed this block here.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || prefersReducedMotion()) return;
+    if (!el || prefersReducedMotion() || !isSettling(entry.id)) return;
+    // The settle replaces the MOTION-13 glide: jump to the new slot, then settle from the drop.
+    el.style.transition = 'none';
+    requestAnimationFrame(() => el.style.removeProperty('transition'));
     const rect = el.getBoundingClientRect();
     const offset = takeSettleOffset(entry.id, rect.left, rect.top);
     if (!offset) return;
@@ -215,18 +218,25 @@ function BlockImpl({ block, variant, slot }: Props) {
       aria-label={ariaLabel}
       aria-haspopup="dialog"
       data-entry-id={entry.id}
+      data-flip-key={`entry:${entry.id}`}
+      data-flip={timed ? 'presence' : undefined}
       style={position}
       onClick={open}
       onKeyDown={onKeyDown}
       onContextMenu={() => select(entry.id)}
-      className={`group cursor-pointer overflow-hidden rounded-[5px] border border-l-[3px] bg-zinc-900 text-xs motion-fast outline-none hover:border-zinc-700 focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
+      className={`group cursor-pointer overflow-hidden rounded-[5px] border border-l-[3px] bg-zinc-900 text-xs outline-none ${timed ? `block-glide ${resizing ? 'no-glide' : ''}` : 'motion-fast'} hover:border-zinc-700 focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
         timed ? 'absolute' : 'relative'
       } ${selected ? 'outline-2 outline-indigo-400' : ''} ${isDragging ? 'opacity-40' : ''} ${
         resizing ? 'z-30 select-none' : ''
       }`}
     >
       <span aria-hidden className={`pointer-events-none absolute inset-0 ${style.tint}`} />
-      <div ref={contentRef} className={`@container relative h-full ${clipped ? 'block-fade' : ''}`}>
+      {/* MOTION-14: "Show details" cross-fades the block's content. */}
+      <div
+        key={details ? 'details' : 'compact'}
+        ref={contentRef}
+        className={`anim-fade-in @container relative h-full ${clipped ? 'block-fade' : ''}`}
+      >
         <BlockContent
           block={block}
           style={style}
@@ -255,7 +265,7 @@ function BlockImpl({ block, variant, slot }: Props) {
 
       {/* CAL-12: hover controls */}
       <div
-        className="absolute top-0.5 right-0.5 hidden items-center gap-1 rounded bg-zinc-900 p-0.5 group-focus-within:flex group-hover:flex"
+        className="hover-reveal absolute top-0.5 right-0.5 flex items-center gap-1 rounded bg-zinc-900 p-0.5"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
       >

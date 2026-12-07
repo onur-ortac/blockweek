@@ -97,6 +97,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
         <li
           ref={setNodeRef}
           data-task-id={task.id}
+          data-flip-key={`task:${task.id}`}
           style={{ transform: CSS.Transform.toString(transform), transition }}
           aria-label={`${task.title}, ${style.label}`}
           className={`rounded-lg border border-l-4 px-2 py-2 motion-fast ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : ''}`}
