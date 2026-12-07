@@ -1,7 +1,16 @@
 // Section 11: keyboard shortcut resolution (KEY-03, KEY-04, KEY-05, UNDO-05). Pure.
 
 export type Shortcut =
-  'focus-quick-add' | 'focus-search' | 'toggle-grid' | 'undo' | 'redo' | 'escape';
+  | 'focus-quick-add'
+  | 'focus-search'
+  | 'toggle-grid'
+  | 'go-today'
+  | 'prev-week'
+  | 'next-week'
+  | 'delete-selected'
+  | 'undo'
+  | 'redo'
+  | 'escape';
 
 export interface KeyInput {
   key: string;
@@ -18,6 +27,13 @@ export interface KeyContext {
   overlayOpen: boolean;
   /** KEY-04: Cmd on macOS, Ctrl elsewhere. */
   isMac: boolean;
+  /** KEY-06: a drag is running or a draggable has keyboard focus. */
+  arrowsBlocked?: boolean;
+  /**
+   * The only open overlay is the block popover. Delete/Backspace still act on
+   * the selected block then (KEY-02), the other single keys stay off.
+   */
+  onlyBlockPopoverOpen?: boolean;
 }
 
 export function resolveShortcut(e: KeyInput, ctx: KeyContext): Shortcut | null {
@@ -33,8 +49,12 @@ export function resolveShortcut(e: KeyInput, ctx: KeyContext): Shortcut | null {
   }
 
   // KEY-05: single-key shortcuts are off while typing or while an overlay is open.
-  if (ctx.editing || ctx.overlayOpen) return null;
+  if (ctx.editing) return null;
   if (e.metaKey || e.ctrlKey || e.altKey) return null;
+  if (ctx.onlyBlockPopoverOpen && (key === 'delete' || key === 'backspace')) {
+    return 'delete-selected';
+  }
+  if (ctx.overlayOpen) return null;
 
   switch (key) {
     case 'n':
@@ -43,6 +63,15 @@ export function resolveShortcut(e: KeyInput, ctx: KeyContext): Shortcut | null {
       return 'focus-search';
     case 'g':
       return 'toggle-grid';
+    case 't':
+      return 'go-today';
+    case 'delete':
+    case 'backspace':
+      return 'delete-selected';
+    case 'arrowleft':
+      return ctx.arrowsBlocked ? null : 'prev-week';
+    case 'arrowright':
+      return ctx.arrowsBlocked ? null : 'next-week';
     default:
       return null;
   }

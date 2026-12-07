@@ -7,6 +7,7 @@ import { memo, useState } from 'react';
 import type { TaskRow } from '../../domain/listModel';
 import type { Category } from '../../domain/schema';
 import { useDataStore } from '../../store/dataStore';
+import { useFocusStore } from '../../store/focusStore';
 import { useUiStore } from '../../store/uiStore';
 import { archiveTask, deleteTask, toggleTask, undeferTask } from '../actions';
 import { DeferDialog } from '../dialogs/DeferDialog';
@@ -38,6 +39,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
   const done = status === 'done';
   const deferred = status === 'deferred';
 
+  const highlighted = useFocusStore((s) => s.highlightedTaskId === task.id);
   const collapsed = useUiStore((s) => s.collapsedTaskIds.includes(task.id));
   const toggleCollapsed = useUiStore((s) => s.toggleTaskCollapsed);
   const duplicateTask = useDataStore((s) => s.duplicateTask);
@@ -89,9 +91,10 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
       <Popover.Anchor asChild>
         <li
           ref={setNodeRef}
+          data-task-id={task.id}
           style={{ transform: CSS.Transform.toString(transform), transition }}
           aria-label={`${task.title}, ${style.label}`}
-          className={`rounded-lg border border-l-4 px-2 py-2 ${style.stripe} ${style.tint} ${isDragging ? 'relative z-10 shadow-lg' : ''}`}
+          className={`rounded-lg border border-l-4 px-2 py-2 ${style.stripe} ${style.tint} ${isDragging ? 'relative z-10 shadow-lg' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : ''}`}
         >
           <div className="flex items-center gap-2">
             {completed ? (

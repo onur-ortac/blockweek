@@ -2,8 +2,13 @@
 // Business logic stays in src/domain; these only call the store and report.
 import { toast } from 'sonner';
 import { config } from '../config';
+import { describeCopy } from '../domain/calendarModel';
 import { describeToggle, describeUndefer } from '../domain/listModel';
+import { taskStatus } from '../domain/status';
+import { useClockStore } from '../store/clockStore';
 import { useDataStore } from '../store/dataStore';
+import { useFocusStore } from '../store/focusStore';
+import { useUiStore } from '../store/uiStore';
 
 const data = () => useDataStore.getState();
 
@@ -55,4 +60,50 @@ export function archiveTasks(ids: readonly string[]): void {
 export function deleteTasks(ids: readonly string[]): void {
   data().deleteTasks(ids);
   undoToast(`Deleted ${ids.length} ${ids.length === 1 ? 'task' : 'tasks'}`);
+}
+
+/** CAL-16 / KEY-01: deleting the selected block also clears the selection. */
+export function deleteEntryAndDeselect(id: string): void {
+  if (useFocusStore.getState().selectedEntryId === id) useFocusStore.getState().clearSelection();
+  deleteEntry(id);
+}
+
+export function copyEntryToNextWeek(id: string): void {
+  undoToast(describeCopy(data().copyEntryToNextWeek(id)));
+}
+
+export function moveEntryToNextWeek(id: string): void {
+  data().moveEntryToNextWeek(id);
+  undoToast('Moved block to next week');
+}
+
+const HIGHLIGHT_MS = 1600;
+
+/** CAL-15: scroll the list to the task row, expand it and highlight it briefly. */
+export function goToTask(taskId: string): void {
+  const task = data().tasks.find((t) => t.id === taskId);
+  if (!task) return;
+  const ui = useUiStore.getState();
+  ui.expandTask(taskId);
+  ui.expandGroup(task.categoryId);
+  const entries = data().scheduleEntries.filter((e) => e.taskId === taskId);
+  if (taskStatus(task, entries, useClockStore.getState().now) === 'done') {
+    ui.setCompletedSectionOpen(true);
+  }
+  // Wait for the list to render the expanded row.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const row = document.querySelector(`[data-task-id="${CSS.escape(taskId)}"]`);
+      if (!row) {
+        toast('The task is hidden by the current search or filters');
+        return;
+      }
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const focus = useFocusStore.getState();
+      focus.setHighlight(taskId);
+      setTimeout(() => {
+        if (useFocusStore.getState().highlightedTaskId === taskId) focus.setHighlight(null);
+      }, HIGHLIGHT_MS);
+    }),
+  );
 }

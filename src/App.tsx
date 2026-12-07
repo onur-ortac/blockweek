@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Tooltip } from 'radix-ui';
 import { Toaster } from 'sonner';
-import { CalendarPlaceholder } from './components/CalendarPlaceholder';
+import { CalendarPanel } from './components/calendar/CalendarPanel';
 import { DndShell } from './components/DndShell';
 import { ArchiveDrawer } from './components/dialogs/ArchiveDrawer';
 import { ManageCategoriesDialog } from './components/dialogs/ManageCategoriesDialog';
@@ -19,18 +20,20 @@ export default function App() {
   useEffect(() => startClock(useClockStore, browserClockEnv()), []);
 
   return (
-    <DndShell>
-      <div className="flex h-screen flex-col bg-zinc-950 text-zinc-100">
-        <TopBar />
-        {/* LAYOUT-03: fixed 35 / 65 split */}
-        <main className="grid min-h-0 flex-1 grid-cols-[35fr_65fr]">
-          <TaskListPanel query={query} onQueryChange={setQuery} />
-          <CalendarPlaceholder />
-        </main>
-      </div>
-      <ManageCategoriesDialog />
-      <ArchiveDrawer />
-      <Toaster theme="dark" position="bottom-right" duration={config.toastDurationMs} />
-    </DndShell>
+    <Tooltip.Provider delayDuration={300}>
+      <DndShell>
+        <div className="flex h-screen flex-col bg-zinc-950 text-zinc-100">
+          <TopBar />
+          {/* LAYOUT-03: fixed 35 / 65 split */}
+          <main className="grid min-h-0 flex-1 grid-cols-[35fr_65fr]">
+            <TaskListPanel query={query} onQueryChange={setQuery} />
+            <CalendarPanel />
+          </main>
+        </div>
+        <ManageCategoriesDialog />
+        <ArchiveDrawer />
+        <Toaster theme="dark" position="bottom-right" duration={config.toastDurationMs} />
+      </DndShell>
+    </Tooltip.Provider>
   );
 }

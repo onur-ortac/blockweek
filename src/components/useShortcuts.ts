@@ -1,8 +1,12 @@
 // Section 11: keyboard shortcuts. The decision is made by the pure resolveShortcut.
 import { useEffect } from 'react';
 import { resolveShortcut } from '../domain/keys';
+import { useClockStore } from '../store/clockStore';
 import { useDataStore } from '../store/dataStore';
+import { useFocusStore } from '../store/focusStore';
 import { useUiStore } from '../store/uiStore';
+import { useWeekStore } from '../store/weekStore';
+import { deleteEntryAndDeselect } from './actions';
 import { SEARCH_ID } from './list/ListToolbar';
 import { QUICK_ADD_ID } from './list/QuickAdd';
 
@@ -22,13 +26,36 @@ function isEditing(target: EventTarget | null): boolean {
 const OVERLAY_SELECTOR =
   '[role="dialog"], [role="alertdialog"], [role="menu"], [data-radix-popper-content-wrapper]';
 
+/** Tooltips are not overlays in the KEY-05 sense; the block popover is told apart (KEY-02). */
+function overlayState(): { open: boolean; onlyBlockPopover: boolean } {
+  const overlays = [...document.querySelectorAll(OVERLAY_SELECTOR)].filter(
+    (el) => el.querySelector('[role="tooltip"]') === null && el.getAttribute('role') !== 'tooltip',
+  );
+  return {
+    open: overlays.length > 0,
+    onlyBlockPopover:
+      overlays.length > 0 &&
+      overlays.every(
+        (el) =>
+          el.matches('[data-block-popover]') || el.querySelector('[data-block-popover]') !== null,
+      ),
+  };
+}
+
+/** KEY-06: arrows belong to a focused draggable (dnd-kit keyboard sensor). */
+const draggableFocused = () => document.activeElement?.closest('[aria-roledescription]') != null;
+
 export function useShortcuts(): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return;
+      const editing = isEditing(document.activeElement ?? e.target);
+      const overlay = overlayState();
       const shortcut = resolveShortcut(e, {
-        editing: isEditing(document.activeElement ?? e.target),
-        overlayOpen: document.querySelector(OVERLAY_SELECTOR) !== null,
+        editing,
+        overlayOpen: overlay.open,
+        onlyBlockPopoverOpen: overlay.onlyBlockPopover,
+        arrowsBlocked: draggableFocused(),
         isMac: isMac(),
       });
       switch (shortcut) {
@@ -43,6 +70,29 @@ export function useShortcuts(): void {
         case 'toggle-grid':
           e.preventDefault();
           useUiStore.getState().toggleGrid();
+          break;
+        case 'go-today':
+          e.preventDefault();
+          useWeekStore.getState().goToToday(useClockStore.getState().now);
+          break;
+        case 'prev-week':
+          e.preventDefault();
+          useWeekStore.getState().shiftWeek(-1);
+          break;
+        case 'next-week':
+          e.preventDefault();
+          useWeekStore.getState().shiftWeek(1);
+          break;
+        case 'delete-selected': {
+          const id = useFocusStore.getState().selectedEntryId;
+          if (id === null) break;
+          e.preventDefault();
+          deleteEntryAndDeselect(id);
+          break;
+        }
+        case 'escape':
+          // Radix closes an open popover/dialog first (it prevents default); then the selection.
+          if (!overlay.open && !editing) useFocusStore.getState().clearSelection();
           break;
         case 'undo':
           e.preventDefault();
