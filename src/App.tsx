@@ -8,6 +8,7 @@ import { CorruptDataScreen } from './components/data/CorruptDataScreen';
 import { DndShell } from './components/DndShell';
 import { ArchiveDrawer } from './components/dialogs/ArchiveDrawer';
 import { ManageCategoriesDialog } from './components/dialogs/ManageCategoriesDialog';
+import { ShortcutsDialog } from './components/dialogs/ShortcutsDialog';
 import { TaskListPanel } from './components/list/TaskListPanel';
 import { TopBar } from './components/TopBar';
 import { useShortcuts } from './components/useShortcuts';
@@ -43,7 +44,9 @@ function MainApp() {
   const [query, setQuery] = useState('');
   useShortcuts();
   // LAYOUT-04: below 1024 px the panels stack and each can be collapsed. Not persisted.
-  const [listOpen, setListOpen] = useState(true);
+  // LAYOUT-07: one "list panel open" preference for the side-by-side and stacked layouts.
+  const listOpen = useUiStore((s) => s.listPanelOpen);
+  const toggleList = useUiStore((s) => s.toggleListPanel);
   const [calendarOpen, setCalendarOpen] = useState(true);
 
   // TIME-01: one minute-aligned clock.
@@ -56,12 +59,21 @@ function MainApp() {
           <TopBar />
           <Banners />
           {/* LAYOUT-03: fixed 35 / 65 split. LAYOUT-04: stacked below 1024 px. */}
-          <main className="flex min-h-0 flex-1 flex-col max-lg:overflow-y-auto lg:grid lg:grid-cols-[35fr_65fr]">
-            <StackToggle label="Tasks" open={listOpen} onToggle={() => setListOpen((o) => !o)} />
+          <main
+            className={`panel-split flex min-h-0 flex-1 flex-col max-lg:overflow-y-auto lg:grid ${
+              listOpen ? 'lg:grid-cols-[35fr_65fr]' : 'lg:grid-cols-[0fr_100fr]'
+            }`}
+          >
+            <StackToggle label="Tasks" open={listOpen} onToggle={toggleList} />
+            {/* The panel keeps its width and slides out to the left instead of squeezing. */}
             <div
-              className={`min-h-0 max-lg:h-[60vh] max-lg:shrink-0 lg:h-full ${listOpen ? '' : 'max-lg:hidden'}`}
+              className={`min-h-0 max-lg:h-[60vh] max-lg:shrink-0 lg:flex lg:h-full lg:min-w-0 lg:justify-end lg:overflow-hidden ${listOpen ? '' : 'max-lg:hidden'}`}
+              inert={!listOpen}
+              data-open={listOpen}
             >
-              <TaskListPanel query={query} onQueryChange={setQuery} />
+              <div className="panel-slide h-full lg:w-[35vw] lg:shrink-0">
+                <TaskListPanel query={query} onQueryChange={setQuery} />
+              </div>
             </div>
             <StackToggle
               label="Calendar"
@@ -79,6 +91,7 @@ function MainApp() {
         </div>
         <ManageCategoriesDialog />
         <ArchiveDrawer />
+        <ShortcutsDialog />
         <Toaster theme="dark" position="bottom-right" duration={config.toastDurationMs} />
       </DndShell>
     </Tooltip.Provider>

@@ -4,6 +4,9 @@ export type Shortcut =
   | 'focus-quick-add'
   | 'focus-search'
   | 'toggle-grid'
+  | 'toggle-list'
+  | 'toggle-details'
+  | 'show-help'
   | 'go-today'
   | 'prev-week'
   | 'next-week'
@@ -63,6 +66,12 @@ export function resolveShortcut(e: KeyInput, ctx: KeyContext): Shortcut | null {
       return 'focus-search';
     case 'g':
       return 'toggle-grid';
+    case 'l':
+      return 'toggle-list';
+    case 'd':
+      return 'toggle-details';
+    case '?':
+      return 'show-help';
     case 't':
       return 'go-today';
     case 'delete':

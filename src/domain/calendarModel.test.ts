@@ -105,8 +105,8 @@ describe('CAL-05: overlap slots in the day model', () => {
       ],
     });
     const day = buildWeekModel(data, WEEK)[0]!;
-    expect(day.slots.get('a')).toEqual({ column: 0, columns: 2 });
-    expect(day.slots.get('b')).toEqual({ column: 1, columns: 2 });
+    expect(day.slots.get('a')).toEqual({ column: 0, columns: 2, span: 1 });
+    expect(day.slots.get('b')).toEqual({ column: 1, columns: 2, span: 1 });
     expect(day.slots.has('c')).toBe(false);
   });
 });

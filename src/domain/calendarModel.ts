@@ -9,7 +9,7 @@ import { MINUTES_PER_DAY } from './placement';
 import type { Category, DataContent, ScheduleEntry, Task } from './schema';
 
 /** CAL-03: height of one hour in the grid. */
-export const HOUR_PX = 64;
+export const HOUR_PX = 72;
 export const PX_PER_MINUTE = HOUR_PX / 60;
 export const GRID_HEIGHT_PX = 24 * HOUR_PX;
 /** CAL-08: blocks up to this long show a single line and a tooltip. */

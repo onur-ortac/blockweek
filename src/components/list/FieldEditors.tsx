@@ -1,18 +1,141 @@
 // Field editors shared by the chip popovers (LIST-14) and the Details popover.
-import { Check, X } from 'lucide-react';
+import { Check, ChevronDown, X } from 'lucide-react';
+import { Popover } from 'radix-ui';
 import { useState, type KeyboardEvent } from 'react';
 import { ESTIMATE_PRESETS, parseEstimate } from '../../domain/estimate';
 import { formatDuration } from '../../domain/format';
 import { sortByOrder } from '../../domain/order';
-import type { Priority, Task } from '../../domain/schema';
+import { nextCategoryColor } from '../../domain/categoryColor';
+import type { CategoryColor, Priority, Task } from '../../domain/schema';
+import { useOverlayStore } from '../../store/overlayStore';
 import { useDataStore } from '../../store/dataStore';
-import { CATEGORY_DOT, PRIORITY_FLAG, PRIORITY_LABEL, PRIORITY_ORDER } from '../categoryStyles';
+import {
+  CATEGORY_COLORS,
+  CATEGORY_DOT,
+  PRIORITY_FLAG,
+  PRIORITY_LABEL,
+  PRIORITY_ORDER,
+} from '../categoryStyles';
 import { Flag } from 'lucide-react';
-import { btn, focusRing, input, menuItem } from '../ui/styles';
+import { btn, focusRing, input, menuItem, popoverContent } from '../ui/styles';
 
 type TaskField = Pick<Task, 'id'>;
 
 const pickRow = `${menuItem} w-full justify-between`;
+
+/** LAYOUT-05a: create a category in place, with its colour. */
+function NewCategoryRow({ onCreate }: { onCreate: (name: string, color: CategoryColor) => void }) {
+  const categories = useDataStore((s) => s.categories);
+  const [name, setName] = useState('');
+  const [color, setColor] = useState<CategoryColor | null>(null);
+  const shown = color ?? nextCategoryColor(categories);
+  const submit = () => {
+    const text = name.trim();
+    if (text === '') return;
+    onCreate(text, shown);
+    setName('');
+    setColor(null);
+  };
+  return (
+    <div className="mt-1 border-t border-zinc-800 px-1 pt-2">
+      <div className="flex items-center gap-2">
+        <span className={`size-2.5 shrink-0 rounded-full ${CATEGORY_DOT[shown]}`} aria-hidden />
+        <input
+          aria-label="New category name"
+          placeholder="New category"
+          className="min-w-0 flex-1 bg-transparent py-1 text-sm text-zinc-100 outline-none placeholder:text-zinc-500"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            // Keep typing inside the picker; Enter creates.
+            e.stopPropagation();
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              submit();
+            }
+          }}
+        />
+        <button
+          type="button"
+          className={`${btn} px-2 py-0.5 text-xs`}
+          disabled={name.trim() === ''}
+          onClick={submit}
+        >
+          Create
+        </button>
+      </div>
+      {name.trim() !== '' ? (
+        <div className="mt-2 flex gap-1.5 pl-[18px]" role="radiogroup" aria-label="Colour">
+          {CATEGORY_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={c === shown}
+              aria-label={c}
+              title={c}
+              className={`size-3.5 rounded-full ${CATEGORY_DOT[c]} ${focusRing} ${c === shown ? 'ring-2 ring-zinc-200 ring-offset-2 ring-offset-zinc-900' : ''}`}
+              onClick={() => setColor(c)}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** A category list with "Uncategorized", the user's categories and an inline "New category". */
+export function CategoryList({
+  value,
+  onPick,
+  onCreate,
+}: {
+  value: string | null;
+  onPick: (categoryId: string | null) => void;
+  onCreate: (name: string, color: CategoryColor) => void;
+}) {
+  const categories = useDataStore((s) => s.categories);
+  const setManageOpen = useOverlayStore((s) => s.setManageCategoriesOpen);
+  return (
+    <div className="flex flex-col">
+      <ul className="flex flex-col" aria-label="Category">
+        <li>
+          <button type="button" className={pickRow} onClick={() => onPick(null)}>
+            <span className="flex items-center gap-2 text-zinc-400">
+              <span className="size-2.5 rounded-full border border-zinc-600" aria-hidden />
+              Uncategorized
+            </span>
+            {value === null ? <Check className="size-4" aria-label="Selected" /> : null}
+          </button>
+        </li>
+        {sortByOrder(categories).map((c) => (
+          <li key={c.id}>
+            <button type="button" className={pickRow} onClick={() => onPick(c.id)}>
+              <span className="flex min-w-0 items-center gap-2">
+                <span
+                  className={`size-2.5 shrink-0 rounded-full ${CATEGORY_DOT[c.color]}`}
+                  aria-hidden
+                />
+                <span className="truncate">{c.name}</span>
+              </span>
+              {value === c.id ? <Check className="size-4" aria-label="Selected" /> : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <NewCategoryRow onCreate={onCreate} />
+      {categories.length > 0 ? (
+        <button
+          type="button"
+          className={`${pickRow} mt-1 text-xs text-zinc-400`}
+          onClick={() => setManageOpen(true)}
+        >
+          Edit categories and colours…
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 export function CategoryPicker({
   task,
@@ -21,32 +144,20 @@ export function CategoryPicker({
   task: TaskField & Pick<Task, 'categoryId'>;
   onDone?: () => void;
 }) {
-  const categories = useDataStore((s) => s.categories);
   const updateTask = useDataStore((s) => s.updateTask);
-  const pick = (categoryId: string | null) => {
-    updateTask(task.id, { categoryId });
-    onDone?.();
-  };
+  const addCategory = useDataStore((s) => s.addCategory);
   return (
-    <ul className="flex flex-col" aria-label="Category">
-      <li>
-        <button type="button" className={pickRow} onClick={() => pick(null)}>
-          <span className="flex items-center gap-2 text-zinc-300">Uncategorized</span>
-          {task.categoryId === null ? <Check className="size-4" aria-label="Selected" /> : null}
-        </button>
-      </li>
-      {sortByOrder(categories).map((c) => (
-        <li key={c.id}>
-          <button type="button" className={pickRow} onClick={() => pick(c.id)}>
-            <span className="flex items-center gap-2">
-              <span className={`size-2.5 rounded-full ${CATEGORY_DOT[c.color]}`} aria-hidden />
-              {c.name}
-            </span>
-            {task.categoryId === c.id ? <Check className="size-4" aria-label="Selected" /> : null}
-          </button>
-        </li>
-      ))}
-    </ul>
+    <CategoryList
+      value={task.categoryId}
+      onPick={(categoryId) => {
+        updateTask(task.id, { categoryId });
+        onDone?.();
+      }}
+      onCreate={(name, color) => {
+        addCategory({ name, color }, task.id);
+        onDone?.();
+      }}
+    />
   );
 }
 
@@ -238,5 +349,64 @@ export function TagsField({ task }: { task: TaskField & Pick<Task, 'tags'> }) {
         onBlur={add}
       />
     </div>
+  );
+}
+
+/** A compact category field: shows the current category, opens CategoryList. */
+export function CategoryButton({
+  value,
+  onChange,
+  onCreate,
+  label: ariaLabel,
+  className = '',
+  id,
+}: {
+  value: string | null;
+  onChange: (categoryId: string | null) => void;
+  /** Creates the category and returns its id. */
+  onCreate: (name: string, color: CategoryColor) => string;
+  label: string;
+  className?: string;
+  id?: string;
+}) {
+  const categories = useDataStore((s) => s.categories);
+  const [open, setOpen] = useState(false);
+  const current = categories.find((c) => c.id === value) ?? null;
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        id={id}
+        aria-label={`${ariaLabel}: ${current?.name ?? 'Uncategorized'}`}
+        className={`${input} flex items-center gap-2 text-left ${className}`}
+      >
+        {current ? (
+          <span
+            className={`size-2.5 shrink-0 rounded-full ${CATEGORY_DOT[current.color]}`}
+            aria-hidden
+          />
+        ) : (
+          <span className="size-2.5 shrink-0 rounded-full border border-zinc-600" aria-hidden />
+        )}
+        <span className={`min-w-0 flex-1 truncate ${current ? '' : 'text-zinc-400'}`}>
+          {current?.name ?? 'Uncategorized'}
+        </span>
+        <ChevronDown className="size-3.5 shrink-0 text-zinc-500" aria-hidden />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className={popoverContent} sideOffset={4} align="start">
+          <CategoryList
+            value={value}
+            onPick={(categoryId) => {
+              onChange(categoryId);
+              setOpen(false);
+            }}
+            onCreate={(name, color) => {
+              onChange(onCreate(name, color));
+              setOpen(false);
+            }}
+          />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

@@ -14,6 +14,7 @@ import { pointerListener, type DragData } from '../dndIds';
 import { DeferDialog } from '../dialogs/DeferDialog';
 import { ScheduleDialog } from '../dialogs/ScheduleDialog';
 import { STATUS_STYLES } from '../statusStyles';
+import { TaskStatusMenu } from '../StatusMenu';
 import { Collapse } from '../ui/Collapse';
 import { ConfirmDialog } from '../ui/Modal';
 import { iconBtn, popoverContent } from '../ui/styles';
@@ -21,7 +22,6 @@ import { TaskChips } from './Chips';
 import { DetailsContent } from './DetailsContent';
 import { InlineTitle } from './InlineTitle';
 import { RowMenu, type RowAction } from './RowMenu';
-import { StatusBadge } from './StatusBadge';
 import { SubRow } from './SubRow';
 import { TaskCheckbox } from './TaskCheckbox';
 
@@ -150,7 +150,13 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
               className={`min-w-0 flex-1 truncate text-sm strike-fade ${done ? 'is-done text-zinc-400' : deferred ? 'text-zinc-400' : 'text-zinc-100'}`}
             />
 
-            <StatusBadge status={status} />
+            <TaskStatusMenu
+              taskId={task.id}
+              title={task.title}
+              status={status}
+              onSchedule={() => setScheduleOpen(true)}
+              onDefer={() => setDeferOpen(true)}
+            />
             <RowMenu
               title={task.title}
               deferred={isDeferredNow}

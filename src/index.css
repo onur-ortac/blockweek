@@ -227,3 +227,29 @@ body {
     transition-property: color, background-color, border-color, text-decoration-color;
   }
 }
+
+/* CAL-17: a block that cannot show everything fades out at its bottom edge. */
+.block-fade {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+}
+
+/* LAYOUT-07: the task list slides out and the calendar takes the width. The
+   split animates grid-template-columns like MOTION-07 animates rows. */
+.panel-split {
+  transition: grid-template-columns var(--duration-slow) var(--ease-out-soft);
+}
+.panel-slide {
+  transition: opacity var(--duration-slow) var(--ease-out-soft);
+  [data-open='false'] > & {
+    opacity: 0;
+    transition-timing-function: var(--ease-in-soft);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-split {
+    transition: none;
+  }
+  .panel-slide {
+    transition: opacity var(--duration-fast) linear;
+  }
+}

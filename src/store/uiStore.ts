@@ -38,6 +38,11 @@ export interface UiActions {
   setBackupReminderSnoozedUntil: (until: ISODateTime | null) => void;
   setFirstRunAt: (at: ISODateTime) => void;
   dismissSampleBanner: () => void;
+  /** LAYOUT-07 */
+  toggleListPanel: () => void;
+  setListPanelOpen: (open: boolean) => void;
+  /** CAL-17 */
+  toggleBlockDetails: () => void;
 }
 
 export type UiStoreState = UiState & UiActions;
@@ -77,6 +82,9 @@ export function createUiStore(storage?: Storage) {
           set({ backupReminderSnoozedUntil }),
         setFirstRunAt: (firstRunAt) => set({ firstRunAt }),
         dismissSampleBanner: () => set({ sampleBannerDismissed: true }),
+        toggleListPanel: () => set((s) => ({ listPanelOpen: !s.listPanelOpen })),
+        setListPanelOpen: (listPanelOpen) => set({ listPanelOpen }),
+        toggleBlockDetails: () => set((s) => ({ blockDetails: !s.blockDetails })),
       }),
       {
         name: UI_KEY,
@@ -94,6 +102,8 @@ export function createUiStore(storage?: Storage) {
           backupReminderSnoozedUntil: s.backupReminderSnoozedUntil,
           firstRunAt: s.firstRunAt,
           sampleBannerDismissed: s.sampleBannerDismissed,
+          listPanelOpen: s.listPanelOpen,
+          blockDetails: s.blockDetails,
         }),
         merge: (persisted, current) => ({ ...current, ...parseUiState(persisted) }),
       },

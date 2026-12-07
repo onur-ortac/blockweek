@@ -158,6 +158,10 @@ export const uiStateSchema = z.object({
   backupReminderSnoozedUntil: isoDateTimeSchema.nullable(),
   firstRunAt: isoDateTimeSchema.nullable(),
   sampleBannerDismissed: z.boolean(),
+  /** LAYOUT-07. Defaults keep UI states stored before this field valid (DATA-15). */
+  listPanelOpen: z.boolean().default(true),
+  /** CAL-17 */
+  blockDetails: z.boolean().default(false),
 });
 
 export type Status = z.infer<typeof statusSchema>;
@@ -186,4 +190,6 @@ export const defaultUiState = (): UiState => ({
   backupReminderSnoozedUntil: null,
   firstRunAt: null,
   sampleBannerDismissed: false,
+  listPanelOpen: true,
+  blockDetails: false,
 });

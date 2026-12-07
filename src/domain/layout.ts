@@ -6,6 +6,8 @@ export interface OverlapSlot {
   column: number;
   /** Number of columns in the cluster. */
   columns: number;
+  /** Columns the block may fill, from `column` to the right, before it meets another block (CAL-05). */
+  span: number;
 }
 
 type TimedEntry = Pick<ScheduleEntry, 'id' | 'startMinute' | 'duration' | 'createdAt'>;
@@ -13,7 +15,8 @@ type TimedEntry = Pick<ScheduleEntry, 'id' | 'startMinute' | 'duration' | 'creat
 /**
  * CAL-05: column packing per overlap cluster. A cluster is a maximal run of
  * transitively overlapping blocks; each block takes the first column that is
- * free at its start. All-Day entries are ignored.
+ * free at its start. A block then widens to the right over the columns that are
+ * free for its whole window, so space is not wasted. All-Day entries are ignored.
  */
 export function overlapLayout(entries: readonly TimedEntry[]): Map<string, OverlapSlot> {
   const timed = entries
@@ -27,13 +30,24 @@ export function overlapLayout(entries: readonly TimedEntry[]): Map<string, Overl
     );
 
   const result = new Map<string, OverlapSlot>();
-  let cluster: { id: string; column: number }[] = [];
+  let cluster: { id: string; column: number; start: number; end: number }[] = [];
   let columnEnds: number[] = [];
   let clusterEnd = -1;
 
   const flush = () => {
-    for (const item of cluster)
-      result.set(item.id, { column: item.column, columns: columnEnds.length });
+    const columns = columnEnds.length;
+    for (const item of cluster) {
+      let span = 1;
+      while (
+        item.column + span < columns &&
+        !cluster.some(
+          (o) => o.column === item.column + span && o.start < item.end && item.start < o.end,
+        )
+      ) {
+        span++;
+      }
+      result.set(item.id, { column: item.column, columns, span });
+    }
     cluster = [];
     columnEnds = [];
   };
@@ -48,7 +62,7 @@ export function overlapLayout(entries: readonly TimedEntry[]): Map<string, Overl
     } else {
       columnEnds[column] = end;
     }
-    cluster.push({ id: e.id, column });
+    cluster.push({ id: e.id, column, start: e.startMinute, end });
     clusterEnd = Math.max(clusterEnd, end);
   }
   flush();

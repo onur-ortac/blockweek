@@ -15,7 +15,12 @@ import {
 } from '../../domain/calendarModel';
 import { toISODate } from '../../domain/dates';
 import type { DropZone } from '../../domain/dnd';
-import { formatDayLabel, formatMinute, formatTimeRange } from '../../domain/format';
+import {
+  formatDayHeader,
+  formatDayLabel,
+  formatMinute,
+  formatTimeRange,
+} from '../../domain/format';
 import { useClockStore } from '../../store/clockStore';
 import { useDataStore } from '../../store/dataStore';
 import { useDragStore } from '../../store/dragStore';
@@ -37,14 +42,26 @@ function useIsToday(date: string): boolean {
 
 function DayHeader({ date }: { date: string }) {
   const today = useIsToday(date);
+  const past = useClockStore((s) => date < toISODate(s.now));
+  const { weekday, day } = formatDayHeader(date);
   return (
     <div
-      className={`border-l border-zinc-800 px-2 py-1.5 text-center text-xs ${
-        today ? 'bg-indigo-400/10 font-semibold text-indigo-300' : 'text-zinc-300'
+      className={`flex items-center justify-center gap-1.5 border-l border-zinc-800 px-2 py-2 text-[12px] ${
+        today ? 'bg-indigo-400/[0.06]' : ''
       }`}
       aria-current={today ? 'date' : undefined}
+      aria-label={formatDayLabel(date)}
     >
-      {formatDayLabel(date)}
+      <span className={today ? 'text-indigo-300' : past ? 'text-zinc-500' : 'text-zinc-400'}>
+        {weekday}
+      </span>
+      <span
+        className={`min-w-[1.5rem] rounded-md px-1 py-px text-center font-medium tabular-nums ${
+          today ? 'bg-indigo-500 text-white' : past ? 'text-zinc-400' : 'text-zinc-200'
+        }`}
+      >
+        {day}
+      </span>
     </div>
   );
 }
@@ -106,7 +123,7 @@ const HourColumn = memo(
     return (
       <div
         ref={setNodeRef}
-        className={`relative border-l border-zinc-800 ${today ? 'bg-indigo-400/5' : ''}`}
+        className={`relative border-l border-zinc-800 ${today ? 'bg-indigo-400/[0.04]' : ''}`}
         style={{ height: GRID_HEIGHT_PX, ...gridLines }}
         data-date={day.date}
         data-zone="grid"
@@ -130,7 +147,7 @@ const AllDayCell = memo(
     return (
       <div
         ref={setNodeRef}
-        className={`flex min-h-24 flex-col gap-1 border-l border-zinc-800 p-1 ${isOver ? dropHighlight : today ? 'bg-indigo-400/5' : ''}`}
+        className={`flex min-h-24 flex-col gap-1 border-l border-zinc-800 p-1 ${isOver ? dropHighlight : today ? 'bg-indigo-400/[0.04]' : ''}`}
         data-date={day.date}
         data-zone="all-day"
       >
@@ -151,7 +168,7 @@ const ChipColumn = memo(
     return (
       <div
         ref={setNodeRef}
-        className={`flex flex-col gap-1 border-l border-zinc-800 p-1 ${isOver ? dropHighlight : today ? 'bg-indigo-400/5' : ''}`}
+        className={`flex flex-col gap-1 border-l border-zinc-800 p-1 ${isOver ? dropHighlight : today ? 'bg-indigo-400/[0.04]' : ''}`}
         data-date={day.date}
         data-zone="day"
       >
@@ -183,7 +200,8 @@ export function CalendarPanel() {
   // CAL-03: on load (and when the grid comes back) scroll to ~07:00.
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (gridVisible && scroller.current) scroller.current.scrollTop = initialScrollTop();
+    // A little above the hour line, so its label is not cut off.
+    if (gridVisible && scroller.current) scroller.current.scrollTop = initialScrollTop() - 12;
   }, [gridVisible]);
 
   // LAYOUT-06: empty week.
@@ -221,7 +239,9 @@ export function CalendarPanel() {
           className={`grid ${COLUMNS} max-h-[35vh] min-h-24 overflow-y-auto border-b border-zinc-800 ${GUTTER} ${nav.anim}`}
           aria-label="All-day"
         >
-          <div className="p-1 text-right text-[11px] text-zinc-400">All day</div>
+          <div className="pt-1.5 pr-2 text-right text-[10.5px] font-medium text-zinc-500">
+            All day
+          </div>
           {days.map((d) => (
             <AllDayCell key={d.date} day={d} />
           ))}
@@ -232,11 +252,12 @@ export function CalendarPanel() {
         {gridVisible ? (
           <div key={`grid-${week}`} className={`grid ${COLUMNS} ${nav.anim}`}>
             <div className="relative" style={{ height: GRID_HEIGHT_PX }} aria-hidden>
-              {HOURS.map((h) => (
+              {/* CAL-03a: quiet sans labels with tabular figures, centred on their line; no 00:00. */}
+              {HOURS.slice(1).map((h) => (
                 <span
                   key={h}
-                  className="absolute right-1 -translate-y-1/2 font-mono text-[11px] text-zinc-400"
-                  style={{ top: h * HOUR_PX + (h === 0 ? 8 : 0) }}
+                  className="absolute right-2 -translate-y-1/2 text-[10.5px] leading-none font-medium tracking-[0.01em] text-zinc-500 tabular-nums"
+                  style={{ top: h * HOUR_PX }}
                 >
                   {formatMinute(h * 60)}
                 </span>

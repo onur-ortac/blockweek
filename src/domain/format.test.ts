@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseEstimate } from './estimate';
 import {
+  formatDayHeader,
   formatDayLabel,
   formatDuration,
   formatEntryLabel,
@@ -13,6 +14,7 @@ describe('FMT-02', () => {
   it('day label', () => {
     expect(formatDayLabel('2026-10-19')).toBe('Mon 19 Oct');
     expect(formatDayLabel('2026-03-29')).toBe('Sun 29 Mar'); // DST change day
+    expect(formatDayHeader('2026-10-19')).toEqual({ weekday: 'Mon', day: '19' });
   });
 
   it('time and time range, 24-hour', () => {
