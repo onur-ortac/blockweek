@@ -10,6 +10,7 @@ import { useDataStore } from '../../store/dataStore';
 import { useFocusStore } from '../../store/focusStore';
 import { useUiStore } from '../../store/uiStore';
 import { archiveTask, deleteTask, toggleTask, undeferTask } from '../actions';
+import { pointerListener, type DragData } from '../dndIds';
 import { DeferDialog } from '../dialogs/DeferDialog';
 import { ScheduleDialog } from '../dialogs/ScheduleDialog';
 import { STATUS_STYLES } from '../statusStyles';
@@ -50,10 +51,13 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
   const [deferOpen, setDeferOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
+  // LIST-10: dragging to the calendar is always enabled; reordering only when
+  // reorderEnabled. LIST-21 / DROP-12: completed rows are not draggable at all.
+  const dragData: DragData = { type: 'task', taskId: task.id, title: task.title };
   const sortable = useSortable({
     id: task.id,
-    data: { type: 'task' },
-    disabled: completed || !reorderEnabled,
+    data: dragData,
+    disabled: { draggable: completed, droppable: completed || !reorderEnabled },
   });
   const {
     setNodeRef,
@@ -94,7 +98,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
           data-task-id={task.id}
           style={{ transform: CSS.Transform.toString(transform), transition }}
           aria-label={`${task.title}, ${style.label}`}
-          className={`rounded-lg border border-l-4 px-2 py-2 ${style.stripe} ${style.tint} ${isDragging ? 'relative z-10 shadow-lg' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : ''}`}
+          className={`rounded-lg border border-l-4 px-2 py-2 ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : ''}`}
         >
           <div className="flex items-center gap-2">
             {completed ? (
@@ -103,15 +107,16 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
               <button
                 type="button"
                 ref={setActivatorNodeRef}
-                className={`${iconBtn} size-5 shrink-0 touch-none ${reorderEnabled ? 'cursor-grab' : 'cursor-not-allowed text-zinc-600'}`}
-                aria-label={`Reorder ${task.title}`}
-                aria-disabled={!reorderEnabled}
+                className={`${iconBtn} size-5 shrink-0 cursor-grab touch-none`}
+                aria-label={
+                  reorderEnabled ? `Drag ${task.title}` : `Drag ${task.title} to the calendar`
+                }
                 title={
                   reorderEnabled
-                    ? 'Drag to reorder (or Space, then arrow keys)'
-                    : 'Reordering needs Manual sort, flat view, no search and no filters'
+                    ? 'Drag to reorder or onto the calendar (or Space, then arrow keys to reorder)'
+                    : 'Drag onto the calendar. Reordering needs Manual sort, flat view, no search and no filters'
                 }
-                {...(reorderEnabled ? { ...attributes, ...listeners } : {})}
+                {...(reorderEnabled ? { ...attributes, ...listeners } : pointerListener(listeners))}
               >
                 <GripVertical className="size-4" />
               </button>
@@ -163,7 +168,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
               aria-label={`Blocks of ${task.title} this week`}
             >
               {subRows.map((s) => (
-                <SubRow key={s.entry.id} sub={s} />
+                <SubRow key={s.entry.id} sub={s} title={task.title} draggable={!completed} />
               ))}
             </ul>
           ) : null}

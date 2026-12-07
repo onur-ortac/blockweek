@@ -47,6 +47,16 @@ export function resizeDuration(startMinute: number, rawDuration: number): number
   return clamp(snapped, config.minBlockMinutes, MINUTES_PER_DAY - startMinute);
 }
 
+/** CAL-13: duration while dragging the bottom edge by `dy` px from where the resize began. */
+export function resizeByPixels(
+  startMinute: number,
+  initialDuration: number,
+  dy: number,
+  pxPerMinute: number,
+): number {
+  return resizeDuration(startMinute, initialDuration + dy / pxPerMinute);
+}
+
 export type DropTarget =
   /** Grid on: hour grid of a day, at the snapped minute. */
   | { kind: 'grid'; date: ISODate; minute: number }

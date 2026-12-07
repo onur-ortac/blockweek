@@ -1,8 +1,12 @@
-// CAL-01 … CAL-07: the weekly calendar panel (no drag and drop yet, M4a).
+// CAL-01 … CAL-07: the weekly calendar panel. DROP-02: one droppable per day
+// column and one per All-Day cell.
+import { useDroppable } from '@dnd-kit/core';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import {
   GRID_HEIGHT_PX,
   HOUR_PX,
+  blockHeight,
+  blockTop,
   buildWeekModel,
   initialScrollTop,
   nowLineTop,
@@ -10,11 +14,14 @@ import {
   type DayModel,
 } from '../../domain/calendarModel';
 import { toISODate } from '../../domain/dates';
-import { formatDayLabel, formatMinute } from '../../domain/format';
+import type { DropZone } from '../../domain/dnd';
+import { formatDayLabel, formatMinute, formatTimeRange } from '../../domain/format';
 import { useClockStore } from '../../store/clockStore';
 import { useDataStore } from '../../store/dataStore';
+import { useDragStore } from '../../store/dragStore';
 import { useUiStore } from '../../store/uiStore';
 import { useWeekStore } from '../../store/weekStore';
+import { calendarDropId } from '../dndIds';
 import { Block } from './Block';
 
 const COLUMNS = 'grid-cols-[3rem_repeat(7,minmax(0,1fr))]';
@@ -56,6 +63,35 @@ function NowLine() {
   );
 }
 
+type Zone = Extract<DropZone, { type: 'calendar' }>['zone'];
+
+function useCalendarDrop(zone: Zone, date: string) {
+  const data: DropZone = { type: 'calendar', zone, date };
+  return useDroppable({ id: calendarDropId(zone, date), data });
+}
+
+const dropHighlight = 'bg-indigo-400/10 ring-1 ring-indigo-400 ring-inset';
+
+/** Where a dragged item would land on the hour grid (DROP-02, DROP-09). */
+function DropGhost({ date }: { date: string }) {
+  const preview = useDragStore((s) =>
+    s.preview !== null && s.preview.date === date && s.preview.startMinute !== null
+      ? s.preview
+      : null,
+  );
+  if (!preview || preview.startMinute === null) return null;
+  return (
+    <div
+      aria-hidden
+      data-testid="drop-ghost"
+      className="pointer-events-none absolute inset-x-0.5 z-10 overflow-hidden rounded border-2 border-dashed border-indigo-400 bg-indigo-400/15 px-1 font-mono text-[11px] text-indigo-200"
+      style={{ top: blockTop(preview.startMinute), height: blockHeight(preview.duration) }}
+    >
+      {formatTimeRange(preview.startMinute, preview.duration)}
+    </div>
+  );
+}
+
 const gridLines = {
   backgroundImage: 'linear-gradient(to bottom, rgb(39 39 42) 1px, transparent 1px)',
   backgroundSize: `100% ${HOUR_PX}px`,
@@ -65,8 +101,10 @@ const gridLines = {
 const HourColumn = memo(
   function HourColumn({ day }: { day: DayModel }) {
     const today = useIsToday(day.date);
+    const { setNodeRef } = useCalendarDrop('grid', day.date);
     return (
       <div
+        ref={setNodeRef}
         className={`relative border-l border-zinc-800 ${today ? 'bg-indigo-400/5' : ''}`}
         style={{ height: GRID_HEIGHT_PX, ...gridLines }}
         data-date={day.date}
@@ -75,6 +113,7 @@ const HourColumn = memo(
         {day.timed.map((b) => (
           <Block key={b.entry.id} block={b} variant="timed" slot={day.slots.get(b.entry.id)} />
         ))}
+        <DropGhost date={day.date} />
         {today ? <NowLine /> : null}
       </div>
     );
@@ -86,9 +125,11 @@ const HourColumn = memo(
 const AllDayCell = memo(
   function AllDayCell({ day }: { day: DayModel }) {
     const today = useIsToday(day.date);
+    const { setNodeRef, isOver } = useCalendarDrop('all-day', day.date);
     return (
       <div
-        className={`flex min-h-24 flex-col gap-1 border-l border-zinc-800 p-1 ${today ? 'bg-indigo-400/5' : ''}`}
+        ref={setNodeRef}
+        className={`flex min-h-24 flex-col gap-1 border-l border-zinc-800 p-1 ${isOver ? dropHighlight : today ? 'bg-indigo-400/5' : ''}`}
         data-date={day.date}
         data-zone="all-day"
       >
@@ -105,9 +146,11 @@ const AllDayCell = memo(
 const ChipColumn = memo(
   function ChipColumn({ day }: { day: DayModel }) {
     const today = useIsToday(day.date);
+    const { setNodeRef, isOver } = useCalendarDrop('day', day.date);
     return (
       <div
-        className={`flex flex-col gap-1 border-l border-zinc-800 p-1 ${today ? 'bg-indigo-400/5' : ''}`}
+        ref={setNodeRef}
+        className={`flex flex-col gap-1 border-l border-zinc-800 p-1 ${isOver ? dropHighlight : today ? 'bg-indigo-400/5' : ''}`}
         data-date={day.date}
         data-zone="day"
       >

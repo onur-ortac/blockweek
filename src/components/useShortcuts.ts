@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { resolveShortcut } from '../domain/keys';
 import { useClockStore } from '../store/clockStore';
 import { useDataStore } from '../store/dataStore';
+import { useDragStore } from '../store/dragStore';
 import { useFocusStore } from '../store/focusStore';
 import { useUiStore } from '../store/uiStore';
 import { useWeekStore } from '../store/weekStore';
@@ -42,8 +43,10 @@ function overlayState(): { open: boolean; onlyBlockPopover: boolean } {
   };
 }
 
-/** KEY-06: arrows belong to a focused draggable (dnd-kit keyboard sensor). */
-const draggableFocused = () => document.activeElement?.closest('[aria-roledescription]') != null;
+/** KEY-06: arrows are off during a drag and while a draggable has keyboard focus. */
+const arrowsBlocked = () =>
+  useDragStore.getState().dragging ||
+  document.activeElement?.closest('[aria-roledescription]') != null;
 
 export function useShortcuts(): void {
   useEffect(() => {
@@ -55,7 +58,7 @@ export function useShortcuts(): void {
         editing,
         overlayOpen: overlay.open,
         onlyBlockPopoverOpen: overlay.onlyBlockPopover,
-        arrowsBlocked: draggableFocused(),
+        arrowsBlocked: arrowsBlocked(),
         isMac: isMac(),
       });
       switch (shortcut) {
