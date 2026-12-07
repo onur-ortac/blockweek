@@ -42,10 +42,15 @@ class NoTouchPointerSensor extends PointerSensor {
 // The live pointer position. dnd-kit's own coordinates are adjusted for
 // scrolling, so the minute (DROP-02) is computed from client coordinates and
 // a fresh column rect instead.
-const pointer = { x: 0, y: 0 };
+const pointer = { x: 0, y: 0, alt: false };
 const trackPointer = (e: PointerEvent) => {
   pointer.x = e.clientX;
   pointer.y = e.clientY;
+  pointer.alt = e.altKey;
+};
+// DROP-08: Alt/Option may be pressed or released mid-drag without moving.
+const trackKey = (e: KeyboardEvent) => {
+  pointer.alt = e.altKey;
 };
 
 /** The visible calendar zone element under the pointer, if any. */
@@ -97,7 +102,7 @@ function plan(active: Active, over: Over | null): DropAction | null {
   const item = active.data.current as DragData | undefined;
   if (!item) return null;
   const zone = toZone(over);
-  return planDrop(useDataStore.getState(), item, zone, gridY(zone), PX_PER_MINUTE);
+  return planDrop(useDataStore.getState(), item, zone, gridY(zone), PX_PER_MINUTE, pointer.alt);
 }
 
 function onDragStart({ active }: DragStartEvent) {
@@ -128,6 +133,9 @@ function onDragEnd({ active, over }: DragEndEvent) {
     case 'move':
       store.moveEntry(action.entryId, action.placement);
       return;
+    case 'copy':
+      store.copyEntry(action.entryId, action.placement);
+      return;
   }
 }
 
@@ -136,6 +144,7 @@ const onDragCancel = () => useDragStore.getState().end();
 /** Follows the pointer. Hidden while the hour grid shows the drop preview. */
 function Overlay() {
   const title = useDragStore((s) => s.title);
+  const copy = useDragStore((s) => s.copy);
   const onGrid = useDragStore((s) => s.preview !== null && s.preview.startMinute !== null);
   return (
     <div
@@ -143,7 +152,7 @@ function Overlay() {
         onGrid ? 'opacity-0' : 'opacity-100'
       }`}
     >
-      {title}
+      {copy ? `+ ${title}` : title}
     </div>
   );
 }
@@ -158,7 +167,13 @@ export function DndShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     window.addEventListener('pointermove', trackPointer, { capture: true, passive: true });
     window.addEventListener('pointerdown', trackPointer, { capture: true, passive: true });
+    window.addEventListener('pointerup', trackPointer, { capture: true, passive: true });
+    window.addEventListener('keydown', trackKey, { capture: true, passive: true });
+    window.addEventListener('keyup', trackKey, { capture: true, passive: true });
     return () => {
+      window.removeEventListener('pointerup', trackPointer, { capture: true });
+      window.removeEventListener('keydown', trackKey, { capture: true });
+      window.removeEventListener('keyup', trackKey, { capture: true });
       window.removeEventListener('pointermove', trackPointer, { capture: true });
       window.removeEventListener('pointerdown', trackPointer, { capture: true });
     };

@@ -27,7 +27,8 @@ export type DropZone =
 export type DropAction =
   | { kind: 'reorder'; taskId: string; overTaskId: string }
   | { kind: 'create'; taskId: string; placement: Placement; duration: number }
-  | { kind: 'move'; entryId: string; placement: Placement; duration: number };
+  | { kind: 'move'; entryId: string; placement: Placement; duration: number }
+  | { kind: 'copy'; entryId: string; placement: Placement; duration: number };
 
 /**
  * DROP-02: the calendar target under the pointer. `y` is the pointer's offset
@@ -45,7 +46,7 @@ export function calendarTarget(
 }
 
 /**
- * DROP-01 … DROP-07, DROP-09, DROP-10: the result of dropping `item` on `zone`.
+ * DROP-01 … DROP-10: the result of dropping `item` on `zone`.
  * Returns null when the drop does nothing (no target, unsupported target, or
  * the block would land where it already is, so no undo step is recorded).
  */
@@ -55,6 +56,7 @@ export function planDrop(
   zone: DropZone | null,
   y: number,
   pxPerMinute: number,
+  copy = false,
 ): DropAction | null {
   if (!zone) return null;
 
@@ -77,6 +79,8 @@ export function planDrop(
   const entry = data.scheduleEntries.find((e) => e.id === item.entryId);
   if (!entry) return null;
   const placement = placeDrop({ kind: 'entry', entry }, target);
+  // DROP-08: Alt/Option copies instead of moving; dropping in place still copies.
+  if (copy) return { kind: 'copy', entryId: entry.id, placement, duration: entry.duration };
   if (placement.date === entry.date && placement.startMinute === entry.startMinute) return null;
   return { kind: 'move', entryId: entry.id, placement, duration: entry.duration };
 }

@@ -3,6 +3,7 @@
 import { toast } from 'sonner';
 import { config } from '../config';
 import { describeCopy } from '../domain/calendarModel';
+import type { ISODate } from '../domain/dates';
 import { describeToggle, describeUndefer } from '../domain/listModel';
 import { taskStatus } from '../domain/status';
 import { useClockStore } from '../store/clockStore';
@@ -70,6 +71,11 @@ export function deleteEntryAndDeselect(id: string): void {
 
 export function copyEntryToNextWeek(id: string): void {
   undoToast(describeCopy(data().copyEntryToNextWeek(id)));
+}
+
+/** WEEK-02 / WEEK-06 */
+export function copyWeekToNext(week: ISODate): void {
+  undoToast(describeCopy(data().copyWeekToNext(week)));
 }
 
 export function moveEntryToNextWeek(id: string): void {

@@ -138,6 +138,30 @@ describe('planDrop: block or sub-row → calendar', () => {
   });
 });
 
+describe('planDrop: Alt copy (DROP-08)', () => {
+  const block = { type: 'entry', entryId: 'timed' } as const;
+
+  it('DROP-08: Alt on a block plans a copy at the snapped slot, duration kept', () => {
+    expect(planDrop(data, block, grid(TUE), 545, PX, true)).toEqual({
+      kind: 'copy',
+      entryId: 'timed',
+      placement: { date: TUE, startMinute: 540 },
+      duration: 90,
+    });
+  });
+
+  it('DROP-08: Alt-dropping in place still copies', () => {
+    expect(planDrop(data, block, grid(MON), 600, PX, true)).toMatchObject({ kind: 'copy' });
+  });
+
+  it('DROP-08: without Alt it moves; Alt does not affect list tasks', () => {
+    expect(planDrop(data, block, grid(TUE), 545, PX, false)).toMatchObject({ kind: 'move' });
+    expect(planDrop(data, { type: 'task', taskId: 't1' }, grid(TUE), 545, PX, true)).toMatchObject({
+      kind: 'create',
+    });
+  });
+});
+
 describe('planDrop: list', () => {
   it('LIST-10: a task over another task reorders', () => {
     expect(
