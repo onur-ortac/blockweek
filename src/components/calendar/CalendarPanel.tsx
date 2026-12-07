@@ -186,11 +186,24 @@ export function CalendarPanel() {
     if (gridVisible && scroller.current) scroller.current.scrollTop = initialScrollTop();
   }, [gridVisible]);
 
+  // LAYOUT-06: empty week.
+  const weekEmpty = days.every(
+    (d) => d.timed.length === 0 && d.allDay.length === 0 && d.chips.length === 0,
+  );
+
   return (
     <section
       aria-label="Calendar"
-      className="flex h-full min-h-0 min-w-0 flex-col border-l border-zinc-800"
+      className="relative flex h-full min-h-0 min-w-0 flex-col border-l border-zinc-800"
     >
+      {weekEmpty ? (
+        <p
+          data-testid="empty-week"
+          className="pointer-events-none absolute inset-x-0 top-1/2 z-30 mx-auto w-fit max-w-xs -translate-y-1/2 rounded-lg border border-zinc-800 bg-zinc-900/95 px-4 py-3 text-center text-sm text-zinc-300"
+        >
+          Nothing planned this week. Drag a task here to block time.
+        </p>
+      ) : null}
       <div
         key={`head-${week}`}
         className={`grid ${COLUMNS} overflow-y-hidden border-b border-zinc-800 ${GUTTER} ${nav.anim}`}

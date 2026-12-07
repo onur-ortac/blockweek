@@ -10,7 +10,7 @@ export const btnDanger = `motion-fast press inline-flex items-center justify-cen
 
 export const iconBtn = `motion-fast press inline-flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:cursor-not-allowed disabled:text-zinc-600 ${focusRing}`;
 
-export const input = `motion-fast w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 ${focusRing}`;
+export const input = `motion-fast w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-400 ${focusRing}`;
 
 export const popoverContent =
   'anim-overlay z-50 w-64 rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-sm text-zinc-100 shadow-xl';

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Tooltip } from 'radix-ui';
 import { Toaster } from 'sonner';
 import { CalendarPanel } from './components/calendar/CalendarPanel';
@@ -14,6 +15,7 @@ import { config } from './config';
 import { browserClockEnv, startClock, useClockStore } from './store/clockStore';
 import { listenToOtherTabs, useDataStore } from './store/dataStore';
 import { useUiStore } from './store/uiStore';
+import { focusRing } from './components/ui/styles';
 
 export default function App() {
   const corrupt = useDataStore((s) => s.loadError !== null);
@@ -40,6 +42,9 @@ function MainApp() {
   // DATA-13: the search query is not persisted.
   const [query, setQuery] = useState('');
   useShortcuts();
+  // LAYOUT-04: below 1024 px the panels stack and each can be collapsed. Not persisted.
+  const [listOpen, setListOpen] = useState(true);
+  const [calendarOpen, setCalendarOpen] = useState(true);
 
   // TIME-01: one minute-aligned clock.
   useEffect(() => startClock(useClockStore, browserClockEnv()), []);
@@ -50,10 +55,26 @@ function MainApp() {
         <div className="flex h-screen flex-col bg-zinc-950 text-zinc-100">
           <TopBar />
           <Banners />
-          {/* LAYOUT-03: fixed 35 / 65 split */}
-          <main className="grid min-h-0 flex-1 grid-cols-[35fr_65fr]">
-            <TaskListPanel query={query} onQueryChange={setQuery} />
-            <CalendarPanel />
+          {/* LAYOUT-03: fixed 35 / 65 split. LAYOUT-04: stacked below 1024 px. */}
+          <main className="flex min-h-0 flex-1 flex-col max-lg:overflow-y-auto lg:grid lg:grid-cols-[35fr_65fr]">
+            <StackToggle label="Tasks" open={listOpen} onToggle={() => setListOpen((o) => !o)} />
+            <div
+              className={`min-h-0 max-lg:h-[60vh] max-lg:shrink-0 lg:h-full ${listOpen ? '' : 'max-lg:hidden'}`}
+            >
+              <TaskListPanel query={query} onQueryChange={setQuery} />
+            </div>
+            <StackToggle
+              label="Calendar"
+              open={calendarOpen}
+              onToggle={() => setCalendarOpen((o) => !o)}
+            />
+            <div
+              className={`min-h-0 min-w-0 max-lg:h-[85vh] max-lg:shrink-0 max-lg:overflow-x-auto lg:h-full ${calendarOpen ? '' : 'max-lg:hidden'}`}
+            >
+              <div className="h-full max-lg:min-w-[760px]">
+                <CalendarPanel />
+              </div>
+            </div>
           </main>
         </div>
         <ManageCategoriesDialog />
@@ -61,5 +82,32 @@ function MainApp() {
         <Toaster theme="dark" position="bottom-right" duration={config.toastDurationMs} />
       </DndShell>
     </Tooltip.Provider>
+  );
+}
+
+/** LAYOUT-04: collapse handle shown only while the panels are stacked. */
+function StackToggle({
+  label,
+  open,
+  onToggle,
+}: {
+  label: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`flex shrink-0 items-center gap-1.5 border-b border-zinc-800 bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-800 lg:hidden ${focusRing}`}
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      {open ? (
+        <ChevronDown className="size-4" aria-hidden />
+      ) : (
+        <ChevronRight className="size-4" aria-hidden />
+      )}
+      {label}
+    </button>
   );
 }

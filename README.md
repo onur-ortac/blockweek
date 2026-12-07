@@ -1,8 +1,44 @@
 # Blockweek
 
-Task list and weekly time-blocking calendar in one page. All data stays in your browser.
+Task list and weekly time-blocking calendar in one page. A task lives once in the list and can have many blocks on the calendar. Everything runs in your browser and your data never leaves it.
 
-Work in progress — see `SPEC.md` and `ROADMAP.md`. Full README arrives in M6 (REL-01).
+**Live demo:** https://onur-ortac.github.io/blockweek/
+
+## Features
+
+- **One task, many blocks.** Plan a task across several days; the list shows a sub-row for each block.
+- **Weekly calendar** with an All-Day area, a 24-hour grid, a now line and overlap layout. Turn the grid off for a simple chip list per day.
+- **Drag and drop** from the list to the calendar, move blocks, resize from the bottom edge, and Alt/Option-drop to copy.
+- **Automatic status** (Backlog, Planned, In progress, Done, Overdue, Deferred) derived from blocks, the clock and due dates. It is never stored.
+- **Week actions:** copy or move a week to the next one, move a block to today, defer and undefer.
+- **List tools:** categories, priorities, due dates, estimates, search, filters, sorting, grouped view, Completed section and Archive.
+- **Undo and redo** (20 steps) for every change.
+- **Data safety:** JSON export and import with validation, a pre-import backup, a backup reminder, and clear storage-error handling.
+- Dark theme, soft motion that respects `prefers-reduced-motion`, and a layout that stacks on narrow windows.
+
+## Keyboard shortcuts
+
+`mod` is Cmd on macOS and Ctrl elsewhere. Single-key shortcuts are off while you type in a field or while a dialog or menu is open.
+
+| Key                     | Action                                                     |
+| ----------------------- | ---------------------------------------------------------- |
+| `N`                     | Focus quick add                                            |
+| `/`                     | Focus search                                               |
+| `G`                     | Toggle the hour grid                                       |
+| `T`                     | Go to today's week                                         |
+| `←` / `→`               | Previous / next week                                       |
+| `Delete` / `Backspace`  | Delete the selected block                                  |
+| `Esc`                   | Close the open popover or dialog, then clear the selection |
+| `mod+Z` / `mod+Shift+Z` | Undo / redo                                                |
+
+Tasks can be reordered with the keyboard in the list. To schedule without a mouse, use **Schedule…** in the task's `⋯` menu.
+
+## Your data
+
+- Everything is stored in this browser's localStorage. Nothing is sent anywhere, and there are no accounts or analytics.
+- Use **Export JSON** for backups. **Import JSON** replaces all data; a pre-import backup is kept and can be restored from the `⋯` menu.
+- Clearing site data or switching browsers or devices means starting empty, so export now and then. Blockweek reminds you after a week.
+- **Multiple tabs:** a tab picks up changes made in another tab. If two tabs edit at the same time, the last write wins, and the undo history is reset when another tab's changes arrive.
 
 ## Local setup
 
@@ -12,8 +48,15 @@ npm ci
 npm run dev
 ```
 
-## Your data
+Other commands: `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`.
 
-- Everything is stored in this browser's localStorage. Nothing is sent anywhere.
-- Use **Export JSON** for backups; **Import JSON** replaces all data (a pre-import backup is kept and can be restored from the `⋯` menu).
-- **Multiple tabs:** a tab picks up changes made in another tab. If two tabs edit at the same time, the last write wins.
+Built with Vite, React, TypeScript, Tailwind CSS v4, dnd-kit, Zustand, Zod and Radix UI. See [`SPEC.md`](SPEC.md) for the full specification and [`ROADMAP.md`](ROADMAP.md) for how it was built.
+
+## Roadmap
+
+- **v1.1:** dragging between categories, calendar filters, "New task here" on the grid, tablet and phone layouts, keyboard dragging on the calendar.
+- **v2:** recurring tasks (routines and habits), Supabase sync and accounts, per-block notes, a draggable split divider, and a settings UI.
+
+## License
+
+MIT
