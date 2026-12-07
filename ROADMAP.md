@@ -12,6 +12,7 @@ Each milestone is one Claude Code session, one branch and one PR. A milestone is
 | M3        | `m3-calendar`    | Right panel: calendar (no drag yet)                            |
 | M4a       | `m4a-dnd-core`   | Drag list→calendar, move, resize                               |
 | M4b       | `m4b-dnd-extras` | Alt-copy, week copy/move, context menu, Playwright             |
+| M4c       | `m4c-motion` | Motion and polish: soft macOS-like transitions, reduced motion |
 | M5        | `m5-data-safety` | Import/export, backups, sample data, multi-tab, storage errors |
 | M6        | `m6-polish`      | Empty states, a11y, responsive stacking, README, release       |
 
@@ -162,6 +163,32 @@ Wire drag and drop using the placement functions from M1 (don't re-implement sna
 Read CLAUDE.md and SPEC.md sections 7.2, 7.3, DROP-08, EVT-03/04/12 and TEST-03. Implement milestone M4b from ROADMAP.md on branch m4b-dnd-extras.
 
 Add Alt/Option copy on drop, the complete block context menu, Copy week to next week, Move/Copy to next week, with toasts and undo. Set up Playwright and write the TEST-03 smoke tests; add them to CI. Finish with all checks green and open a PR.
+```
+
+---
+
+## M4c — Motion and polish
+
+**Scope:** MOTION-01…11, TECH-13. CSS only (keyframes, transitions, Radix `data-state`, dnd-kit drop animation); no new dependencies.
+
+**Done when**
+
+- Motion tokens (durations, easings) are defined once in `src/index.css` and used everywhere; no ad-hoc durations.
+- Popovers, menus, tooltips and dialogs animate in and out (MOTION-03).
+- Hover/press transitions on buttons, rows, chips and blocks (MOTION-04).
+- Drag overlay lift, drop settle, cancel return, preview fade-in; nothing animates during drag or resize (MOTION-05).
+- Checkbox pop, status colour and strikethrough transitions (MOTION-06).
+- Sub-rows, groups, Completed section and All-Day area expand/collapse smoothly (MOTION-07).
+- Week change cross-fade/slide (MOTION-08) and a smoothly moving now line (MOTION-09).
+- With `prefers-reduced-motion: reduce` only short fades remain (MOTION-10), checked in the browser with emulation.
+- No dropped frames when dragging on a week with ~50 blocks; PERF-01 still holds.
+
+**Prompt**
+
+```
+Read CLAUDE.md and SPEC.md section 13.1 (MOTION-*), TECH-13, section 8 and PERF-*. Implement milestone M4c from ROADMAP.md on branch m4c-motion.
+
+Add the motion tokens to src/index.css and apply them per MOTION-01..11 with CSS only (keyframes, transitions, Radix data-state attributes, dnd-kit dropAnimation). Animate only transform and opacity (plus colours, and grid-template-rows for collapse). Keep drag and resize 1:1 with the pointer. Support prefers-reduced-motion. Don't change behaviour or add dependencies. Check every item in the browser (also with reduced motion emulated) and list what you verified in the PR description. Finish with all checks green and open a PR.
 ```
 
 ---
