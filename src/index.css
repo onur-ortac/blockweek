@@ -17,11 +17,15 @@ body {
 
 /* MOTION-01: the only durations and easings used anywhere. */
 @theme static {
-  --duration-fast: 120ms;
-  --duration-base: 180ms;
-  --duration-slow: 240ms;
-  --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
+  --duration-move: 340ms;
+  /* A long, quiet deceleration with no overshoot: things arrive, they don't bounce. */
+  --ease-out-soft: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+  /* Moving and resizing in place (MOTION-12): starts a little slower, settles softly. */
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* MOTION-04: colour transitions on hover/focus; never opacity or layout. */
@@ -157,7 +161,60 @@ body {
   animation: week-in-prev var(--duration-slow) var(--ease-out-soft);
 }
 .anim-settle {
-  animation: settle var(--duration-base) var(--ease-out-soft);
+  animation: settle var(--duration-slow) var(--ease-glide);
+}
+/* MOTION-14: grid on/off swaps the day columns with a plain cross-fade. */
+.view-in {
+  animation: fade-in var(--duration-slow) var(--ease-out-soft);
+}
+
+/* MOTION-13: a timed block glides to a new time, length or overlap column. Blocks
+   are absolutely positioned, so this lays out only the block itself. */
+.block-glide {
+  transition-property:
+    color, background-color, border-color, text-decoration-color, box-shadow, top, left, width,
+    height;
+  transition-duration:
+    var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast),
+    var(--duration-fast), var(--duration-move), var(--duration-move), var(--duration-move),
+    var(--duration-move);
+  transition-timing-function:
+    var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft),
+    var(--ease-out-soft), var(--ease-glide), var(--ease-glide), var(--ease-glide), var(--ease-glide);
+  /* CAL-13: resize stays 1:1 with the pointer. */
+  &.no-glide {
+    transition-property: color, background-color, border-color, text-decoration-color, box-shadow;
+  }
+}
+
+/* MOTION-04: a control that shows on row hover fades in (stays focusable). */
+.hover-fade {
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast) var(--ease-out-soft),
+    color var(--duration-fast) var(--ease-out-soft),
+    background-color var(--duration-fast) var(--ease-out-soft);
+  .group:hover > &,
+  .group:focus-within > & {
+    opacity: 1;
+  }
+}
+
+/* MOTION-04: hover controls fade in; hidden ones stay out of the tab order. */
+.hover-reveal {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast) var(--ease-out-soft),
+    visibility 0s linear var(--duration-fast);
+  .group:hover > &,
+  .group:focus-within > & {
+    visibility: visible;
+    opacity: 1;
+    transition:
+      opacity var(--duration-fast) var(--ease-out-soft),
+      visibility 0s;
+  }
 }
 
 /* MOTION-07: expand/collapse with grid-template-rows 0fr -> 1fr. */
@@ -166,7 +223,7 @@ body {
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows var(--duration-slow) var(--ease-out-soft),
+    grid-template-rows var(--duration-slow) var(--ease-glide),
     opacity var(--duration-slow) var(--ease-out-soft);
   &[data-open='true'] {
     grid-template-rows: 1fr;
@@ -194,9 +251,15 @@ body {
   .anim-drawer[data-state='open'],
   .anim-tick,
   .anim-settle,
+  .anim-fade-in,
+  .view-in,
   .week-in-next,
   .week-in-prev {
     animation: fade-in var(--duration-fast) linear;
+  }
+  .block-glide {
+    transition-property: color, background-color, border-color, text-decoration-color;
+    transition-duration: var(--duration-fast);
   }
   .anim-overlay[data-state='closed'],
   .anim-dialog[data-state='closed'],
@@ -236,10 +299,10 @@ body {
 /* LAYOUT-07: the task list slides out and the calendar takes the width. The
    split animates grid-template-columns like MOTION-07 animates rows. */
 .panel-split {
-  transition: grid-template-columns var(--duration-slow) var(--ease-out-soft);
+  transition: grid-template-columns var(--duration-move) var(--ease-glide);
 }
 .panel-slide {
-  transition: opacity var(--duration-slow) var(--ease-out-soft);
+  transition: opacity var(--duration-move) var(--ease-out-soft);
   [data-open='false'] > & {
     opacity: 0;
     transition-timing-function: var(--ease-in-soft);

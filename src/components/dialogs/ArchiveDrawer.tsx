@@ -8,6 +8,7 @@ import { useWeekStore } from '../../store/weekStore';
 import { deleteTask, undoToast } from '../actions';
 import { StatusBadge } from '../list/StatusBadge';
 import { ConfirmDialog, Modal } from '../ui/Modal';
+import { useFlip } from '../ui/useFlip';
 import { btn } from '../ui/styles';
 
 export function ArchiveDrawer() {
@@ -20,6 +21,7 @@ export function ArchiveDrawer() {
   const week = useWeekStore((s) => s.week);
   const now = useClockStore((s) => s.now);
   const [pending, setPending] = useState<TaskRow | null>(null);
+  const flipRoot = useFlip(open);
 
   const rows = useMemo(
     () =>
@@ -41,10 +43,11 @@ export function ArchiveDrawer() {
         {rows.length === 0 ? (
           <p className="py-6 text-center text-sm text-zinc-400">The archive is empty.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul ref={flipRoot} className="flex flex-col gap-2">
             {rows.map((row) => (
               <li
                 key={row.task.id}
+                data-flip-key={row.task.id}
                 className="flex items-center gap-2 rounded-lg border border-zinc-800 p-2"
               >
                 <span className="min-w-0 flex-1 truncate text-sm">{row.task.title}</span>

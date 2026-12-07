@@ -1,12 +1,13 @@
 // DATA-17, IO-08, IO-09 / IO-10: banners under the top bar.
 import { AlertTriangle, Archive, FlaskConical, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { backupReminderDays, formatBackupAge, snoozeUntil } from '../../domain/backup';
 import { hasSampleData } from '../../domain/sample';
 import { useClockStore } from '../../store/clockStore';
 import { useDataStore } from '../../store/dataStore';
 import { useSaveStatusStore } from '../../store/saveStatusStore';
 import { useUiStore } from '../../store/uiStore';
+import { Collapse } from '../ui/Collapse';
 import { iconBtn } from '../ui/styles';
 import { clearSampleData, exportData } from './ioActions';
 
@@ -34,7 +35,7 @@ function Banner({
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       aria-label={label}
-      className={`anim-fade-in flex items-center gap-2 border-b px-3 py-1.5 text-sm ${colors}`}
+      className={`flex items-center gap-2 border-b px-3 py-1.5 text-sm ${colors}`}
     >
       {icon}
       <div className="flex flex-1 flex-wrap items-center gap-x-1">{children}</div>
@@ -55,18 +56,19 @@ function Banner({
 /** DATA-17 */
 function StorageErrorBanner() {
   const saveError = useSaveStatusStore((s) => s.saveError);
-  if (!saveError) return null;
   return (
-    <Banner
-      tone="error"
-      label="Storage error"
-      icon={<AlertTriangle className="size-4" aria-hidden />}
-    >
-      <span>Couldn&apos;t save. Your latest changes are only in this tab.</span>
-      <button type="button" className={link} onClick={exportData}>
-        Export now
-      </button>
-    </Banner>
+    <Collapse open={saveError}>
+      <Banner
+        tone="error"
+        label="Storage error"
+        icon={<AlertTriangle className="size-4" aria-hidden />}
+      >
+        <span>Couldn&apos;t save. Your latest changes are only in this tab.</span>
+        <button type="button" className={link} onClick={exportData}>
+          Export now
+        </button>
+      </Banner>
+    </Collapse>
   );
 }
 
@@ -85,25 +87,29 @@ function BackupReminderBanner() {
     backupReminderSnoozedUntil: snoozedUntil,
     now,
   });
-  if (days === null) return null;
+  // MOTION-07: the banner keeps its text while it slides away.
+  const [shownDays, setShownDays] = useState(days);
+  if (days !== null && days !== shownDays) setShownDays(days);
   const remindLater = () => snooze(snoozeUntil(new Date()));
   return (
-    <Banner
-      tone="info"
-      label="Backup reminder"
-      icon={<Archive className="size-4 text-indigo-400" aria-hidden />}
-      onDismiss={remindLater}
-    >
-      <span>{formatBackupAge(days)}</span>
-      <span aria-hidden>·</span>
-      <button type="button" className={link} onClick={exportData}>
-        Export now
-      </button>
-      <span aria-hidden>·</span>
-      <button type="button" className={link} onClick={remindLater}>
-        Remind me later
-      </button>
-    </Banner>
+    <Collapse open={days !== null}>
+      <Banner
+        tone="info"
+        label="Backup reminder"
+        icon={<Archive className="size-4 text-indigo-400" aria-hidden />}
+        onDismiss={remindLater}
+      >
+        <span>{shownDays === null ? null : formatBackupAge(shownDays)}</span>
+        <span aria-hidden>·</span>
+        <button type="button" className={link} onClick={exportData}>
+          Export now
+        </button>
+        <span aria-hidden>·</span>
+        <button type="button" className={link} onClick={remindLater}>
+          Remind me later
+        </button>
+      </Banner>
+    </Collapse>
   );
 }
 
@@ -112,20 +118,21 @@ function SampleBanner() {
   const hasSample = useDataStore(hasSampleData);
   const dismissed = useUiStore((s) => s.sampleBannerDismissed);
   const dismiss = useUiStore((s) => s.dismissSampleBanner);
-  if (!hasSample || dismissed) return null;
   return (
-    <Banner
-      tone="info"
-      label="Sample data"
-      icon={<FlaskConical className="size-4 text-indigo-400" aria-hidden />}
-      onDismiss={dismiss}
-    >
-      <span>This is sample data</span>
-      <span aria-hidden>·</span>
-      <button type="button" className={link} onClick={clearSampleData}>
-        Clear sample data
-      </button>
-    </Banner>
+    <Collapse open={hasSample && !dismissed}>
+      <Banner
+        tone="info"
+        label="Sample data"
+        icon={<FlaskConical className="size-4 text-indigo-400" aria-hidden />}
+        onDismiss={dismiss}
+      >
+        <span>This is sample data</span>
+        <span aria-hidden>·</span>
+        <button type="button" className={link} onClick={clearSampleData}>
+          Clear sample data
+        </button>
+      </Banner>
+    </Collapse>
   );
 }
 

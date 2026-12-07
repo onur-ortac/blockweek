@@ -19,6 +19,7 @@ import { archiveTasks, deleteTasks } from '../actions';
 import { CATEGORY_DOT } from '../categoryStyles';
 import { btn, focusRing } from '../ui/styles';
 import { Collapse } from '../ui/Collapse';
+import { useFlip } from '../ui/useFlip';
 import { ConfirmDialog } from '../ui/Modal';
 import { ListToolbar } from './ListToolbar';
 import { QuickAdd } from './QuickAdd';
@@ -81,7 +82,7 @@ function CompletedSection({
           Completed ({rows.length})
         </button>
         {open && rows.length > 0 ? (
-          <div className="flex gap-1">
+          <div className="anim-fade-in flex gap-1">
             <button
               type="button"
               className={`${btn} px-2 py-1 text-xs`}
@@ -160,21 +161,24 @@ export function TaskListPanel({
   );
   const hasAnyTask = tasks.some((t) => t.archivedAt === null);
   const nothingShown = active.length === 0 && completed.length === 0;
+  // MOTION-12: cards glide when they move, appear or leave (Done -> Completed too).
+  // Typing a search filters at once, so the results keep up with the keyboard.
+  const flipRoot = useFlip(query);
 
   return (
-    <section aria-label="Tasks" className="flex h-full min-h-0 flex-col">
+    <section ref={flipRoot} aria-label="Tasks" className="flex h-full min-h-0 flex-col">
       <div className="flex flex-col gap-2 border-b border-zinc-800 p-3">
         <QuickAdd />
         <ListToolbar query={query} onQueryChange={onQueryChange} />
       </div>
 
-      <div id={LIST_SCROLLER_ID} className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div id={LIST_SCROLLER_ID} data-flip-clip="" className="min-h-0 flex-1 overflow-y-auto p-3">
         {!hasAnyTask ? (
-          <p className="py-8 text-center text-sm text-zinc-400">
+          <p className="anim-fade-in py-8 text-center text-sm text-zinc-400">
             No tasks yet. Type a title above and press Enter.
           </p>
         ) : nothingShown && filtering ? (
-          <div className="py-8 text-center text-sm text-zinc-400">
+          <div className="anim-fade-in py-8 text-center text-sm text-zinc-400">
             <p>No tasks match your search or filters.</p>
             <button
               type="button"

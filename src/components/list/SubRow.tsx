@@ -38,6 +38,7 @@ export function SubRow({ sub, title, draggable }: Props) {
       <li
         ref={setNodeRef}
         {...pointerListener(listeners)}
+        data-flip-key={`sub:${entry.id}`}
         className={`group flex items-center gap-2 rounded-md border border-l-4 py-1 pr-1 pl-2 motion-fast ${style.stripe} ${style.tint} ${
           draggable ? 'cursor-grab' : ''
         } ${isDragging ? 'opacity-40' : ''}`}
@@ -62,7 +63,7 @@ export function SubRow({ sub, title, draggable }: Props) {
         />
         <button
           type="button"
-          className={`${iconBtn} size-6 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100`}
+          className={`${iconBtn} hover-fade size-6`}
           aria-label={`Delete block ${label}`}
           onClick={() => deleteEntry(entry.id)}
         >

@@ -9,6 +9,7 @@ import { undoToast } from '../actions';
 import { CATEGORY_COLORS, CATEGORY_DOT } from '../categoryStyles';
 import { ConfirmDialog, Modal } from '../ui/Modal';
 import { btnPrimary, focusRing, iconBtn, input } from '../ui/styles';
+import { useFlip } from '../ui/useFlip';
 
 function ColorSwatches({
   value,
@@ -61,7 +62,7 @@ function CategoryRow({
   };
 
   return (
-    <li className="rounded-lg border border-zinc-800 p-2">
+    <li data-flip-key={category.id} className="rounded-lg border border-zinc-800 p-2">
       <div className="flex items-center gap-2">
         <input
           aria-label={`Name of ${category.name}`}
@@ -127,6 +128,8 @@ export function ManageCategoriesDialog() {
   const [pending, setPending] = useState<Category | null>(null);
 
   const sorted = sortByOrder(categories);
+  // MOTION-12: categories glide when added, moved up or down, or deleted.
+  const flipRoot = useFlip(open);
   const countFor = (id: string) => tasks.filter((t) => t.categoryId === id).length;
   const pendingCount = pending ? countFor(pending.id) : 0;
 
@@ -140,7 +143,7 @@ export function ManageCategoriesDialog() {
   return (
     <>
       <Modal open={open} onOpenChange={setOpen} title="Manage categories">
-        <ul className="flex flex-col gap-2">
+        <ul ref={flipRoot} className="flex flex-col gap-2">
           {sorted.map((c, i) => (
             <CategoryRow
               key={c.id}
@@ -153,7 +156,7 @@ export function ManageCategoriesDialog() {
           ))}
         </ul>
         {sorted.length === 0 ? (
-          <p className="mb-2 text-sm text-zinc-400">No categories yet.</p>
+          <p className="anim-fade-in mb-2 text-sm text-zinc-400">No categories yet.</p>
         ) : null}
 
         <form

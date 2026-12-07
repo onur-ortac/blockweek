@@ -7,13 +7,20 @@ export function prefersReducedMotion(): boolean {
 }
 
 /** Reads a duration token such as `--duration-base` in milliseconds. */
-export function durationMs(token: 'fast' | 'base' | 'slow'): number {
+export function durationMs(token: 'fast' | 'base' | 'slow' | 'move'): number {
   const raw = getComputedStyle(document.documentElement).getPropertyValue(`--duration-${token}`);
-  const ms = parseFloat(raw);
-  return Number.isFinite(ms) ? ms : 0;
+  return parseDuration(raw);
 }
 
-export function easing(name: 'out-soft' | 'in-soft'): string {
+/** `"180ms"` -> 180, `".18s"` -> 180 (the production build minifies tokens to seconds). */
+export function parseDuration(raw: string): number {
+  const text = raw.trim();
+  const value = parseFloat(text);
+  if (!Number.isFinite(value)) return 0;
+  return text.endsWith('s') && !text.endsWith('ms') ? value * 1000 : value;
+}
+
+export function easing(name: 'out-soft' | 'in-soft' | 'glide'): string {
   return (
     getComputedStyle(document.documentElement).getPropertyValue(`--ease-${name}`).trim() || 'ease'
   );
@@ -38,6 +45,10 @@ export function setDropApplied(value: boolean): void {
 }
 export function setSettle(next: Settle | null): void {
   settle = next;
+}
+/** True when a drop just landed this block and it will settle from the drop point. */
+export function isSettling(entryId: string): boolean {
+  return settle !== null && settle.entryIds.has(entryId) && performance.now() - settle.at <= 600;
 }
 /** Offset from the new block position back to the drop point, if this block should settle. */
 export function takeSettleOffset(entryId: string, left: number, top: number) {

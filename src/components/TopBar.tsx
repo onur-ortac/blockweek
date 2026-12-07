@@ -75,7 +75,10 @@ export function TopBar() {
           Today
         </button>
         <span className="min-w-36 text-center text-sm text-zinc-200" aria-live="polite">
-          {formatWeekRange(week)}
+          {/* MOTION-08: the range cross-fades with the columns. */}
+          <span key={week} className="anim-fade-in inline-block">
+            {formatWeekRange(week)}
+          </span>
         </span>
         <button
           type="button"
