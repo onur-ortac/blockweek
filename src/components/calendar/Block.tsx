@@ -8,6 +8,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -26,6 +27,7 @@ import { formatDuration, formatEntryLabel, formatTimeRange } from '../../domain/
 import type { OverlapSlot } from '../../domain/layout';
 import { resizeByPixels } from '../../domain/placement';
 import { blockStatus } from '../../domain/status';
+import { prefersReducedMotion, takeSettleOffset } from '../../motion';
 import { useClockStore } from '../../store/clockStore';
 import { useDataStore } from '../../store/dataStore';
 import { useFocusStore } from '../../store/focusStore';
@@ -34,7 +36,7 @@ import { DeferDialog } from '../dialogs/DeferDialog';
 import { pointerListener, type DragData } from '../dndIds';
 import { TaskCheckbox } from '../list/TaskCheckbox';
 import { STATUS_STYLES } from '../statusStyles';
-import { iconBtn, popoverContent } from '../ui/styles';
+import { iconBtn, popoverContent, tooltipContent } from '../ui/styles';
 import { BlockMenu } from './BlockMenu';
 import { BlockPopover } from './BlockPopover';
 import { CategoryDot } from './CategoryDot';
@@ -77,6 +79,19 @@ function BlockImpl({ block, variant, slot }: Props) {
     },
     [setNodeRef],
   );
+
+  // MOTION-05: settle from the drop point after a drag-and-drop landed this block here.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || prefersReducedMotion()) return;
+    const rect = el.getBoundingClientRect();
+    const offset = takeSettleOffset(entry.id, rect.left, rect.top);
+    if (!offset) return;
+    el.style.setProperty('--settle-x', `${offset.x}px`);
+    el.style.setProperty('--settle-y', `${offset.y}px`);
+    el.classList.add('anim-settle');
+    el.addEventListener('animationend', () => el.classList.remove('anim-settle'), { once: true });
+  });
 
   useEffect(() => {
     if (!resizing) return;
@@ -155,11 +170,9 @@ function BlockImpl({ block, variant, slot }: Props) {
     };
   }
 
-  const titleClass = done
-    ? 'text-zinc-400 line-through'
-    : deferred
-      ? 'text-zinc-400'
-      : 'text-zinc-100';
+  const titleClass = `strike-fade ${
+    done ? 'is-done text-zinc-400' : deferred ? 'text-zinc-400' : 'text-zinc-100'
+  }`;
 
   const body = (
     <div
@@ -174,7 +187,7 @@ function BlockImpl({ block, variant, slot }: Props) {
       onClick={open}
       onKeyDown={onKeyDown}
       onContextMenu={() => select(entry.id)}
-      className={`group cursor-pointer overflow-hidden rounded border border-l-4 bg-zinc-950 text-xs outline-none focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
+      className={`group cursor-pointer overflow-hidden rounded border border-l-4 bg-zinc-950 text-xs motion-fast outline-none focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
         timed ? 'absolute' : 'relative'
       } ${selected ? 'outline-2 outline-indigo-400' : ''} ${isDragging ? 'opacity-40' : ''} ${
         resizing ? 'z-30 select-none' : ''
@@ -277,11 +290,7 @@ function BlockImpl({ block, variant, slot }: Props) {
           </Popover.Root>
           {short ? (
             <Tooltip.Portal>
-              <Tooltip.Content
-                side="top"
-                sideOffset={4}
-                className="z-50 max-w-64 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-100 shadow-xl"
-              >
+              <Tooltip.Content side="top" sideOffset={4} className={tooltipContent}>
                 <p className="font-medium">{task.title}</p>
                 <p className="font-mono text-zinc-300">{formatEntryLabel(entry)}</p>
                 <p className="text-zinc-400">

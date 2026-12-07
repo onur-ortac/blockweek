@@ -33,7 +33,7 @@ export function SubRow({ sub, title, draggable }: Props) {
     <li
       ref={setNodeRef}
       {...pointerListener(listeners)}
-      className={`group flex items-center gap-2 rounded-md border border-l-4 py-1 pr-1 pl-2 ${style.stripe} ${style.tint} ${
+      className={`group flex items-center gap-2 rounded-md border border-l-4 py-1 pr-1 pl-2 motion-fast ${style.stripe} ${style.tint} ${
         draggable ? 'cursor-grab' : ''
       } ${isDragging ? 'opacity-40' : ''}`}
       aria-label={`${label}, ${style.label}`}
@@ -44,7 +44,7 @@ export function SubRow({ sub, title, draggable }: Props) {
         label={`${done ? 'Untick' : 'Tick'} block ${label}`}
       />
       <span
-        className={`min-w-0 flex-1 truncate text-xs ${done ? 'text-zinc-400 line-through' : 'text-zinc-200'}`}
+        className={`min-w-0 flex-1 truncate text-xs strike-fade ${done ? 'is-done text-zinc-400' : 'text-zinc-200'}`}
       >
         {label}
       </span>

@@ -14,6 +14,7 @@ import { pointerListener, type DragData } from '../dndIds';
 import { DeferDialog } from '../dialogs/DeferDialog';
 import { ScheduleDialog } from '../dialogs/ScheduleDialog';
 import { STATUS_STYLES } from '../statusStyles';
+import { Collapse } from '../ui/Collapse';
 import { ConfirmDialog } from '../ui/Modal';
 import { iconBtn, popoverContent } from '../ui/styles';
 import { TaskChips } from './Chips';
@@ -98,7 +99,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
           data-task-id={task.id}
           style={{ transform: CSS.Transform.toString(transform), transition }}
           aria-label={`${task.title}, ${style.label}`}
-          className={`rounded-lg border border-l-4 px-2 py-2 ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : ''}`}
+          className={`rounded-lg border border-l-4 px-2 py-2 motion-fast ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : ''}`}
         >
           <div className="flex items-center gap-2">
             {completed ? (
@@ -146,7 +147,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
 
             <InlineTitle
               task={task}
-              className={`min-w-0 flex-1 truncate text-sm ${done ? 'text-zinc-400 line-through' : deferred ? 'text-zinc-400' : 'text-zinc-100'}`}
+              className={`min-w-0 flex-1 truncate text-sm strike-fade ${done ? 'is-done text-zinc-400' : deferred ? 'text-zinc-400' : 'text-zinc-100'}`}
             />
 
             <StatusBadge status={status} />
@@ -162,7 +163,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
             <TaskChips row={row} category={category} now={now} />
           </div>
 
-          {showSubRows ? (
+          <Collapse open={showSubRows}>
             <ul
               className="mt-2 ml-[3.25rem] flex flex-col gap-1"
               aria-label={`Blocks of ${task.title} this week`}
@@ -171,7 +172,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
                 <SubRow key={s.entry.id} sub={s} title={task.title} draggable={!completed} />
               ))}
             </ul>
-          ) : null}
+          </Collapse>
 
           {scheduleOpen ? <ScheduleDialog task={task} onOpenChange={setScheduleOpen} /> : null}
           {deferOpen ? <DeferDialog task={task} onOpenChange={setDeferOpen} /> : null}

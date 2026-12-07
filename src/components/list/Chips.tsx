@@ -13,7 +13,7 @@ import { focusRing, popoverContent } from '../ui/styles';
 import { CategoryPicker, DueField, EstimateField, PriorityPicker, TagsField } from './FieldEditors';
 import { useState } from 'react';
 
-const chipBase = `inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-300 hover:bg-zinc-800 ${focusRing}`;
+const chipBase = `motion-fast press inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-300 hover:bg-zinc-800 ${focusRing}`;
 
 function EditableChip({
   label,

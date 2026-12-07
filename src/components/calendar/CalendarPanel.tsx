@@ -1,7 +1,7 @@
 // CAL-01 … CAL-07: the weekly calendar panel. DROP-02: one droppable per day
 // column and one per All-Day cell.
 import { useDroppable } from '@dnd-kit/core';
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   GRID_HEIGHT_PX,
   HOUR_PX,
@@ -22,6 +22,7 @@ import { useDragStore } from '../../store/dragStore';
 import { useUiStore } from '../../store/uiStore';
 import { useWeekStore } from '../../store/weekStore';
 import { calendarDropId } from '../dndIds';
+import { Collapse } from '../ui/Collapse';
 import { Block } from './Block';
 
 const COLUMNS = 'grid-cols-[3rem_repeat(7,minmax(0,1fr))]';
@@ -55,8 +56,8 @@ function NowLine() {
     <div
       aria-hidden
       data-testid="now-line"
-      className="pointer-events-none absolute right-0 left-0 z-20 h-px bg-red-500"
-      style={{ top }}
+      className="now-line pointer-events-none absolute top-0 right-0 left-0 z-20 h-px bg-red-500"
+      style={{ transform: `translateY(${top}px)` }}
     >
       <span className="absolute -top-[3px] -left-1 size-[7px] rounded-full bg-red-500" />
     </div>
@@ -84,7 +85,7 @@ function DropGhost({ date }: { date: string }) {
     <div
       aria-hidden
       data-testid="drop-ghost"
-      className="pointer-events-none absolute inset-x-0.5 z-10 overflow-hidden rounded border-2 border-dashed border-indigo-400 bg-indigo-400/15 px-1 font-mono text-[11px] text-indigo-200"
+      className="anim-fade-in pointer-events-none absolute inset-x-0.5 z-10 overflow-hidden rounded border-2 border-dashed border-indigo-400 bg-indigo-400/15 px-1 font-mono text-[11px] text-indigo-200"
       style={{ top: blockTop(preview.startMinute), height: blockHeight(preview.duration) }}
     >
       {formatTimeRange(preview.startMinute, preview.duration)}
@@ -175,6 +176,10 @@ export function CalendarPanel() {
     [categories, tasks, scheduleEntries, week],
   );
 
+  // MOTION-08: remember which way the week changed; the grid is re-keyed so it fades in.
+  const [nav, setNav] = useState<{ week: string; anim: string }>({ week, anim: '' });
+  if (nav.week !== week) setNav({ week, anim: week > nav.week ? 'week-in-next' : 'week-in-prev' });
+
   // CAL-03: on load (and when the grid comes back) scroll to ~07:00.
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -187,7 +192,8 @@ export function CalendarPanel() {
       className="flex h-full min-h-0 min-w-0 flex-col border-l border-zinc-800"
     >
       <div
-        className={`grid ${COLUMNS} overflow-y-hidden border-b border-zinc-800 ${GUTTER}`}
+        key={`head-${week}`}
+        className={`grid ${COLUMNS} overflow-y-hidden border-b border-zinc-800 ${GUTTER} ${nav.anim}`}
         role="row"
       >
         <div />
@@ -196,9 +202,10 @@ export function CalendarPanel() {
         ))}
       </div>
 
-      {gridVisible ? (
+      <Collapse open={gridVisible} className="shrink-0">
         <div
-          className={`grid ${COLUMNS} max-h-[35vh] min-h-24 shrink-0 overflow-y-auto border-b border-zinc-800 ${GUTTER}`}
+          key={`allday-${week}`}
+          className={`grid ${COLUMNS} max-h-[35vh] min-h-24 overflow-y-auto border-b border-zinc-800 ${GUTTER} ${nav.anim}`}
           aria-label="All-day"
         >
           <div className="p-1 text-right text-[11px] text-zinc-400">All day</div>
@@ -206,11 +213,11 @@ export function CalendarPanel() {
             <AllDayCell key={d.date} day={d} />
           ))}
         </div>
-      ) : null}
+      </Collapse>
 
       <div ref={scroller} className={`min-h-0 flex-1 overflow-y-auto ${GUTTER}`}>
         {gridVisible ? (
-          <div className={`grid ${COLUMNS}`}>
+          <div key={`grid-${week}`} className={`grid ${COLUMNS} ${nav.anim}`}>
             <div className="relative" style={{ height: GRID_HEIGHT_PX }} aria-hidden>
               {HOURS.map((h) => (
                 <span
@@ -227,7 +234,7 @@ export function CalendarPanel() {
             ))}
           </div>
         ) : (
-          <div className={`grid min-h-full ${COLUMNS}`}>
+          <div key={`chips-${week}`} className={`grid min-h-full ${COLUMNS} ${nav.anim}`}>
             <div />
             {days.map((d) => (
               <ChipColumn key={d.date} day={d} />
