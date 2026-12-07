@@ -14,3 +14,216 @@
 body {
   @apply bg-zinc-950 font-sans text-zinc-100 antialiased;
 }
+
+/* MOTION-01: the only durations and easings used anywhere. */
+@theme static {
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 240ms;
+  --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* MOTION-04: colour transitions on hover/focus; never opacity or layout. */
+@utility motion-fast {
+  transition-property:
+    color, background-color, border-color, text-decoration-color, box-shadow, scale;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out-soft);
+}
+
+/* MOTION-04: buttons scale to 0.98 while pressed. */
+@utility press {
+  &:active:not(:disabled) {
+    scale: 0.98;
+  }
+}
+
+/* MOTION-06: the strikethrough fades in with the status colour. */
+@utility strike-fade {
+  text-decoration-line: line-through;
+  text-decoration-color: transparent;
+  transition-property: color, text-decoration-color;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-out-soft);
+  &.is-done {
+    text-decoration-color: currentColor;
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+@keyframes tick-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes week-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+@keyframes week-in-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+/* MOTION-05: a block settles from where it was dropped (offset set by Block). */
+@keyframes settle {
+  from {
+    opacity: 0.6;
+    transform: translate(var(--settle-x, 0), var(--settle-y, 0)) scale(1.02);
+  }
+}
+
+/* MOTION-03: overlays fade + scale in from the Radix origin, fade out. */
+.anim-overlay {
+  transform-origin: var(--radix-popper-transform-origin);
+  &[data-state='open'] {
+    animation: overlay-in var(--duration-base) var(--ease-out-soft);
+  }
+  &[data-state='closed'] {
+    animation: fade-out calc(var(--duration-base) * 0.67) var(--ease-in-soft) forwards;
+  }
+}
+.anim-backdrop {
+  &[data-state='open'] {
+    animation: fade-in var(--duration-slow) var(--ease-out-soft);
+  }
+  &[data-state='closed'] {
+    animation: fade-out calc(var(--duration-slow) * 0.67) var(--ease-in-soft) forwards;
+  }
+}
+.anim-dialog {
+  &[data-state='open'] {
+    animation: dialog-in var(--duration-slow) var(--ease-out-soft);
+  }
+  &[data-state='closed'] {
+    animation: fade-out calc(var(--duration-slow) * 0.67) var(--ease-in-soft) forwards;
+  }
+}
+.anim-drawer {
+  &[data-state='open'] {
+    animation: drawer-in var(--duration-slow) var(--ease-out-soft);
+  }
+  &[data-state='closed'] {
+    animation: fade-out calc(var(--duration-slow) * 0.67) var(--ease-in-soft) forwards;
+  }
+}
+.anim-tick {
+  animation: tick-pop var(--duration-base) var(--ease-out-soft);
+}
+.anim-fade-in {
+  animation: fade-in var(--duration-base) var(--ease-out-soft);
+}
+/* MOTION-05: the drag overlay lifts. */
+.anim-lift {
+  scale: 1.02;
+  box-shadow: 0 12px 28px -6px rgb(0 0 0 / 0.6);
+}
+.week-in-next {
+  animation: week-in-next var(--duration-slow) var(--ease-out-soft);
+}
+.week-in-prev {
+  animation: week-in-prev var(--duration-slow) var(--ease-out-soft);
+}
+.anim-settle {
+  animation: settle var(--duration-base) var(--ease-out-soft);
+}
+
+/* MOTION-07: expand/collapse with grid-template-rows 0fr -> 1fr. */
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration-slow) var(--ease-out-soft),
+    opacity var(--duration-slow) var(--ease-out-soft);
+  &[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  & > .collapse-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+  /* Once fully open, let focus rings and shadows escape. */
+  &[data-open='true'][data-settled='true'] > .collapse-inner {
+    overflow: visible;
+  }
+}
+
+/* MOTION-09: the now line glides between minute ticks. */
+.now-line {
+  transition: transform var(--duration-slow) linear;
+}
+
+/* MOTION-10: reduced motion keeps only short opacity fades. */
+@media (prefers-reduced-motion: reduce) {
+  .anim-overlay[data-state='open'],
+  .anim-dialog[data-state='open'],
+  .anim-drawer[data-state='open'],
+  .anim-tick,
+  .anim-settle,
+  .week-in-next,
+  .week-in-prev {
+    animation: fade-in var(--duration-fast) linear;
+  }
+  .anim-overlay[data-state='closed'],
+  .anim-dialog[data-state='closed'],
+  .anim-drawer[data-state='closed'],
+  .anim-backdrop[data-state='closed'] {
+    animation: fade-out var(--duration-fast) linear forwards;
+  }
+  .anim-backdrop[data-state='open'] {
+    animation: fade-in var(--duration-fast) linear;
+  }
+  .anim-lift {
+    scale: none;
+  }
+  .press:active {
+    scale: none !important;
+  }
+  .collapse {
+    transition: opacity var(--duration-fast) linear;
+    grid-template-rows: 1fr;
+    &[data-open='false'] {
+      display: none;
+    }
+  }
+  .now-line {
+    transition: none;
+  }
+  .motion-fast {
+    transition-property: color, background-color, border-color, text-decoration-color;
+  }
+}

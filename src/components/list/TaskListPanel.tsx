@@ -18,6 +18,7 @@ import { useWeekStore } from '../../store/weekStore';
 import { archiveTasks, deleteTasks } from '../actions';
 import { CATEGORY_DOT } from '../categoryStyles';
 import { btn, focusRing } from '../ui/styles';
+import { Collapse } from '../ui/Collapse';
 import { ConfirmDialog } from '../ui/Modal';
 import { ListToolbar } from './ListToolbar';
 import { QuickAdd } from './QuickAdd';
@@ -72,7 +73,7 @@ function CompletedSection({
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
-          className={`flex items-center gap-1 rounded px-1 py-1 text-sm font-medium text-zinc-300 hover:text-zinc-100 ${focusRing}`}
+          className={`flex items-center gap-1 rounded px-1 py-1 text-sm font-medium text-zinc-300 motion-fast hover:text-zinc-100 ${focusRing}`}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
@@ -98,8 +99,8 @@ function CompletedSection({
           </div>
         ) : null}
       </div>
-      {open ? (
-        rows.length === 0 ? (
+      <Collapse open={open}>
+        {rows.length === 0 ? (
           <p className="px-1 py-3 text-sm text-zinc-400">No completed tasks yet.</p>
         ) : (
           <div className="mt-2">
@@ -111,8 +112,8 @@ function CompletedSection({
               completed
             />
           </div>
-        )
-      ) : null}
+        )}
+      </Collapse>
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
@@ -207,7 +208,7 @@ export function TaskListPanel({
                 <section key={g.categoryId ?? 'uncategorized'} aria-label={name}>
                   <button
                     type="button"
-                    className={`mb-1 flex w-full items-center gap-2 rounded px-1 py-1 text-sm font-medium text-zinc-200 hover:bg-zinc-900 ${focusRing}`}
+                    className={`mb-1 flex w-full items-center gap-2 rounded px-1 py-1 text-sm font-medium text-zinc-200 motion-fast hover:bg-zinc-900 ${focusRing}`}
                     aria-expanded={!collapsed}
                     onClick={() => toggleGroupCollapsed(g.categoryId)}
                   >
@@ -225,7 +226,7 @@ export function TaskListPanel({
                     {name}
                     <span className="text-xs font-normal text-zinc-400">{g.rows.length}</span>
                   </button>
-                  {collapsed ? null : (
+                  <Collapse open={!collapsed}>
                     <SortableContext items={[]} strategy={verticalListSortingStrategy}>
                       <CardList
                         rows={g.rows}
@@ -234,7 +235,7 @@ export function TaskListPanel({
                         reorderEnabled={false}
                       />
                     </SortableContext>
-                  )}
+                  </Collapse>
                 </section>
               );
             })}

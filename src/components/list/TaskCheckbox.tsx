@@ -16,9 +16,9 @@ export function TaskCheckbox({
       checked={checked}
       onCheckedChange={onToggle}
       aria-label={label}
-      className={`flex size-4 shrink-0 items-center justify-center rounded border border-zinc-500 bg-zinc-900 data-[state=checked]:border-green-500 data-[state=checked]:bg-green-500 ${focusRing}`}
+      className={`flex size-4 shrink-0 press items-center justify-center rounded border border-zinc-500 bg-zinc-900 motion-fast data-[state=checked]:border-green-500 data-[state=checked]:bg-green-500 ${focusRing}`}
     >
-      <Checkbox.Indicator>
+      <Checkbox.Indicator className="anim-tick">
         <Check className="size-3 text-zinc-950" strokeWidth={3} />
       </Checkbox.Indicator>
     </Checkbox.Root>

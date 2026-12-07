@@ -13,6 +13,7 @@ import {
   type DragEndEvent,
   type DragMoveEvent,
   type DragStartEvent,
+  type DropAnimationFunction,
   type Over,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
@@ -20,6 +21,15 @@ import { useEffect, type PointerEvent as ReactPointerEvent, type ReactNode } fro
 import { PX_PER_MINUTE } from '../domain/calendarModel';
 import { planDrop, type DropAction, type DropZone } from '../domain/dnd';
 import { reorderTargetIndex } from '../domain/listModel';
+import { CSS } from '@dnd-kit/utilities';
+import {
+  dropApplied,
+  durationMs,
+  easing,
+  prefersReducedMotion,
+  setDropApplied,
+  setSettle,
+} from '../motion';
 import { useDataStore } from '../store/dataStore';
 import { useDragStore } from '../store/dragStore';
 import { LIST_SCROLLER_ID, calendarDropId, type DragData } from './dndIds';
@@ -119,8 +129,26 @@ function onDragMove({ active, over }: DragMoveEvent) {
 function onDragEnd({ active, over }: DragEndEvent) {
   const action = plan(active, over);
   useDragStore.getState().end();
+  setDropApplied(action !== null);
   if (!action) return;
   const store = useDataStore.getState();
+  // MOTION-05: remember where the block was released so it can settle from there.
+  const dropRect = active.rect.current.translated;
+  const knownIds = new Set(store.scheduleEntries.map((e) => e.id));
+  const settleLater = () => {
+    if (!dropRect || prefersReducedMotion()) return;
+    const ids =
+      action.kind === 'move'
+        ? new Set([action.entryId])
+        : new Set(
+            useDataStore
+              .getState()
+              .scheduleEntries.map((e) => e.id)
+              .filter((id) => !knownIds.has(id)),
+          );
+    setSettle({ entryIds: ids, left: dropRect.left, top: dropRect.top, at: performance.now() });
+  };
+  if (action.kind === 'move') settleLater();
   switch (action.kind) {
     case 'reorder': {
       const toIndex = reorderTargetIndex(store.tasks, action.taskId, action.overTaskId);
@@ -129,17 +157,42 @@ function onDragEnd({ active, over }: DragEndEvent) {
     }
     case 'create':
       store.createEntry({ taskId: action.taskId, ...action.placement });
+      settleLater();
       return;
     case 'move':
       store.moveEntry(action.entryId, action.placement);
       return;
     case 'copy':
       store.copyEntry(action.entryId, action.placement);
+      settleLater();
       return;
   }
 }
 
-const onDragCancel = () => useDragStore.getState().end();
+const onDragCancel = () => {
+  setDropApplied(false);
+  useDragStore.getState().end();
+};
+
+/**
+ * MOTION-05: on cancel (or a drop nowhere) the overlay returns to its origin.
+ * After a successful drop the block itself settles, so the overlay just goes.
+ * MOTION-10: no return animation under reduced motion.
+ */
+const dropAnimation: DropAnimationFunction = ({ active, dragOverlay, transform }) => {
+  if (dropApplied || prefersReducedMotion()) return;
+  const dx = active.rect.left - dragOverlay.rect.left;
+  const dy = active.rect.top - dragOverlay.rect.top;
+  const from = CSS.Transform.toString(transform);
+  const to = CSS.Transform.toString({ ...transform, x: transform.x + dx, y: transform.y + dy });
+  return dragOverlay.node
+    .animate([{ transform: from }, { transform: to }], {
+      duration: durationMs('base'),
+      easing: easing('out-soft'),
+      fill: 'forwards',
+    })
+    .finished.then(() => undefined);
+};
 
 /** Follows the pointer. Hidden while the hour grid shows the drop preview. */
 function Overlay() {
@@ -148,7 +201,7 @@ function Overlay() {
   const onGrid = useDragStore((s) => s.preview !== null && s.preview.startMinute !== null);
   return (
     <div
-      className={`pointer-events-none max-w-56 truncate rounded border border-l-4 border-indigo-400 bg-zinc-900/90 px-2 py-1 text-xs text-zinc-100 shadow-xl transition-opacity ${
+      className={`anim-lift pointer-events-none max-w-56 truncate rounded border border-l-4 border-indigo-400 bg-zinc-900/90 px-2 py-1 text-xs text-zinc-100 transition-opacity duration-[var(--duration-fast)] ${
         onGrid ? 'opacity-0' : 'opacity-100'
       }`}
     >
@@ -189,7 +242,7 @@ export function DndShell({ children }: { children: ReactNode }) {
       onDragCancel={onDragCancel}
     >
       {children}
-      <DragOverlay dropAnimation={null}>
+      <DragOverlay dropAnimation={dropAnimation}>
         <Overlay />
       </DragOverlay>
     </DndContext>
