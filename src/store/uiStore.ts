@@ -12,7 +12,13 @@ import {
   type SortBy,
   type UiState,
 } from '../domain/schema';
-import { browserStorage, createMemoryStorage, PERSIST_VERSION, UI_KEY } from './storage';
+import {
+  browserStorage,
+  createMemoryStorage,
+  PERSIST_VERSION,
+  safeStorage,
+  UI_KEY,
+} from './storage';
 
 export interface UiActions {
   setGridVisible: (visible: boolean) => void;
@@ -75,7 +81,7 @@ export function createUiStore(storage?: Storage) {
       {
         name: UI_KEY,
         version: PERSIST_VERSION,
-        storage: createJSONStorage(() => storage ?? createMemoryStorage()),
+        storage: createJSONStorage(() => safeStorage(storage ?? createMemoryStorage())),
         partialize: (s): UiState => ({
           gridVisible: s.gridVisible,
           listView: s.listView,
