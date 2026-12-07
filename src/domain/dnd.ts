@@ -1,0 +1,82 @@
+// Section 8: what a drop does. Pure; the components only translate dnd-kit
+// events and pointer positions into these types (DROP-01).
+import type { ISODate } from './dates';
+import {
+  defaultDuration,
+  placeDrop,
+  snapMinute,
+  type DropTarget,
+  type Placement,
+} from './placement';
+import type { DataContent } from './schema';
+
+/** What is being dragged. */
+export type DragItem =
+  /** A task card in the list (DROP-04). */
+  | { type: 'task'; taskId: string }
+  /** A calendar block or a list sub-row (DROP-05, DROP-06, DROP-07). */
+  | { type: 'entry'; entryId: string };
+
+/** Where it is dropped (DROP-01). */
+export type DropZone =
+  /** Another task card in the list (LIST-10). */
+  | { type: 'task'; taskId: string }
+  /** A calendar droppable: hour grid, All-Day cell, or grid-off day column. */
+  | { type: 'calendar'; zone: DropTarget['kind']; date: ISODate };
+
+export type DropAction =
+  | { kind: 'reorder'; taskId: string; overTaskId: string }
+  | { kind: 'create'; taskId: string; placement: Placement; duration: number }
+  | { kind: 'move'; entryId: string; placement: Placement; duration: number };
+
+/**
+ * DROP-02: the calendar target under the pointer. `y` is the pointer's offset
+ * from the top of the day's hour-grid column; it is only read for the grid.
+ */
+export function calendarTarget(
+  zone: Extract<DropZone, { type: 'calendar' }>,
+  y: number,
+  pxPerMinute: number,
+): DropTarget {
+  if (zone.zone === 'grid') {
+    return { kind: 'grid', date: zone.date, minute: snapMinute(y, pxPerMinute) };
+  }
+  return { kind: zone.zone, date: zone.date };
+}
+
+/**
+ * DROP-01 … DROP-07, DROP-09, DROP-10: the result of dropping `item` on `zone`.
+ * Returns null when the drop does nothing (no target, unsupported target, or
+ * the block would land where it already is, so no undo step is recorded).
+ */
+export function planDrop(
+  data: DataContent,
+  item: DragItem,
+  zone: DropZone | null,
+  y: number,
+  pxPerMinute: number,
+): DropAction | null {
+  if (!zone) return null;
+
+  if (zone.type === 'task') {
+    // LIST-10: reorder inside the list. DROP-10: blocks are never dropped on the list.
+    if (item.type !== 'task' || item.taskId === zone.taskId) return null;
+    return { kind: 'reorder', taskId: item.taskId, overTaskId: zone.taskId };
+  }
+
+  const target = calendarTarget(zone, y, pxPerMinute);
+
+  if (item.type === 'task') {
+    const task = data.tasks.find((t) => t.id === item.taskId);
+    if (!task) return null;
+    const duration = defaultDuration(task);
+    const placement = placeDrop({ kind: 'task', duration }, target);
+    return { kind: 'create', taskId: task.id, placement, duration };
+  }
+
+  const entry = data.scheduleEntries.find((e) => e.id === item.entryId);
+  if (!entry) return null;
+  const placement = placeDrop({ kind: 'entry', entry }, target);
+  if (placement.date === entry.date && placement.startMinute === entry.startMinute) return null;
+  return { kind: 'move', entryId: entry.id, placement, duration: entry.duration };
+}

@@ -1,9 +1,20 @@
 // One calendar block: a positioned block on the hour grid (CAL-03/05), or a chip
-// in the All-Day area and the grid-off columns (CAL-06/07).
+// in the All-Day area and the grid-off columns (CAL-06/07). Draggable (DROP-06/07)
+// and, when timed, resizable from the bottom edge (CAL-13).
+import { useDraggable } from '@dnd-kit/core';
 import { TriangleAlert, X } from 'lucide-react';
 import { ContextMenu, Popover, Tooltip } from 'radix-ui';
-import { memo, useRef, useState, type KeyboardEvent } from 'react';
 import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
+import {
+  PX_PER_MINUTE,
   blockHeight,
   blockTop,
   chipTime,
@@ -13,11 +24,14 @@ import {
 } from '../../domain/calendarModel';
 import { formatDuration, formatEntryLabel, formatTimeRange } from '../../domain/format';
 import type { OverlapSlot } from '../../domain/layout';
+import { resizeByPixels } from '../../domain/placement';
 import { blockStatus } from '../../domain/status';
 import { useClockStore } from '../../store/clockStore';
+import { useDataStore } from '../../store/dataStore';
 import { useFocusStore } from '../../store/focusStore';
 import { deleteEntryAndDeselect, toggleEntry } from '../actions';
 import { DeferDialog } from '../dialogs/DeferDialog';
+import { pointerListener, type DragData } from '../dndIds';
 import { TaskCheckbox } from '../list/TaskCheckbox';
 import { STATUS_STYLES } from '../statusStyles';
 import { iconBtn, popoverContent } from '../ui/styles';
@@ -44,11 +58,46 @@ function BlockImpl({ block, variant, slot }: Props) {
   const [deferOpen, setDeferOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  // CAL-13: resize with dedicated pointer handlers; `resizeTo` is the live preview.
+  const [resizeTo, setResizeTo] = useState<number | null>(null);
+  const resizeStart = useRef<{ y: number; duration: number } | null>(null);
+  const resizing = resizeTo !== null;
+
+  // DROP-06 / DROP-07: pointer only (KEY-07); Enter/Space open the popover.
+  const dragData: DragData = { type: 'entry', entryId: entry.id, title: task.title };
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: `block:${entry.id}`,
+    data: dragData,
+    disabled: resizing,
+  });
+  const setRefs = useCallback(
+    (el: HTMLDivElement | null) => {
+      ref.current = el;
+      setNodeRef(el);
+    },
+    [setNodeRef],
+  );
+
+  useEffect(() => {
+    if (!resizing) return;
+    // Esc cancels the resize.
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      resizeStart.current = null;
+      setResizeTo(null);
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  }, [resizing]);
+
   const style = STATUS_STYLES[status];
   const done = status === 'done';
   const deferred = status === 'deferred';
   const timed = variant === 'timed' && entry.startMinute !== null;
-  const short = timed && isShortBlock(entry.duration);
+  const duration = resizeTo ?? entry.duration;
+  const short = timed && isShortBlock(duration);
   const time = chipTime(entry);
   const ariaLabel = `${task.title}, ${formatEntryLabel(entry)}, ${style.label}`;
 
@@ -64,12 +113,43 @@ function BlockImpl({ block, variant, slot }: Props) {
     }
   };
 
+  const resizeDuration = (e: PointerEvent) => {
+    const start = resizeStart.current;
+    if (!start || entry.startMinute === null) return null;
+    return resizeByPixels(entry.startMinute, start.duration, e.clientY - start.y, PX_PER_MINUTE);
+  };
+  const onResizeDown = (e: PointerEvent<HTMLDivElement>) => {
+    // DROP-03 / DROP-11: primary mouse button only, no touch.
+    if (e.button !== 0 || e.pointerType === 'touch' || entry.startMinute === null) return;
+    e.stopPropagation();
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    resizeStart.current = { y: e.clientY, duration: entry.duration };
+    setResizeTo(entry.duration);
+  };
+  const onResizeMove = (e: PointerEvent) => {
+    const next = resizeDuration(e);
+    if (next !== null) setResizeTo(next);
+  };
+  const onResizeUp = (e: PointerEvent) => {
+    const next = resizeDuration(e);
+    resizeStart.current = null;
+    setResizeTo(null);
+    if (next !== null && next !== entry.duration) {
+      useDataStore.getState().setEntryDuration(entry.id, next);
+    }
+  };
+  const onResizeCancel = () => {
+    resizeStart.current = null;
+    setResizeTo(null);
+  };
+
   let position: React.CSSProperties | undefined;
   if (timed && entry.startMinute !== null) {
     const { column, columns } = slot ?? { column: 0, columns: 1 };
     position = {
       top: blockTop(entry.startMinute),
-      height: Math.max(blockHeight(entry.duration) - 2, MIN_VISIBLE_PX),
+      height: Math.max(blockHeight(duration) - 2, MIN_VISIBLE_PX),
       left: `calc(${(column / columns) * 100}% + 1px)`,
       width: `calc(${100 / columns}% - 2px)`,
     };
@@ -83,7 +163,8 @@ function BlockImpl({ block, variant, slot }: Props) {
 
   const body = (
     <div
-      ref={ref}
+      ref={setRefs}
+      {...pointerListener(listeners)}
       role="button"
       tabIndex={0}
       aria-label={ariaLabel}
@@ -95,7 +176,9 @@ function BlockImpl({ block, variant, slot }: Props) {
       onContextMenu={() => select(entry.id)}
       className={`group cursor-pointer overflow-hidden rounded border border-l-4 bg-zinc-950 text-xs outline-none focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
         timed ? 'absolute' : 'relative'
-      } ${selected ? 'outline-2 outline-indigo-400' : ''}`}
+      } ${selected ? 'outline-2 outline-indigo-400' : ''} ${isDragging ? 'opacity-40' : ''} ${
+        resizing ? 'z-30 select-none' : ''
+      }`}
     >
       <span aria-hidden className={`pointer-events-none absolute inset-0 ${style.tint}`} />
       <div
@@ -120,13 +203,27 @@ function BlockImpl({ block, variant, slot }: Props) {
         {timed && !short ? (
           <>
             <span className="font-mono text-[11px] text-zinc-300">
-              {formatTimeRange(entry.startMinute!, entry.duration)}
+              {formatTimeRange(entry.startMinute!, duration)}
             </span>
             <span className="text-[11px] text-zinc-400">{style.label}</span>
           </>
         ) : null}
         {!timed ? <span className="sr-only">{style.label}</span> : null}
       </div>
+
+      {timed ? (
+        <div
+          aria-hidden
+          data-resize-handle=""
+          title="Drag to change the duration"
+          className="absolute inset-x-0 bottom-0 z-10 h-1.5 cursor-ns-resize"
+          onPointerDown={onResizeDown}
+          onPointerMove={onResizeMove}
+          onPointerUp={onResizeUp}
+          onPointerCancel={onResizeCancel}
+          onClick={(e) => e.stopPropagation()}
+        />
+      ) : null}
 
       {/* CAL-12: hover controls */}
       <div

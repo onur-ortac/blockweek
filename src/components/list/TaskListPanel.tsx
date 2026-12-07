@@ -22,6 +22,7 @@ import { ConfirmDialog } from '../ui/Modal';
 import { ListToolbar } from './ListToolbar';
 import { QuickAdd } from './QuickAdd';
 import { TaskCard } from './TaskCard';
+import { LIST_SCROLLER_ID } from '../dndIds';
 
 function CardList({
   rows,
@@ -166,7 +167,7 @@ export function TaskListPanel({
         <ListToolbar query={query} onQueryChange={onQueryChange} />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div id={LIST_SCROLLER_ID} className="min-h-0 flex-1 overflow-y-auto p-3">
         {!hasAnyTask ? (
           <p className="py-8 text-center text-sm text-zinc-400">
             No tasks yet. Type a title above and press Enter.

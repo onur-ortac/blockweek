@@ -1,36 +1,182 @@
-// DROP-01: one DndContext wraps both panels. Only list reordering exists so far.
+// DROP-01: one DndContext wraps both panels. The drop target picks the
+// behaviour; what a drop does is decided by the pure planDrop (section 8).
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   closestCenter,
   useSensor,
   useSensors,
+  type Active,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragMoveEvent,
+  type DragStartEvent,
+  type Over,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import type { ReactNode } from 'react';
+import { useEffect, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { PX_PER_MINUTE } from '../domain/calendarModel';
+import { planDrop, type DropAction, type DropZone } from '../domain/dnd';
 import { reorderTargetIndex } from '../domain/listModel';
 import { useDataStore } from '../store/dataStore';
+import { useDragStore } from '../store/dragStore';
+import { LIST_SCROLLER_ID, calendarDropId, type DragData } from './dndIds';
+
+/** DROP-11: touch drag is disabled in v1, so the pointer sensor ignores touch. */
+class NoTouchPointerSensor extends PointerSensor {
+  static activators = [
+    {
+      eventName: 'onPointerDown' as const,
+      handler: (
+        event: ReactPointerEvent,
+        options: ConstructorParameters<typeof PointerSensor>[0]['options'],
+      ) =>
+        event.nativeEvent.pointerType !== 'touch' &&
+        PointerSensor.activators[0]!.handler(event, options),
+    },
+  ];
+}
+
+// The live pointer position. dnd-kit's own coordinates are adjusted for
+// scrolling, so the minute (DROP-02) is computed from client coordinates and
+// a fresh column rect instead.
+const pointer = { x: 0, y: 0 };
+const trackPointer = (e: PointerEvent) => {
+  pointer.x = e.clientX;
+  pointer.y = e.clientY;
+};
+
+/** The visible calendar zone element under the pointer, if any. */
+function zoneElementAtPointer(): HTMLElement | null {
+  for (const el of document.elementsFromPoint(pointer.x, pointer.y)) {
+    const zone = el.closest<HTMLElement>('[data-zone][data-date]');
+    if (zone) return zone;
+  }
+  return null;
+}
+
+function pointerInList(): boolean {
+  return document
+    .elementsFromPoint(pointer.x, pointer.y)
+    .some((el) => el.closest(`#${LIST_SCROLLER_ID}`) !== null);
+}
+
+/**
+ * DROP-01 / DROP-02: hit-test what is visible under the pointer (one droppable
+ * per day column and per All-Day cell). Inside the list, the closest task card
+ * (LIST-10). The keyboard sensor has no pointer and only reorders (KEY-07).
+ */
+const collisionDetection: CollisionDetection = (args) => {
+  const tasks = args.droppableContainers.filter((c) => c.data.current?.type === 'task');
+  if (!args.pointerCoordinates) return closestCenter({ ...args, droppableContainers: tasks });
+
+  const zone = zoneElementAtPointer();
+  if (zone) {
+    const id = calendarDropId(zone.dataset.zone!, zone.dataset.date!);
+    return args.droppableContainers.some((c) => c.id === id) ? [{ id }] : [];
+  }
+  if (pointerInList()) return closestCenter({ ...args, droppableContainers: tasks });
+  return [];
+};
+
+function toZone(over: Over | null): DropZone | null {
+  const data = over?.data.current as DropZone | undefined;
+  return data?.type === 'task' || data?.type === 'calendar' ? data : null;
+}
+
+/** DROP-02: pointer y relative to the top of the day's hour-grid column. */
+function gridY(zone: DropZone | null): number {
+  if (zone?.type !== 'calendar' || zone.zone !== 'grid') return 0;
+  const column = document.querySelector(`[data-zone="grid"][data-date="${zone.date}"]`);
+  return column ? pointer.y - column.getBoundingClientRect().top : 0;
+}
+
+function plan(active: Active, over: Over | null): DropAction | null {
+  const item = active.data.current as DragData | undefined;
+  if (!item) return null;
+  const zone = toZone(over);
+  return planDrop(useDataStore.getState(), item, zone, gridY(zone), PX_PER_MINUTE);
+}
+
+function onDragStart({ active }: DragStartEvent) {
+  const item = active.data.current as DragData | undefined;
+  useDragStore.getState().start(item?.title ?? '');
+}
+
+function onDragMove({ active, over }: DragMoveEvent) {
+  const zone = toZone(over);
+  const key = zone?.type === 'calendar' ? calendarDropId(zone.zone, zone.date) : null;
+  useDragStore.getState().update(plan(active, over), key);
+}
 
 function onDragEnd({ active, over }: DragEndEvent) {
-  if (!over) return;
-  if (active.data.current?.type === 'task' && over.data.current?.type === 'task') {
-    const { tasks, reorderTask } = useDataStore.getState();
-    const toIndex = reorderTargetIndex(tasks, String(active.id), String(over.id));
-    if (toIndex !== null) reorderTask(String(active.id), toIndex);
+  const action = plan(active, over);
+  useDragStore.getState().end();
+  if (!action) return;
+  const store = useDataStore.getState();
+  switch (action.kind) {
+    case 'reorder': {
+      const toIndex = reorderTargetIndex(store.tasks, action.taskId, action.overTaskId);
+      if (toIndex !== null) store.reorderTask(action.taskId, toIndex);
+      return;
+    }
+    case 'create':
+      store.createEntry({ taskId: action.taskId, ...action.placement });
+      return;
+    case 'move':
+      store.moveEntry(action.entryId, action.placement);
+      return;
   }
+}
+
+const onDragCancel = () => useDragStore.getState().end();
+
+/** Follows the pointer. Hidden while the hour grid shows the drop preview. */
+function Overlay() {
+  const title = useDragStore((s) => s.title);
+  const onGrid = useDragStore((s) => s.preview !== null && s.preview.startMinute !== null);
+  return (
+    <div
+      className={`pointer-events-none max-w-56 truncate rounded border border-l-4 border-indigo-400 bg-zinc-900/90 px-2 py-1 text-xs text-zinc-100 shadow-xl transition-opacity ${
+        onGrid ? 'opacity-0' : 'opacity-100'
+      }`}
+    >
+      {title}
+    </div>
+  );
 }
 
 export function DndShell({ children }: { children: ReactNode }) {
   const sensors = useSensors(
-    // DROP-03: a 5 px move starts a drag, so clicks still work.
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    // DROP-03: a 5 px move starts a drag, so clicks still work; primary button only.
+    useSensor(NoTouchPointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+
+  useEffect(() => {
+    window.addEventListener('pointermove', trackPointer, { capture: true, passive: true });
+    window.addEventListener('pointerdown', trackPointer, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('pointermove', trackPointer, { capture: true });
+      window.removeEventListener('pointerdown', trackPointer, { capture: true });
+    };
+  }, []);
+
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={collisionDetection}
+      onDragStart={onDragStart}
+      onDragMove={onDragMove}
+      onDragEnd={onDragEnd}
+      onDragCancel={onDragCancel}
+    >
       {children}
+      <DragOverlay dropAnimation={null}>
+        <Overlay />
+      </DragOverlay>
     </DndContext>
   );
 }
