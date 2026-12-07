@@ -161,7 +161,7 @@ body {
 }
 
 /* MOTION-07: expand/collapse with grid-template-rows 0fr -> 1fr. */
-.collapse {
+.reveal {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
@@ -172,12 +172,12 @@ body {
     grid-template-rows: 1fr;
     opacity: 1;
   }
-  & > .collapse-inner {
+  & > .reveal-inner {
     min-height: 0;
     overflow: hidden;
   }
   /* Once fully open, let focus rings and shadows escape. */
-  &[data-open='true'][data-settled='true'] > .collapse-inner {
+  &[data-open='true'][data-settled='true'] > .reveal-inner {
     overflow: visible;
   }
 }
@@ -213,7 +213,7 @@ body {
   .press:active {
     scale: none !important;
   }
-  .collapse {
+  .reveal {
     transition: opacity var(--duration-fast) linear;
     grid-template-rows: 1fr;
     &[data-open='false'] {

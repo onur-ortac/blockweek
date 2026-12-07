@@ -44,13 +44,13 @@ export function Collapse({
   if (!mounted && !open) return null;
   return (
     <div
-      className={`collapse ${className}`}
+      className={`reveal ${className}`}
       data-open={shown && open}
       data-settled={settled && open}
       aria-hidden={!open}
       inert={!open}
     >
-      <div className="collapse-inner">{children}</div>
+      <div className="reveal-inner">{children}</div>
     </div>
   );
 }
