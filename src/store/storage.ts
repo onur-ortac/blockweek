@@ -1,5 +1,5 @@
-// DATA-02 / DATA-15 / DATA-16: persistence adapters. The data store is saved as
-// a plain DataState under `blockweek:data`, validated and migrated on load.
+// DATA-02 / DATA-15 / DATA-16 / DATA-17: persistence adapters. The data store is
+// saved as a plain DataState under `blockweek:data`, validated and migrated on load.
 import type { PersistStorage, StorageValue } from 'zustand/middleware';
 import { loadDataStateFromString, type LoadResult } from '../domain/migrations';
 import type { DataState } from '../domain/schema';
@@ -22,6 +22,33 @@ export function browserStorage(): Storage | undefined {
 export interface DataStorageStatus {
   /** Result of the last load; null until a stored value has been read. */
   lastLoad: LoadResult | null;
+  /** DATA-17: called after every write attempt. */
+  onWrite?: (ok: boolean) => void;
+}
+
+/** DATA-17: a write that never throws. */
+export function safeSetItem(storage: Storage | undefined, key: string, value: string): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** DATA-17: UI preferences are best effort; a failed write is swallowed. */
+export function safeStorage(storage: Storage): Storage {
+  return {
+    get length() {
+      return storage.length;
+    },
+    clear: () => storage.clear(),
+    getItem: (key) => storage.getItem(key),
+    key: (index) => storage.key(index),
+    removeItem: (key) => storage.removeItem(key),
+    setItem: (key, value) => void safeSetItem(storage, key, value),
+  };
 }
 
 /**
@@ -42,15 +69,16 @@ export function createDataStorage(
       }
       const result = loadDataStateFromString(raw);
       status.lastLoad = result;
-      if (!result.ok) {
-        blocked = true;
-        return null;
-      }
+      // DATA-16: an unreadable value blocks writes; a readable one (e.g. after
+      // another tab reset it, IO-11) lifts the block.
+      blocked = !result.ok;
+      if (!result.ok) return null;
       return { state: result.data, version: PERSIST_VERSION };
     },
     setItem(name, value) {
       if (blocked || !storage) return;
-      storage.setItem(name, JSON.stringify(value.state));
+      const ok = safeSetItem(storage, name, JSON.stringify(value.state));
+      status.onWrite?.(ok);
     },
     removeItem(name) {
       storage?.removeItem(name);

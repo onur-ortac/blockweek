@@ -1,5 +1,10 @@
 // WEEK-02 / WEEK-06 / CAL-14: copy week and the block menu.
 import { expect, test } from '@playwright/test';
+import { startEmpty } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await startEmpty(page);
+});
 
 test('WEEK-02: Copy week to next copies blocks and offers Undo', async ({ page }) => {
   await page.goto('./');

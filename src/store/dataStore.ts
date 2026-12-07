@@ -4,16 +4,21 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ISODate } from '../domain/dates';
 import * as ev from '../domain/events';
-import type { LoadResult } from '../domain/migrations';
+import { toContent, toDataState } from '../domain/io';
+import { loadDataStateFromString, type LoadResult } from '../domain/migrations';
 import type { Placement } from '../domain/placement';
 import { emptyDataState, type Category, type DataContent, type DataState } from '../domain/schema';
+import { buildSampleData, clearSampleData } from '../domain/sample';
 import { emptyHistory, record, redo, undo, type History } from '../domain/undo';
 import * as wk from '../domain/week';
+import { useSaveStatusStore } from './saveStatusStore';
 import {
   browserStorage,
   createDataStorage,
   DATA_KEY,
   PERSIST_VERSION,
+  PRE_IMPORT_KEY,
+  safeSetItem,
   type DataStorageStatus,
 } from './storage';
 
@@ -62,6 +67,23 @@ export interface DataActions {
   endEditSession: () => void;
   /** UNDO-04 */
   clearHistory: () => void;
+  // data safety (section 10)
+  /** IO-04 / IO-07 / UNDO-06: snapshot to `blockweek:pre-import`, then replace as one step. */
+  importData: (data: DataContent) => { ok: boolean };
+  /** IO-07: the stored pre-import snapshot, or null if missing or unreadable. */
+  readPreImport: () => DataContent | null;
+  /** IO-07: replace the data with the pre-import snapshot (one undoable step). */
+  restorePreImport: () => boolean;
+  /** IO-09 */
+  clearSampleData: () => void;
+  /** DATA-16: the raw stored string, for "Export raw data". */
+  readRawData: () => string | null;
+  /** DATA-16: "Reset" — empty data, overwriting the unreadable value. */
+  resetData: () => void;
+  /** IO-11 / UNDO-04: reload from localStorage after another tab wrote. */
+  rehydrateFromStorage: () => void;
+  /** IO-07: refresh `preImportAvailable` (another tab may have imported). */
+  refreshPreImport: () => void;
 }
 
 export interface DataStoreState extends DataState, DataActions {
@@ -70,12 +92,18 @@ export interface DataStoreState extends DataState, DataActions {
   canRedo: boolean;
   /** DATA-16: set when the stored data failed validation. */
   loadError: LoadFailure | null;
+  /** IO-07: `blockweek:pre-import` exists. */
+  preImportAvailable: boolean;
 }
 
 export interface DataStoreOptions {
   storage?: Storage;
   now?: () => Date;
   makeId?: ev.IdFactory;
+  /** IO-09: data for the first run (no stored value). */
+  seed?: (now: Date) => DataContent;
+  /** DATA-17: result of every data write. */
+  onSaveResult?: (ok: boolean) => void;
 }
 
 const content = (s: DataContent): DataContent => ({
@@ -99,8 +127,16 @@ function sameContent(a: DataContent, b: DataContent): boolean {
 export function createDataStore(options: DataStoreOptions = {}) {
   const now = options.now ?? (() => new Date());
   const makeId = options.makeId ?? ev.newId;
-  const status: DataStorageStatus = { lastLoad: null };
+  const status: DataStorageStatus = { lastLoad: null, onWrite: options.onSaveResult };
   const storage = createDataStorage(options.storage, status);
+  const raw = (key: string) => {
+    try {
+      return options.storage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const firstRun = raw(DATA_KEY) === null;
 
   const store = create<DataStoreState>()(
     persist(
@@ -140,6 +176,7 @@ export function createDataStore(options: DataStoreOptions = {}) {
           ...emptyDataState(),
           ...historyFlags(emptyHistory<DataContent>()),
           loadError: null,
+          preImportAvailable: raw(PRE_IMPORT_KEY) !== null,
 
           addCategory: (input) => created((d, id) => ev.addCategory(d, input, id)) ?? '',
           updateCategory: (id, patch) => void commit((d) => ev.updateCategory(d, id, patch)),
@@ -217,6 +254,47 @@ export function createDataStore(options: DataStoreOptions = {}) {
             if (history.lastKey !== null) set({ history: { ...history, lastKey: null } });
           },
           clearHistory: () => set(historyFlags(emptyHistory<DataContent>())),
+
+          importData: (data) => {
+            const snapshot = JSON.stringify(toDataState(content(get())));
+            // IO-07: never replace the data without a pre-import snapshot.
+            if (!safeSetItem(options.storage, PRE_IMPORT_KEY, snapshot)) return { ok: false };
+            set({ preImportAvailable: true });
+            commit(() => toContent(data));
+            return { ok: true };
+          },
+          readPreImport: () => {
+            const value = raw(PRE_IMPORT_KEY);
+            if (value === null) return null;
+            const result = loadDataStateFromString(value);
+            return result.ok ? toContent(result.data) : null;
+          },
+          restorePreImport: () => {
+            const data = get().readPreImport();
+            if (!data) return false;
+            commit(() => data);
+            return true;
+          },
+          clearSampleData: () => void commit((d) => clearSampleData(d)),
+          readRawData: () => raw(DATA_KEY),
+          resetData: () => {
+            storage.unblock();
+            set({
+              ...emptyDataState(),
+              ...historyFlags(emptyHistory<DataContent>()),
+              loadError: null,
+            });
+          },
+          rehydrateFromStorage: () => {
+            void store.persist.rehydrate();
+            const lastLoad = status.lastLoad as LoadResult | null;
+            set({
+              loadError: lastLoad && !lastLoad.ok ? lastLoad : null,
+              preImportAvailable: raw(PRE_IMPORT_KEY) !== null,
+              ...historyFlags(emptyHistory<DataContent>()),
+            });
+          },
+          refreshPreImport: () => set({ preImportAvailable: raw(PRE_IMPORT_KEY) !== null }),
         };
       },
       {
@@ -235,7 +313,33 @@ export function createDataStore(options: DataStoreOptions = {}) {
 
   const lastLoad = status.lastLoad as LoadResult | null;
   if (lastLoad && !lastLoad.ok) store.setState({ loadError: lastLoad });
+  else if (firstRun && options.seed) store.setState(options.seed(now()));
   return store;
 }
 
-export const useDataStore = createDataStore({ storage: browserStorage() });
+type DataStore = ReturnType<typeof createDataStore>;
+
+interface StorageEventLike {
+  key: string | null;
+}
+
+/** IO-11: follow writes made by other tabs. Returns the unsubscribe function. */
+export function listenToOtherTabs(
+  store: DataStore,
+  target: Pick<Window, 'addEventListener' | 'removeEventListener'>,
+): () => void {
+  const onStorage = (event: Event) => {
+    const { key } = event as unknown as StorageEventLike;
+    // `key === null`: the other tab cleared all of localStorage.
+    if (key === DATA_KEY || key === null) store.getState().rehydrateFromStorage();
+    else if (key === PRE_IMPORT_KEY) store.getState().refreshPreImport();
+  };
+  target.addEventListener('storage', onStorage);
+  return () => target.removeEventListener('storage', onStorage);
+}
+
+export const useDataStore = createDataStore({
+  storage: browserStorage(),
+  seed: (now) => buildSampleData(now),
+  onSaveResult: (ok) => useSaveStatusStore.getState().setSaveResult(ok),
+});

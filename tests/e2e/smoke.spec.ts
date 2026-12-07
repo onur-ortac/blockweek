@@ -1,7 +1,10 @@
 // TEST-03: smoke tests.
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { startEmpty } from './helpers';
 
 test.beforeEach(async ({ page }) => {
+  await startEmpty(page);
   await page.goto('./');
 });
 
@@ -66,7 +69,61 @@ test('TEST-03 (2): ticking blocks ticks the sub-row; the last tick completes the
   await expect(page.getByRole('button', { name: /^Completed \(1\)/ })).toBeVisible();
 });
 
-test.fixme('TEST-03 (3): export, clear, import restores the data (needs M5)', () => {});
+test('TEST-03 (3): export, clear, import restores the data (IO-01..07)', async ({ page }) => {
+  await scheduleViaDrag(page, 'Back me up');
+  // dnd-kit swallows the first click right after a drop.
+  await page.waitForTimeout(500);
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export JSON' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^blockweek-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const path = await download.path();
+  const file = JSON.parse(await readFile(path, 'utf8'));
+  expect(file).toMatchObject({ app: 'blockweek', schemaVersion: 1 });
+
+  // Clear: delete the task.
+  const card = page.getByRole('listitem', { name: /^Back me up, / });
+  await card.hover();
+  await card.getByRole('button', { name: 'Actions for Back me up' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('listitem', { name: /^Back me up, / })).toHaveCount(0);
+  await expect(page.locator('[data-entry-id]')).toHaveCount(0);
+
+  // Import with summary confirm (IO-03).
+  await page.getByLabel('Import file').setInputFiles(path);
+  const dialog = page.getByRole('alertdialog', { name: 'Replace all data?' });
+  await expect(dialog).toContainText('1 task, 1 block, 0 categories');
+  await dialog.getByRole('button', { name: 'Replace data' }).click();
+  await expect(page.getByRole('listitem', { name: /^Back me up, / })).toBeVisible();
+  await expect(page.locator('[data-entry-id]')).toHaveCount(1);
+  await expect(page.getByText('Imported 1 task')).toBeVisible();
+
+  // UNDO-06: Undo import, then IO-07: restore the pre-import backup.
+  await page
+    .locator('[data-sonner-toast]', { hasText: 'Imported 1 task' })
+    .getByRole('button', { name: 'Undo' })
+    .click();
+  await expect(page.locator('[data-entry-id]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'App menu' }).click();
+  await page.getByRole('menuitem', { name: 'Restore pre-import backup…' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText('Restored pre-import backup')).toBeVisible();
+  await expect(page.locator('[data-entry-id]')).toHaveCount(0);
+});
+
+test('IO-02: an invalid file shows an error and changes nothing', async ({ page }) => {
+  await addTask(page, 'Keep me');
+  await page.getByLabel('Import file').setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"app":"blockweek","schemaVersion":99,"data":{}}'),
+  });
+  await expect(page.getByText(/newer version of Blockweek/)).toBeVisible();
+  await expect(page.getByRole('listitem', { name: /^Keep me, / })).toBeVisible();
+});
 
 test('TEST-03 (4): a reload keeps the data', async ({ page }) => {
   await scheduleViaDrag(page, 'Persist me');

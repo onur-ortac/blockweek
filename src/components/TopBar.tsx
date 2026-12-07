@@ -1,14 +1,14 @@
-// LAYOUT-01: top bar. Export and Import are stubs until M5.
-import { CalendarRange, ChevronLeft, ChevronRight, Download, Grid3x3, Upload } from 'lucide-react';
+// LAYOUT-01: top bar.
+import { CalendarRange, ChevronLeft, ChevronRight, Download, Grid3x3 } from 'lucide-react';
 import { formatWeekRange } from '../domain/format';
 import { useClockStore } from '../store/clockStore';
 import { useUiStore } from '../store/uiStore';
 import { useWeekStore } from '../store/weekStore';
 import { copyWeekToNext } from './actions';
 import { AppMenu } from './AppMenu';
+import { ImportButton } from './data/ImportButton';
+import { exportData } from './data/ioActions';
 import { btn, iconBtn } from './ui/styles';
-
-const stub = 'Available in a later release';
 
 export function TopBar() {
   const week = useWeekStore((s) => s.week);
@@ -68,14 +68,11 @@ export function TopBar() {
           <Grid3x3 className="size-4" aria-hidden />
           Grid
         </button>
-        <button type="button" className={btn} disabled title={stub}>
+        <button type="button" className={btn} onClick={exportData}>
           <Download className="size-4" aria-hidden />
           Export JSON
         </button>
-        <button type="button" className={btn} disabled title={stub}>
-          <Upload className="size-4" aria-hidden />
-          Import JSON
-        </button>
+        <ImportButton />
         <AppMenu />
       </div>
     </header>
