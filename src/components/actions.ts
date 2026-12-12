@@ -97,7 +97,7 @@ export function goToTask(taskId: string): void {
   const entries = data().scheduleEntries.filter((e) => e.taskId === taskId);
   const now = useClockStore.getState().now;
   // ORDER-07 / ORDER-08: a task handed off to the Completed tab is shown there.
-  const inMain = isInMainList(task, entries, useWeekStore.getState().week, now);
+  const inMain = isInMainList(task, entries, useWeekStore.getState().week);
   ui.setLeftTab(inMain ? 'tasks' : 'completed');
   // ORDER-06: leave the Today scope when the task has nothing today.
   if (inMain && ui.listScope === 'today' && !hasEntryOn(entries, toISODate(now))) {

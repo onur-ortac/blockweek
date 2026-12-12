@@ -20,10 +20,13 @@ export function BlockMenu({
   block,
   status,
   onDefer,
+  onRename,
 }: {
   block: DayBlock;
   status: Status;
   onDefer: () => void;
+  /** CAL-18: open the popover with its Label field focused. */
+  onRename: () => void;
 }) {
   const { entry, task } = block;
   const now = useClockStore((s) => s.now);
@@ -52,6 +55,9 @@ export function BlockMenu({
             Move to today
           </ContextMenu.Item>
         ) : null}
+        <ContextMenu.Item className={menuItem} onSelect={onRename}>
+          Rename…
+        </ContextMenu.Item>
         <ContextMenu.Item className={menuItem} onSelect={() => data.copyEntry(entry.id)}>
           Duplicate
         </ContextMenu.Item>

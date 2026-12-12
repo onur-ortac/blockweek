@@ -92,7 +92,7 @@ export function SubRow({
         style={{ transform: CSS.Translate.toString(transform), transition }}
         data-flip-key={`sub:${entry.id}`}
         data-subrow-id={entry.id}
-        className={`group flex items-center gap-2 rounded-md border border-l-4 py-1 pr-1 pl-2 motion-fast ${style.stripe} ${style.tint} ${
+        className={`group flex min-w-0 items-center gap-2 rounded-md border border-l-4 py-1 pr-1 pl-2 motion-fast ${style.stripe} ${style.tint} ${
           draggable && !editing ? 'cursor-grab' : ''
         } ${isDragging ? 'opacity-40' : ''}`}
         aria-label={`${named}, ${style.label}`}

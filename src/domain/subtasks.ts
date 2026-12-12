@@ -3,7 +3,7 @@
 import { toISODate, weekStart, type ISODate } from './dates';
 import { sortByOrder } from './order';
 import { LABEL_MAX_LENGTH, type ScheduleEntry, type Task } from './schema';
-import { isActivelyDeferred, taskCompletedAt, taskStatus } from './status';
+import { isActivelyDeferred, isTaskDone, taskCompletedAt } from './status';
 
 // ------------------------------------------------------------------- labels
 
@@ -41,10 +41,9 @@ export function isInMainList(
   task: Task,
   entries: readonly ScheduleEntry[],
   displayedWeek: ISODate,
-  now: Date,
 ): boolean {
   if (task.archivedAt !== null) return false;
-  if (taskStatus(task, entries, now) !== 'done') return true;
+  if (!isTaskDone(task, entries)) return true;
   const completedAt = taskCompletedAt(task, entries);
   if (completedAt === null) return true;
   return weekStart(toISODate(new Date(completedAt))) >= displayedWeek;
@@ -58,11 +57,10 @@ export function taskNumbers(
   tasks: readonly Task[],
   byTask: ReadonlyMap<string, readonly ScheduleEntry[]>,
   displayedWeek: ISODate,
-  now: Date,
 ): Map<string, number> {
   const numbers = new Map<string, number>();
   for (const task of sortByOrder(tasks)) {
-    if (isInMainList(task, byTask.get(task.id) ?? [], displayedWeek, now)) {
+    if (isInMainList(task, byTask.get(task.id) ?? [], displayedWeek)) {
       numbers.set(task.id, numbers.size + 1);
     }
   }
@@ -78,7 +76,7 @@ export function nextUpTaskId(
 ): string | null {
   for (const task of sortByOrder(tasks)) {
     if (!numbers.has(task.id) || isActivelyDeferred(task, now)) continue;
-    if (taskStatus(task, byTask.get(task.id) ?? [], now) !== 'done') return task.id;
+    if (!isTaskDone(task, byTask.get(task.id) ?? [])) return task.id;
   }
   return null;
 }

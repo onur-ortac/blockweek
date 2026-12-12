@@ -64,6 +64,8 @@ function BlockImpl({ block, variant, slot }: Props) {
   const selected = useFocusStore((s) => s.selectedEntryId === entry.id);
   const select = useFocusStore((s) => s.select);
   const [popoverOpen, setPopoverOpen] = useState(false);
+  // CAL-18: Rename… opens the popover with the Label field focused.
+  const [renaming, setRenaming] = useState(false);
   // CAL-17: "Show details" adds every task field to the block.
   const details = useUiStore((s) => s.blockDetails);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -131,7 +133,9 @@ function BlockImpl({ block, variant, slot }: Props) {
   const innerPx = blockHeight(duration) - 4;
   const short = timed && innerPx < 30;
   const lines = timed ? Math.max(1, Math.min(6, Math.floor((innerPx - 18) / 16))) : 3;
-  const ariaLabel = `${task.title}, ${formatEntryLabel(entry)}, ${style.label}`;
+  // CAL-18 / SUB-01: the label and the subtask number join the accessible name.
+  const named = `${task.title}${entry.label !== null ? ` ${entry.label}` : ''}`;
+  const ariaLabel = `${task.title}${entry.label !== null ? `, ${entry.label}` : ''}${block.number ? `, subtask ${block.number}` : ''}, ${formatEntryLabel(entry)}, ${style.label}`;
 
   // CAL-08 / CAL-17: when a timed block cannot show everything, it fades out at
   // the bottom and the tooltip shows the rest.
@@ -152,6 +156,7 @@ function BlockImpl({ block, variant, slot }: Props) {
 
   const open = () => {
     select(entry.id);
+    setRenaming(false);
     setPopoverOpen(true);
   };
   const onKeyDown = (e: KeyboardEvent) => {
@@ -272,12 +277,12 @@ function BlockImpl({ block, variant, slot }: Props) {
         <TaskCheckbox
           checked={done}
           onToggle={() => toggleEntry(entry.id, done)}
-          label={`${done ? 'Untick' : 'Tick'} block ${task.title}`}
+          label={`${done ? 'Untick' : 'Tick'} block ${named}`}
         />
         <button
           type="button"
           className={`${iconBtn} size-4`}
-          aria-label={`Delete block ${task.title}`}
+          aria-label={`Delete block ${named}`}
           onClick={() => deleteEntryAndDeselect(entry.id)}
         >
           <X className="size-3.5" />
@@ -312,6 +317,7 @@ function BlockImpl({ block, variant, slot }: Props) {
                 <BlockPopover
                   block={block}
                   status={status}
+                  focusLabel={renaming}
                   onClose={() => setPopoverOpen(false)}
                   onDefer={() => {
                     setPopoverOpen(false);
@@ -324,7 +330,11 @@ function BlockImpl({ block, variant, slot }: Props) {
           {showTooltip ? (
             <Tooltip.Portal>
               <Tooltip.Content side="top" sideOffset={4} className={tooltipContent}>
-                <p className="font-medium">{task.title}</p>
+                <p className="font-medium">
+                  {block.number ? <span className="text-zinc-400">{block.number} </span> : null}
+                  {entry.label ?? task.title}
+                </p>
+                {entry.label !== null ? <p className="text-zinc-300">{task.title}</p> : null}
                 <p className="text-zinc-300 tabular-nums">{formatEntryLabel(entry)}</p>
                 <p className="text-zinc-400">
                   {formatDuration(entry.duration)} · {style.label}
@@ -339,7 +349,17 @@ function BlockImpl({ block, variant, slot }: Props) {
             </Tooltip.Portal>
           ) : null}
         </Tooltip.Root>
-        <BlockMenu block={block} status={status} onDefer={() => setDeferOpen(true)} />
+        <BlockMenu
+          block={block}
+          status={status}
+          onDefer={() => setDeferOpen(true)}
+          onRename={() => {
+            select(entry.id);
+            setRenaming(true);
+            // After the context menu has closed and handed back focus.
+            requestAnimationFrame(() => setPopoverOpen(true));
+          }}
+        />
       </ContextMenu.Root>
       {deferOpen ? <DeferDialog task={task} onOpenChange={setDeferOpen} /> : null}
     </>
@@ -379,7 +399,15 @@ function BlockContent({
   details,
   titleClass,
 }: ContentProps) {
-  const { entry, task, category, afterDue } = block;
+  const { entry, task, category, afterDue, number } = block;
+  // CAL-18: a labelled block shows the label first and the task title as secondary text.
+  const main = entry.label ?? task.title;
+  const secondary = entry.label !== null ? task.title : null;
+  const num = number ? (
+    <span className="shrink-0 text-[11px] leading-4 font-normal text-zinc-400 tabular-nums">
+      {number}
+    </span>
+  ) : null;
   // Re-renders once a day, not on every tick (PERF-01).
   const today = useClockStore((s) => toISODate(s.now));
   const dot = category ? <CategoryDot color={category.color} /> : null;
@@ -404,8 +432,9 @@ function BlockContent({
           <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">{time}</span>
         ) : null}
         {dot}
+        {num}
         <span className={`min-w-0 truncate text-[12px] leading-4 font-medium ${titleClass}`}>
-          {task.title}
+          {main}
         </span>
         {start ? (
           <span className="hidden shrink-0 text-[11px] text-zinc-400 tabular-nums @[7.5rem]:inline">
@@ -424,14 +453,18 @@ function BlockContent({
       <div className="flex min-w-0 items-start gap-1.5">
         {/* In a narrow side-by-side block the dot gives its room to the title. */}
         {dot ? <span className="hidden h-4 items-center @[5.5rem]:flex">{dot}</span> : null}
+        {num}
         <span
           className={`min-w-0 flex-1 overflow-hidden text-[12.5px] leading-4 font-medium break-normal text-ellipsis ${titleClass}`}
-          style={details ? undefined : clamp(lines)}
+          style={details ? undefined : clamp(secondary && lines > 1 ? lines - 1 : lines)}
         >
-          {task.title}
+          {main}
         </span>
         {warn}
       </div>
+      {secondary ? (
+        <span className="truncate text-[11px] leading-[14px] text-zinc-300">{secondary}</span>
+      ) : null}
       <span className="truncate text-[11px] leading-[14px] text-zinc-400 tabular-nums">
         {time}
         {/* The duration joins the time once the block is wide enough. */}

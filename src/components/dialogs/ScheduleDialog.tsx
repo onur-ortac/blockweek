@@ -11,6 +11,7 @@ import {
   formatWeekRange,
 } from '../../domain/format';
 import { defaultDuration, normalizeDuration, placeDrop } from '../../domain/placement';
+import { LABEL_MAX_LENGTH } from '../../domain/schema';
 import type { Task } from '../../domain/schema';
 import { config } from '../../config';
 import { useClockStore } from '../../store/clockStore';
@@ -40,6 +41,8 @@ export function ScheduleDialog({
   );
   const [start, setStart] = useState<'all-day' | string>('all-day');
   const [durationText, setDurationText] = useState(formatDuration(defaultDuration(task)));
+  // LIST-24: optional subtask label.
+  const [labelText, setLabelText] = useState('');
 
   const minutes = parseEstimate(durationText);
   const invalid = minutes === null;
@@ -59,7 +62,13 @@ export function ScheduleDialog({
         ? { kind: 'all-day', date }
         : { kind: 'grid', date, minute: Number(start) },
     );
-    createEntry({ taskId: task.id, date, startMinute: placement.startMinute, duration });
+    createEntry({
+      taskId: task.id,
+      date,
+      startMinute: placement.startMinute,
+      duration,
+      label: labelText,
+    });
     undoToast(
       `Scheduled ${formatEntryLabel({ date, startMinute: placement.startMinute, duration })}`,
     );
@@ -157,6 +166,19 @@ export function ScheduleDialog({
           </p>
         )}
 
+        <div>
+          <label className={label} htmlFor="schedule-label">
+            Label <span className="font-normal text-zinc-500">(optional)</span>
+          </label>
+          <input
+            id="schedule-label"
+            className={input}
+            maxLength={LABEL_MAX_LENGTH}
+            placeholder="e.g. HW1"
+            value={labelText}
+            onChange={(e) => setLabelText(e.target.value)}
+          />
+        </div>
         <div className="flex justify-end gap-2">
           <button type="button" className={btn} onClick={() => onOpenChange(false)}>
             Cancel

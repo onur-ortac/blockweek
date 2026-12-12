@@ -137,7 +137,7 @@ describe('ORDER-01 … ORDER-06: order numbers, Next, progress, scope', () => {
   const byTask = entriesByTask(data.scheduleEntries);
 
   it('every non-archived task gets its position in the manual order', () => {
-    expect(Object.fromEntries(taskNumbers(data.tasks, byTask, week, now))).toEqual({
+    expect(Object.fromEntries(taskNumbers(data.tasks, byTask, week))).toEqual({
       a: 1,
       b: 2,
       c: 3,
@@ -160,12 +160,12 @@ describe('ORDER-01 … ORDER-06: order numbers, Next, progress, scope', () => {
 
   it('ORDER-03: completing a task does not shift numbers', () => {
     const done = ev.completeTask(data, 'c', now).data;
-    const numbers = taskNumbers(done.tasks, entriesByTask(done.scheduleEntries), week, now);
+    const numbers = taskNumbers(done.tasks, entriesByTask(done.scheduleEntries), week);
     expect(numbers.get('d')).toBe(4);
   });
 
   it('ORDER-04: Next is the first task not Done and not deferred', () => {
-    const numbers = taskNumbers(data.tasks, byTask, week, now);
+    const numbers = taskNumbers(data.tasks, byTask, week);
     expect(nextUpTaskId(data.tasks, byTask, numbers, now)).toBe('c');
     const rows = buildRows(data, week, now);
     expect(rows.filter((r) => r.isNext).map((r) => r.task.id)).toEqual(['c']);

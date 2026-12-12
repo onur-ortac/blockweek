@@ -36,10 +36,12 @@ export function RowMenu({
 }) {
   // Details… opens a popover that must keep focus; don't hand it back to the trigger.
   const keepFocus = useRef(false);
+  // Add subtask focuses a new input, which only works once the menu has let go of focus.
+  const afterClose = useRef<RowAction | null>(null);
   const select = (action: RowAction) => {
-    // Details… and Add subtask move focus elsewhere; don't hand it back to the trigger.
-    keepFocus.current = action === 'details' || action === 'add-subtask';
-    onAction(action);
+    keepFocus.current = action === 'details';
+    if (action === 'add-subtask') afterClose.current = action;
+    else onAction(action);
   };
   return (
     <DropdownMenu.Root>
@@ -52,7 +54,10 @@ export function RowMenu({
           align="end"
           sideOffset={4}
           onCloseAutoFocus={(e) => {
-            if (keepFocus.current) e.preventDefault();
+            const pending = afterClose.current;
+            afterClose.current = null;
+            if (keepFocus.current || pending) e.preventDefault();
+            if (pending) onAction(pending);
           }}
         >
           {completed ? (

@@ -7,6 +7,8 @@ import { formatTimeRange } from './format';
 import { compareChips, overlapLayout, type OverlapSlot } from './layout';
 import { MINUTES_PER_DAY } from './placement';
 import type { Category, DataContent, ScheduleEntry, Task } from './schema';
+import { entriesByTask } from './status';
+import { formatSubtaskNumber, subtaskIndexes, taskNumbers } from './subtasks';
 
 /** CAL-03: height of one hour in the grid. */
 export const HOUR_PX = 72;
@@ -21,6 +23,8 @@ export interface DayBlock {
   category: Category | null;
   /** CAL-09 */
   afterDue: boolean;
+  /** SUB-01: `1.2`, null when the task has no number (ORDER-07). */
+  number: string | null;
 }
 
 export interface DayModel {
@@ -70,6 +74,7 @@ export function buildDayModel(
   entries: readonly ScheduleEntry[],
   tasks: ReadonlyMap<string, Task>,
   categories: ReadonlyMap<string, Category>,
+  numbers: ReadonlyMap<string, string> = new Map(),
 ): DayModel {
   const blocks: DayBlock[] = [];
   for (const entry of entries) {
@@ -81,6 +86,7 @@ export function buildDayModel(
       task,
       category: task.categoryId === null ? null : (categories.get(task.categoryId) ?? null),
       afterDue: isAfterDue(entry, task),
+      number: numbers.get(entry.id) ?? null,
     });
   }
   const chips = blocks.sort(
@@ -102,7 +108,15 @@ export function buildWeekModel(data: DataContent, week: ISODate): DayModel[] {
   const categories = new Map(data.categories.map((c) => [c.id, c]));
   // SUB-02: unscheduled subtasks never show on the calendar.
   const inWeek = data.scheduleEntries.filter((e) => e.date !== null && isInWeek(e.date, week));
-  return weekDays(week).map((date) => buildDayModel(date, inWeek, tasks, categories));
+  // SUB-01: subtask numbers of the week's blocks (ORDER-01 numbers depend on the week).
+  const taskNumber = taskNumbers(data.tasks, entriesByTask(data.scheduleEntries), week);
+  const indexes = subtaskIndexes(data.scheduleEntries);
+  const numbers = new Map<string, string>();
+  for (const e of inWeek) {
+    const n = formatSubtaskNumber(taskNumber.get(e.taskId), indexes.get(e.id));
+    if (n !== null) numbers.set(e.id, n);
+  }
+  return weekDays(week).map((date) => buildDayModel(date, inWeek, tasks, categories, numbers));
 }
 
 /** PERF-02: whether a block would render the same (all inputs are immutable store records). */
@@ -111,7 +125,8 @@ export function sameBlock(a: DayBlock, b: DayBlock): boolean {
     a.entry === b.entry &&
     a.task === b.task &&
     a.category === b.category &&
-    a.afterDue === b.afterDue
+    a.afterDue === b.afterDue &&
+    a.number === b.number
   );
 }
 

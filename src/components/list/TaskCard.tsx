@@ -257,7 +257,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
               strategy={verticalListSortingStrategy}
             >
               <ul
-                className={`mt-2 flex flex-col gap-1 ${completed ? 'ml-[3.25rem]' : 'ml-[5rem]'}`}
+                className={`mt-2 ml-[1.75rem] flex min-w-0 flex-col gap-1`}
                 aria-label={`Subtasks of ${task.title}`}
               >
                 {subRows.map((s) => (

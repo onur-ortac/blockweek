@@ -13,7 +13,9 @@ Task list and weekly time-blocking calendar in one page. A task lives once in th
 - **Week actions:** copy or move a week to the next one, move a block to today, defer and undefer.
 - **Your own categories** with a colour each, created right from the category picker.
 - **Readable blocks:** title, time and duration by default; **Show details** (`D`) adds status, category, priority, due date, tags and notes. Hide the task list (`L`) to give the calendar the full width.
-- **List tools:** priorities, due dates, estimates, search, filters, sorting, grouped view, Completed section and Archive.
+- **Execution order:** every task has a number that stays put through sorting, filtering and completion, the next task to do is highlighted, and the list header shows `2/8 completed` with an All / Today switch.
+- **Subtasks:** each block is a numbered subtask (`1.1`, `1.2`) with an optional name such as HW1, its own duration (the task shows the `Σ` total) and an optional weight, so a weighted progress bar shows real progress. Plan subtasks before they are scheduled and drag them onto the calendar later.
+- **List tools:** priorities, due dates, estimates, search, filters, sorting, grouped view, a Completed tab grouped by week, and Archive.
 - **Undo and redo** (20 steps) for every change.
 - **Data safety:** JSON export and import with validation, a pre-import backup, a backup reminder, and clear storage-error handling.
 - Dark theme, soft motion that respects `prefers-reduced-motion`, and a layout that stacks on narrow windows.

@@ -129,7 +129,7 @@ export function buildRows(
   archived = false,
 ): TaskRow[] {
   const byTask = entriesByTask(data.scheduleEntries);
-  const numbers = taskNumbers(data.tasks, byTask, displayedWeek, now);
+  const numbers = taskNumbers(data.tasks, byTask, displayedWeek);
   const nextId = nextUpTaskId(data.tasks, byTask, numbers, now);
   const indexes = subtaskIndexes(data.scheduleEntries);
   return sortByOrder(data.tasks)
@@ -152,7 +152,7 @@ export function buildRows(
         otherWeeks: otherWeeksOf(task, entries, displayedWeek, now),
         entries,
         number: number ?? null,
-        inMainList: isInMainList(task, entries, displayedWeek, now),
+        inMainList: isInMainList(task, entries, displayedWeek),
         isNext: task.id === nextId,
         totalMinutes: totalDuration(entries),
         weighted: weightedProgress(entries),
