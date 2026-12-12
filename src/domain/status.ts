@@ -59,6 +59,16 @@ export function taskStatus(task: Task, entries: readonly ScheduleEntry[], now: D
   return 'planned';
 }
 
+/** STATUS-10 / STATUS-12: Done does not depend on the clock. */
+export function isTaskDone(
+  task: Pick<Task, 'completedAt'>,
+  entries: readonly Pick<ScheduleEntry, 'completedAt'>[],
+): boolean {
+  return entries.length === 0
+    ? task.completedAt !== null
+    : entries.every((e) => e.completedAt !== null);
+}
+
 /** LIST-04: done/total over all weeks. */
 export function taskProgress(entries: readonly ScheduleEntry[]): { done: number; total: number } {
   return {

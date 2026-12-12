@@ -202,3 +202,45 @@ describe('resizeByPixels', () => {
     expect(resizeByPixels(1380, 30, 500, PX)).toBe(60);
   });
 });
+
+describe('planDrop: list rules from section 20', () => {
+  const sub = makeData({
+    tasks: [makeTask({ id: 't1' }), makeTask({ id: 't2', order: 'a1' })],
+    scheduleEntries: [
+      makeEntry({ id: 'a', taskId: 't1', order: 'a0' }),
+      makeEntry({ id: 'b', taskId: 't1', order: 'a1', date: null, startMinute: null }),
+      makeEntry({ id: 'other', taskId: 't2' }),
+    ],
+  });
+  const entry = (entryId: string) => ({ type: 'entry' as const, entryId });
+  const zone = (entryId: string): DropZone => ({ type: 'entry', entryId });
+
+  it('SUB-01: a sub-row dropped on another sub-row of its task reorders', () => {
+    expect(planDrop(sub, entry('b'), zone('a'), 0, PX)).toEqual({
+      kind: 'reorder-entry',
+      entryId: 'b',
+      overEntryId: 'a',
+    });
+    expect(planDrop(sub, entry('a'), zone('a'), 0, PX)).toBeNull();
+    expect(planDrop(sub, entry('a'), zone('other'), 0, PX)).toBeNull();
+    expect(planDrop(sub, { type: 'task', taskId: 't1' }, zone('a'), 0, PX)).toBeNull();
+  });
+
+  it('SUB-02 / DROP-05: an unscheduled subtask dropped on the calendar is scheduled', () => {
+    expect(planDrop(sub, entry('b'), grid(TUE), 540, PX)).toMatchObject({
+      kind: 'move',
+      entryId: 'b',
+      placement: { date: TUE, startMinute: 540 },
+    });
+  });
+
+  it('ORDER-03 / DROP-12: a Done task cannot be dragged to the calendar', () => {
+    const done = makeData({ tasks: [makeTask({ completedAt: '2026-10-19T10:00:00.000Z' })] });
+    expect(planDrop(done, { type: 'task', taskId: 't1' }, grid(TUE), 0, PX)).toBeNull();
+    const allDone = makeData({
+      tasks: [makeTask()],
+      scheduleEntries: [makeEntry({ completedAt: '2026-10-19T10:00:00.000Z' })],
+    });
+    expect(planDrop(allDone, { type: 'task', taskId: 't1' }, grid(TUE), 0, PX)).toBeNull();
+  });
+});

@@ -5,11 +5,13 @@ import { config } from '../config';
 import { describeCopy } from '../domain/calendarModel';
 import type { ISODate } from '../domain/dates';
 import { describeToggle, describeUndefer } from '../domain/listModel';
-import { taskStatus } from '../domain/status';
+import { toISODate } from '../domain/dates';
+import { hasEntryOn, isInMainList } from '../domain/subtasks';
 import { useClockStore } from '../store/clockStore';
 import { useDataStore } from '../store/dataStore';
 import { useFocusStore } from '../store/focusStore';
 import { useUiStore } from '../store/uiStore';
+import { useWeekStore } from '../store/weekStore';
 
 const data = () => useDataStore.getState();
 
@@ -93,8 +95,13 @@ export function goToTask(taskId: string): void {
   ui.expandTask(taskId);
   ui.expandGroup(task.categoryId);
   const entries = data().scheduleEntries.filter((e) => e.taskId === taskId);
-  if (taskStatus(task, entries, useClockStore.getState().now) === 'done') {
-    ui.setCompletedSectionOpen(true);
+  const now = useClockStore.getState().now;
+  // ORDER-07 / ORDER-08: a task handed off to the Completed tab is shown there.
+  const inMain = isInMainList(task, entries, useWeekStore.getState().week, now);
+  ui.setLeftTab(inMain ? 'tasks' : 'completed');
+  // ORDER-06: leave the Today scope when the task has nothing today.
+  if (inMain && ui.listScope === 'today' && !hasEntryOn(entries, toISODate(now))) {
+    ui.setListScope('all');
   }
   // Wait for the list to render the expanded row.
   requestAnimationFrame(() =>

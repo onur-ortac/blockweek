@@ -45,7 +45,7 @@ test('TEST-03 (1): dragging a task to the calendar creates a block and a sub-row
   await scheduleViaDrag(page, 'Write report');
   await expect(page.locator('[data-entry-id]').first()).toContainText('Write report');
   const card = page.getByRole('listitem', { name: /^Write report, / });
-  await expect(card.getByRole('list', { name: 'Blocks of Write report this week' })).toBeVisible();
+  await expect(card.getByRole('list', { name: 'Subtasks of Write report' })).toBeVisible();
 });
 
 test('TEST-03 (2): ticking blocks ticks the sub-row; the last tick completes the task', async ({
@@ -61,12 +61,14 @@ test('TEST-03 (2): ticking blocks ticks the sub-row; the last tick completes the
     await block.getByRole('checkbox', { name: /Tick block Plan trip/ }).click();
   };
   await tick(0);
-  const subRows = page.getByRole('list', { name: 'Blocks of Plan trip this week' });
+  const subRows = page.getByRole('list', { name: 'Subtasks of Plan trip' });
   await expect(subRows.getByRole('checkbox', { name: /^Untick block/ })).toHaveCount(1);
-  await expect(page.getByRole('button', { name: /^Completed \(0\)/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Completed', exact: true })).toBeVisible();
 
   await tick(1);
-  await expect(page.getByRole('button', { name: /^Completed \(1\)/ })).toBeVisible();
+  // ORDER-03: the Done task stays in place for its week; it is also in the Completed tab.
+  await expect(page.getByRole('listitem', { name: /^Plan trip, Done/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Completed (1)' })).toBeVisible();
 });
 
 test('TEST-03 (3): export, clear, import restores the data (IO-01..07)', async ({ page }) => {
@@ -81,7 +83,7 @@ test('TEST-03 (3): export, clear, import restores the data (IO-01..07)', async (
   expect(download.suggestedFilename()).toMatch(/^blockweek-backup-\d{4}-\d{2}-\d{2}\.json$/);
   const path = await download.path();
   const file = JSON.parse(await readFile(path, 'utf8'));
-  expect(file).toMatchObject({ app: 'blockweek', schemaVersion: 1 });
+  expect(file).toMatchObject({ app: 'blockweek', schemaVersion: 2 });
 
   // Clear: delete the task.
   const card = page.getByRole('listitem', { name: /^Back me up, / });

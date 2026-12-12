@@ -1,16 +1,21 @@
 // Section 6: the left panel.
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { toISODate } from '../../domain/dates';
 import { useMemo, useState } from 'react';
 import {
   applyView,
   buildRows,
+  completedGroups,
   groupByCategory,
+  scopeProgress,
+  type CompletedGroup,
   isFilterActive,
   isReorderEnabled,
   type TaskRow,
 } from '../../domain/listModel';
-import type { Category } from '../../domain/schema';
+import type { Category, LeftTab } from '../../domain/schema';
+import { todayBlocks } from '../../domain/subtasks';
 import { useClockStore } from '../../store/clockStore';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
@@ -55,75 +60,169 @@ function CardList({
   );
 }
 
-function CompletedSection({
-  rows,
+/** ORDER-08: the Completed tab, grouped by completion week. */
+function CompletedTab({
+  groups,
   categories,
   now,
+  query,
 }: {
-  rows: TaskRow[];
+  groups: CompletedGroup[];
   categories: Map<string, Category>;
   now: Date;
+  query: string;
 }) {
-  const open = useUiStore((s) => s.completedSectionOpen);
-  const setOpen = useUiStore((s) => s.setCompletedSectionOpen);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const ids = rows.map((r) => r.task.id);
+  const ids = groups.flatMap((g) => g.rows.map((r) => r.task.id));
 
+  if (ids.length === 0) {
+    return (
+      <p className="anim-fade-in py-8 text-center text-sm text-zinc-400">
+        {query.trim() === '' ? 'No completed tasks yet.' : 'No completed tasks match your search.'}
+      </p>
+    );
+  }
   return (
-    <section aria-label="Completed" className="mt-4 border-t border-zinc-800 pt-2">
-      <div className="flex items-center justify-between gap-2">
+    <section aria-label="Completed tasks">
+      <div className="mb-2 flex items-center justify-end gap-1">
         <button
           type="button"
-          className={`flex items-center gap-1 rounded px-1 py-1 text-sm font-medium text-zinc-300 motion-fast hover:text-zinc-100 ${focusRing}`}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          className={`${btn} px-2 py-1 text-xs`}
+          onClick={() => archiveTasks(ids)}
         >
-          {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-          Completed ({rows.length})
+          Archive all
         </button>
-        {open && rows.length > 0 ? (
-          <div className="anim-fade-in flex gap-1">
-            <button
-              type="button"
-              className={`${btn} px-2 py-1 text-xs`}
-              onClick={() => archiveTasks(ids)}
-            >
-              Archive all
-            </button>
-            <button
-              type="button"
-              className={`${btn} px-2 py-1 text-xs text-red-300`}
-              onClick={() => setConfirmDelete(true)}
-            >
-              Delete all
-            </button>
-          </div>
-        ) : null}
+        <button
+          type="button"
+          className={`${btn} px-2 py-1 text-xs text-red-300`}
+          onClick={() => setConfirmDelete(true)}
+        >
+          Delete all
+        </button>
       </div>
-      <Collapse open={open}>
-        {rows.length === 0 ? (
-          <p className="px-1 py-3 text-sm text-zinc-400">No completed tasks yet.</p>
-        ) : (
-          <div className="mt-2">
+      <div className="flex flex-col gap-3">
+        {groups.map((g) => (
+          <section key={g.week} aria-label={`Completed ${g.label}`}>
+            <h3 className="mb-1 px-1 text-xs font-medium text-zinc-400">
+              {g.label} <span className="font-normal">· {g.rows.length}</span>
+            </h3>
             <CardList
-              rows={rows}
+              rows={g.rows}
               categories={categories}
               now={now}
               reorderEnabled={false}
               completed
             />
-          </div>
-        )}
-      </Collapse>
+          </section>
+        ))}
+      </div>
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title={`Delete ${rows.length} completed ${rows.length === 1 ? 'task' : 'tasks'}?`}
+        title={`Delete ${ids.length} completed ${ids.length === 1 ? 'task' : 'tasks'}?`}
         description="Their blocks are deleted from the calendar too. You can undo it right after."
         confirmLabel="Delete all"
         onConfirm={() => deleteTasks(ids)}
       />
     </section>
+  );
+}
+
+const segment = (active: boolean) =>
+  `motion-fast rounded-md px-2 py-0.5 text-xs ${focusRing} ${
+    active ? 'bg-zinc-700 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100'
+  }`;
+
+/** ORDER-05 / ORDER-06 / ORDER-08: tabs, scope toggle and the progress header. */
+function ListHeader({
+  tab,
+  completedCount,
+  progress,
+  today,
+}: {
+  tab: LeftTab;
+  completedCount: number;
+  progress: { done: number; total: number };
+  today: { done: number; total: number } | null;
+}) {
+  const setLeftTab = useUiStore((s) => s.setLeftTab);
+  const scope = useUiStore((s) => s.listScope);
+  const setListScope = useUiStore((s) => s.setListScope);
+  const percent = progress.total === 0 ? 0 : (progress.done / progress.total) * 100;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <div role="tablist" aria-label="Task list" className="flex gap-1">
+          {(['tasks', 'completed'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              className={`rounded-md px-2 py-1 text-sm motion-fast ${focusRing} ${
+                tab === t
+                  ? 'bg-zinc-800 font-medium text-zinc-100'
+                  : 'text-zinc-400 hover:text-zinc-100'
+              }`}
+              onClick={() => setLeftTab(t)}
+            >
+              {t === 'tasks'
+                ? 'Tasks'
+                : `Completed${completedCount > 0 ? ` (${completedCount})` : ''}`}
+            </button>
+          ))}
+        </div>
+        {tab === 'tasks' ? (
+          <div
+            role="group"
+            aria-label="Scope"
+            className="flex rounded-lg border border-zinc-800 p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={scope === 'all'}
+              className={segment(scope === 'all')}
+              onClick={() => setListScope('all')}
+            >
+              All
+            </button>
+            <button
+              type="button"
+              aria-pressed={scope === 'today'}
+              className={segment(scope === 'today')}
+              onClick={() => setListScope('today')}
+            >
+              Today
+            </button>
+          </div>
+        ) : null}
+      </div>
+      {tab === 'tasks' && progress.total > 0 ? (
+        <div className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
+          <span>
+            {progress.done}/{progress.total} completed
+          </span>
+          <div
+            role="progressbar"
+            aria-label="Tasks completed"
+            aria-valuemin={0}
+            aria-valuemax={progress.total}
+            aria-valuenow={progress.done}
+            className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-800"
+          >
+            <div
+              className={`motion-base h-full rounded-full ${percent >= 100 ? 'bg-green-500' : 'bg-indigo-400'}`}
+              style={{ width: `${percent}%`, transitionProperty: 'width, background-color' }}
+            />
+          </div>
+          {today ? (
+            <span aria-label={`Today ${today.done} of ${today.total} blocks done`}>
+              Today {today.done}/{today.total}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -148,10 +247,25 @@ export function TaskListPanel({
 
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
-  const { active, completed } = useMemo(() => {
-    const rows = buildRows({ categories, tasks, scheduleEntries }, week, now);
-    return applyView(rows, { query, filters, sortBy }, scheduleEntries);
-  }, [categories, tasks, scheduleEntries, week, now, query, filters, sortBy]);
+  const tab = useUiStore((s) => s.leftTab);
+  const scope = useUiStore((s) => s.listScope);
+
+  const rows = useMemo(
+    () => buildRows({ categories, tasks, scheduleEntries }, week, now),
+    [categories, tasks, scheduleEntries, week, now],
+  );
+  const active = useMemo(
+    () => applyView(rows, { query, filters, sortBy, scope }, now),
+    [rows, query, filters, sortBy, scope, now],
+  );
+  const doneGroups = useMemo(() => completedGroups(rows, query), [rows, query]);
+  const completedCount = useMemo(() => rows.filter((r) => r.status === 'done').length, [rows]);
+  const progress = useMemo(() => scopeProgress(rows, scope, now), [rows, scope, now]);
+  const today = useMemo(() => {
+    if (scope !== 'today') return null;
+    const live = new Set(tasks.filter((t) => t.archivedAt === null).map((t) => t.id));
+    return todayBlocks(scheduleEntries, live, toISODate(now));
+  }, [scope, tasks, scheduleEntries, now]);
 
   const filtering = isFilterActive(filters) || query.trim() !== '';
   const reorderEnabled = isReorderEnabled(listView, { query, filters, sortBy });
@@ -160,8 +274,8 @@ export function TaskListPanel({
     [listView, active, categories],
   );
   const hasAnyTask = tasks.some((t) => t.archivedAt === null);
-  const nothingShown = active.length === 0 && completed.length === 0;
-  // MOTION-12: cards glide when they move, appear or leave (Done -> Completed too).
+  const nothingShown = active.length === 0;
+  // MOTION-12: cards glide when they move, appear or leave.
   // Typing a search filters at once, so the results keep up with the keyboard.
   const flipRoot = useFlip(query);
 
@@ -170,10 +284,13 @@ export function TaskListPanel({
       <div className="flex flex-col gap-2 border-b border-zinc-800 p-3">
         <QuickAdd />
         <ListToolbar query={query} onQueryChange={onQueryChange} />
+        <ListHeader tab={tab} completedCount={completedCount} progress={progress} today={today} />
       </div>
 
       <div id={LIST_SCROLLER_ID} data-flip-clip="" className="min-h-0 flex-1 overflow-y-auto p-3">
-        {!hasAnyTask ? (
+        {tab === 'completed' ? (
+          <CompletedTab groups={doneGroups} categories={categoryMap} now={now} query={query} />
+        ) : !hasAnyTask ? (
           <p className="anim-fade-in py-8 text-center text-sm text-zinc-400">
             No tasks yet. Type a title above and press Enter.
           </p>
@@ -191,6 +308,12 @@ export function TaskListPanel({
               Clear filters
             </button>
           </div>
+        ) : nothingShown ? (
+          <p className="anim-fade-in py-8 text-center text-sm text-zinc-400">
+            {scope === 'today'
+              ? 'Nothing planned for today.'
+              : 'All done for this week. Completed tasks are in the Completed tab.'}
+          </p>
         ) : listView === 'flat' ? (
           <SortableContext
             items={active.map((r) => r.task.id)}
@@ -245,10 +368,6 @@ export function TaskListPanel({
             })}
           </div>
         )}
-
-        {hasAnyTask || completed.length > 0 ? (
-          <CompletedSection rows={completed} categories={categoryMap} now={now} />
-        ) : null}
       </div>
     </section>
   );

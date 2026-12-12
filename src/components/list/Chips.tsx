@@ -97,7 +97,25 @@ export function TaskChips({
         </EditableChip>
       ) : null}
 
-      {task.estimatedMinutes ? (
+      {row.totalMinutes !== null ? (
+        // SUB-04: with subtasks the chip shows their sum; the task estimate stays
+        // the default duration for new blocks and is still edited here.
+        <EditableChip
+          label={`Total of subtask durations: ${formatDuration(row.totalMinutes)}${task.estimatedMinutes ? `, default for new blocks ${formatDuration(task.estimatedMinutes)}` : ''}. Edit default`}
+          chip={<>Σ {formatDuration(row.totalMinutes)}</>}
+        >
+          {(close) => (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs text-zinc-400">
+                Σ {formatDuration(row.totalMinutes!)} over {row.entries.length}{' '}
+                {row.entries.length === 1 ? 'subtask' : 'subtasks'}. Default duration for new
+                blocks:
+              </p>
+              <EstimateField task={task} onDone={close} />
+            </div>
+          )}
+        </EditableChip>
+      ) : task.estimatedMinutes ? (
         <EditableChip
           label={`Estimate: ${formatDuration(task.estimatedMinutes)}. Edit`}
           chip={<>{formatDuration(task.estimatedMinutes)}</>}

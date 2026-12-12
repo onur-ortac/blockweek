@@ -1,74 +1,192 @@
-// LIST-07 / SYNC-02 / SYNC-04: a derived view of one block.
-import { useDraggable } from '@dnd-kit/core';
-import { Trash2 } from 'lucide-react';
-import { formatEntryLabel } from '../../domain/format';
+// LIST-07 / SYNC-02 / SYNC-04 / section 20.2: a derived view of one subtask,
+// with its number, label, duration and weight.
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { Pencil, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { formatDuration, formatEntryLabel, formatSubRowLabel } from '../../domain/format';
 import type { SubRow as SubRowData } from '../../domain/listModel';
+import { LABEL_MAX_LENGTH } from '../../domain/schema';
+import { useDataStore } from '../../store/dataStore';
 import { deleteEntry, toggleEntry } from '../actions';
 import { pointerListener, type DragData } from '../dndIds';
-import { STATUS_STYLES } from '../statusStyles';
-import { iconBtn } from '../ui/styles';
-import { TaskCheckbox } from './TaskCheckbox';
-import { BlockStatusMenu } from '../StatusMenu';
 import { DeferDialog } from '../dialogs/DeferDialog';
-import { useState } from 'react';
+import { BlockStatusMenu } from '../StatusMenu';
+import { STATUS_STYLES } from '../statusStyles';
+import { iconBtn, input } from '../ui/styles';
+import { ChipPopover, DurationEditor, WeightEditor } from './SubtaskEditors';
+import { TaskCheckbox } from './TaskCheckbox';
 
 interface Props {
   sub: SubRowData;
   /** Task title, shown while dragging. */
   title: string;
-  /** DROP-12: sub-rows of completed rows are not draggable. */
+  /** DROP-05: the sub-row can be dragged (not in the Completed tab). */
   draggable: boolean;
+  /** SUB-01: reordering inside the task, same conditions as LIST-10. */
+  reorderEnabled: boolean;
+  /** LIST-24: the label is being edited. */
+  editing: boolean;
+  /** SUB-02: this subtask was just created by Enter / Add subtask. */
+  isNew: boolean;
+  onEditingChange: (editing: boolean) => void;
+  /** SUB-02: Enter in the label field adds the next subtask. */
+  onAddNext: () => void;
 }
 
-export function SubRow({ sub, title, draggable }: Props) {
-  const { entry, status } = sub;
-  // DROP-05: dragging a sub-row moves its block. Pointer only (KEY-07).
-  const data: DragData = { type: 'entry', entryId: entry.id, title };
-  const { setNodeRef, listeners, isDragging } = useDraggable({
+export function SubRow({
+  sub,
+  title,
+  draggable,
+  reorderEnabled,
+  editing,
+  isNew,
+  onEditingChange,
+  onAddNext,
+}: Props) {
+  const { entry, status, number } = sub;
+  const setEntryLabel = useDataStore((s) => s.setEntryLabel);
+  const discardNewSubtask = useDataStore((s) => s.discardNewSubtask);
+  // DROP-05: dragging a sub-row moves its block (pointer only, KEY-07);
+  // SUB-01: dropping it on another sub-row of the task reorders.
+  const data: DragData = { type: 'entry', entryId: entry.id, taskId: entry.taskId, title };
+  const { setNodeRef, listeners, isDragging, transform, transition } = useSortable({
     id: `subrow:${entry.id}`,
     data,
-    disabled: !draggable,
+    disabled: { draggable: !draggable || editing, droppable: !reorderEnabled },
   });
   const style = STATUS_STYLES[status];
   const done = status === 'done';
-  const label = formatEntryLabel(entry);
+  const label = formatSubRowLabel(entry);
+  const named = number ? `${number} ${label}` : label;
   const [deferOpen, setDeferOpen] = useState(false);
+  const [draft, setDraft] = useState(entry.label ?? '');
+
+  // The input can blur while it unmounts after Enter or Esc; finish only once.
+  const finished = useRef(false);
+  const startEditing = () => {
+    finished.current = false;
+    setDraft(entry.label ?? '');
+    onEditingChange(true);
+  };
+  /** SUB-02: an empty new subtask is removed again (decided in M9). */
+  const finish = (next: 'enter' | 'blur' | 'escape') => {
+    if (finished.current) return;
+    finished.current = true;
+    onEditingChange(false);
+    const unnamed = next === 'escape' ? entry.label === null : draft.trim() === '';
+    if (isNew && unnamed) {
+      discardNewSubtask(entry.id);
+      return;
+    }
+    if (next === 'escape') return;
+    setEntryLabel(entry.id, draft);
+    if (next === 'enter') onAddNext();
+  };
+
   return (
     <>
       <li
         ref={setNodeRef}
-        {...pointerListener(listeners)}
+        {...(editing ? {} : pointerListener(listeners))}
+        style={{ transform: CSS.Translate.toString(transform), transition }}
         data-flip-key={`sub:${entry.id}`}
+        data-subrow-id={entry.id}
         className={`group flex items-center gap-2 rounded-md border border-l-4 py-1 pr-1 pl-2 motion-fast ${style.stripe} ${style.tint} ${
-          draggable ? 'cursor-grab' : ''
+          draggable && !editing ? 'cursor-grab' : ''
         } ${isDragging ? 'opacity-40' : ''}`}
-        aria-label={`${label}, ${style.label}`}
+        aria-label={`${named}, ${style.label}`}
       >
         <TaskCheckbox
           checked={done}
           onToggle={() => toggleEntry(entry.id, done)}
-          label={`${done ? 'Untick' : 'Tick'} block ${label}`}
+          label={`${done ? 'Untick' : 'Tick'} block ${named}`}
         />
-        <span
-          className={`min-w-0 flex-1 truncate text-xs strike-fade ${done ? 'is-done text-zinc-400' : 'text-zinc-200'}`}
-        >
-          {label}
-        </span>
-        <BlockStatusMenu
-          entryId={entry.id}
-          label={`${title}, ${label}`}
-          status={status}
-          compact
-          onDefer={() => setDeferOpen(true)}
-        />
-        <button
-          type="button"
-          className={`${iconBtn} hover-fade size-6`}
-          aria-label={`Delete block ${label}`}
-          onClick={() => deleteEntry(entry.id)}
-        >
-          <Trash2 className="size-3.5" />
-        </button>
+        {number ? (
+          <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums" aria-hidden>
+            {number}
+          </span>
+        ) : null}
+        {editing ? (
+          <input
+            autoFocus
+            aria-label={`Subtask name, ${number ?? title}`}
+            placeholder="Subtask name, e.g. HW1"
+            maxLength={LABEL_MAX_LENGTH}
+            className={`${input} min-w-0 flex-1 py-0 text-xs`}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onPointerDown={(e) => e.stopPropagation()}
+            onBlur={() => finish('blur')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                finish('enter');
+              }
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                finish('escape');
+              }
+            }}
+          />
+        ) : (
+          <span
+            className={`min-w-0 flex-1 truncate text-xs strike-fade ${done ? 'is-done text-zinc-400' : 'text-zinc-200'}`}
+            title="Double-click to name this subtask"
+            onDoubleClick={startEditing}
+          >
+            {entry.label !== null ? (
+              <span className={done ? '' : 'font-medium text-zinc-100'}>{entry.label} · </span>
+            ) : null}
+            {formatEntryLabel(entry)}
+          </span>
+        )}
+        {editing ? null : (
+          <>
+            <button
+              type="button"
+              className={`${iconBtn} hover-fade size-6`}
+              aria-label={`Rename ${named}`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={startEditing}
+            >
+              <Pencil className="size-3.5" />
+            </button>
+            <ChipPopover
+              label={`Duration ${formatDuration(entry.duration)}. Edit`}
+              chip={formatDuration(entry.duration)}
+            >
+              {(close) => <DurationEditor entry={entry} onDone={close} />}
+            </ChipPopover>
+            <ChipPopover
+              label={
+                entry.weight === null
+                  ? 'No weight set. Set weight'
+                  : `Weight ${entry.weight} %. Edit`
+              }
+              className={entry.weight === null ? 'hover-fade text-zinc-400' : ''}
+              chip={entry.weight === null ? '%' : `${entry.weight} %`}
+            >
+              {(close) => <WeightEditor entry={entry} onDone={close} />}
+            </ChipPopover>
+            <BlockStatusMenu
+              entryId={entry.id}
+              label={`${title}, ${named}`}
+              status={status}
+              compact
+              onDefer={() => setDeferOpen(true)}
+            />
+            <button
+              type="button"
+              className={`${iconBtn} hover-fade size-6`}
+              aria-label={`Delete block ${named}`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => deleteEntry(entry.id)}
+            >
+              <Trash2 className="size-3.5" />
+            </button>
+          </>
+        )}
       </li>
       {/* Outside the row, so events from the dialog never reach the drag listener. */}
       {deferOpen ? (
