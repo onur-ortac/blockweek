@@ -16,7 +16,7 @@ describe('data store', () => {
     const { storage, s } = setup();
     s().addTask({ title: 'Write spec' });
     const saved = JSON.parse(storage.getItem(DATA_KEY)!);
-    expect(saved).toMatchObject({ schemaVersion: 1, tasks: [{ id: 'id1', title: 'Write spec' }] });
+    expect(saved).toMatchObject({ schemaVersion: 2, tasks: [{ id: 'id1', title: 'Write spec' }] });
     expect(Object.keys(saved).sort()).toEqual([
       'categories',
       'scheduleEntries',
@@ -179,5 +179,59 @@ describe('data store actions', () => {
     const t = s().addTask({ title: 'a' });
     expect(s().createEntry({ taskId: t, date: '2026-10-21', startMinute: null })).toBe('id2');
     expect(s().createEntry({ taskId: 'nope', date: '2026-10-21', startMinute: null })).toBeNull();
+  });
+});
+
+describe('subtask actions (UNDO-01)', () => {
+  function withTask() {
+    const ctx = setup();
+    const taskId = ctx.s().addTask({ title: 'AutoCAD HW' });
+    const a = ctx.s().createEntry({ taskId, date: '2026-10-21', startMinute: 600 })!;
+    const b = ctx.s().createEntry({ taskId, date: '2026-10-22', startMinute: 600 })!;
+    return { ...ctx, taskId, a, b };
+  }
+
+  it('label, weight and subtask order changes are each one undo step', () => {
+    const { s, a, b } = withTask();
+    const entry = (id: string) => s().scheduleEntries.find((e) => e.id === id)!;
+    s().setEntryLabel(a, 'HW1');
+    s().setEntryWeight(a, 25);
+    s().reorderEntry(b, 0);
+    expect(entry(a)).toMatchObject({ label: 'HW1', weight: 25 });
+    expect(entry(b).order < entry(a).order).toBe(true);
+    s().undo();
+    expect(entry(b).order > entry(a).order).toBe(true);
+    s().undo();
+    expect(entry(a).weight).toBeNull();
+    s().undo();
+    expect(entry(a).label).toBeNull();
+    s().redo();
+    expect(entry(a).label).toBe('HW1');
+  });
+
+  it('an unchanged label records no undo step', () => {
+    const { s, a } = withTask();
+    s().setEntryLabel(a, 'HW1');
+    const steps = s().history.past.length;
+    s().setEntryLabel(a, ' HW1 ');
+    expect(s().history.past.length).toBe(steps);
+  });
+
+  it('SUB-02: discarding an empty new subtask leaves no trace in the history', () => {
+    const { s, taskId } = withTask();
+    const steps = s().history.past.length;
+    const id = s().addSubtask(taskId)!;
+    expect(s().scheduleEntries.find((e) => e.id === id)).toMatchObject({ date: null });
+    s().discardNewSubtask(id);
+    expect(s().scheduleEntries.some((e) => e.id === id)).toBe(false);
+    expect(s().history.past.length).toBe(steps);
+  });
+
+  it('SUB-02: a named subtask is not discarded', () => {
+    const { s, taskId } = withTask();
+    const id = s().addSubtask(taskId)!;
+    s().setEntryLabel(id, 'HW3');
+    s().discardNewSubtask(id);
+    expect(s().scheduleEntries.some((e) => e.id === id)).toBe(true);
   });
 });
