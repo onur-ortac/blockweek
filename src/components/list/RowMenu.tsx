@@ -5,11 +5,20 @@ import { useRef } from 'react';
 import { iconBtn, menuContent, menuItem } from '../ui/styles';
 
 export type RowAction =
-  'details' | 'schedule' | 'duplicate' | 'defer' | 'undefer' | 'archive' | 'delete';
+  | 'details'
+  | 'schedule'
+  | 'add-subtask'
+  | 'duplicate'
+  | 'defer'
+  | 'undefer'
+  | 'reopen'
+  | 'archive'
+  | 'delete';
 
 const FULL: [RowAction, string][] = [
   ['details', 'Details…'],
   ['schedule', 'Schedule…'],
+  ['add-subtask', 'Add subtask'], // SUB-02
   ['duplicate', 'Duplicate'],
 ];
 
@@ -21,15 +30,18 @@ export function RowMenu({
 }: {
   title: string;
   deferred: boolean;
-  /** LIST-22: completed rows only offer Archive and Delete. */
+  /** ORDER-08: rows in the Completed tab offer Reopen, Archive and Delete. */
   completed: boolean;
   onAction: (action: RowAction) => void;
 }) {
   // Details… opens a popover that must keep focus; don't hand it back to the trigger.
   const keepFocus = useRef(false);
+  // Add subtask focuses a new input, which only works once the menu has let go of focus.
+  const afterClose = useRef<RowAction | null>(null);
   const select = (action: RowAction) => {
     keepFocus.current = action === 'details';
-    onAction(action);
+    if (action === 'add-subtask') afterClose.current = action;
+    else onAction(action);
   };
   return (
     <DropdownMenu.Root>
@@ -42,9 +54,17 @@ export function RowMenu({
           align="end"
           sideOffset={4}
           onCloseAutoFocus={(e) => {
-            if (keepFocus.current) e.preventDefault();
+            const pending = afterClose.current;
+            afterClose.current = null;
+            if (keepFocus.current || pending) e.preventDefault();
+            if (pending) onAction(pending);
           }}
         >
+          {completed ? (
+            <DropdownMenu.Item className={menuItem} onSelect={() => select('reopen')}>
+              Reopen
+            </DropdownMenu.Item>
+          ) : null}
           {completed
             ? null
             : FULL.map(([action, text]) => (

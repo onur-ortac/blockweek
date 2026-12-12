@@ -34,7 +34,7 @@ test('STATUS-15: the status badge opens a menu that sets the status', async ({ p
     '',
   );
   await menu.getByRole('menuitem', { name: /^Done/ }).click();
-  await expect(page.getByRole('button', { name: /^Completed \(1\)/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Completed (1)' })).toBeVisible();
 });
 
 test('LAYOUT-07 / KEY-08: L hides the task list, ? lists the shortcuts', async ({ page }) => {

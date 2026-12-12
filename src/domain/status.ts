@@ -18,6 +18,8 @@ export function blockWindowPosition(
   entry: Pick<ScheduleEntry, 'date' | 'startMinute' | 'duration'>,
   now: Date,
 ): WindowPosition {
+  // SUB-03: an unscheduled subtask has no window, so it is never running or overdue.
+  if (entry.date === null) return 'before';
   const today = toISODate(now);
   if (entry.date < today) return 'after';
   if (entry.date > today) return 'before';
@@ -28,11 +30,12 @@ export function blockWindowPosition(
   return 'after';
 }
 
-/** STATUS-04 … STATUS-09 */
+/** STATUS-04 … STATUS-09, SUB-03 */
 export function blockStatus(entry: ScheduleEntry, task: DeferFields, now: Date): Status {
   if (entry.completedAt !== null) return 'done';
   if (isActivelyDeferred(task, now)) return 'deferred';
   if (entry.startedAt !== null) return 'in-progress';
+  if (entry.date === null) return 'backlog';
   const pos = blockWindowPosition(entry, now);
   if (entry.startMinute !== null && pos === 'inside') return 'in-progress';
   if (pos === 'after') return 'overdue';
@@ -51,7 +54,19 @@ export function taskStatus(task: Task, entries: readonly ScheduleEntry[], now: D
   const statuses = entries.map((e) => blockStatus(e, task, now));
   if (statuses.includes('overdue')) return 'overdue';
   if (statuses.includes('in-progress') || statuses.includes('done')) return 'in-progress';
+  // SUB-03: only unscheduled subtasks left.
+  if (statuses.every((s) => s === 'backlog')) return 'backlog';
   return 'planned';
+}
+
+/** STATUS-10 / STATUS-12: Done does not depend on the clock. */
+export function isTaskDone(
+  task: Pick<Task, 'completedAt'>,
+  entries: readonly Pick<ScheduleEntry, 'completedAt'>[],
+): boolean {
+  return entries.length === 0
+    ? task.completedAt !== null
+    : entries.every((e) => e.completedAt !== null);
 }
 
 /** LIST-04: done/total over all weeks. */

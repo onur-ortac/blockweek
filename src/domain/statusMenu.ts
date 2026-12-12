@@ -51,7 +51,8 @@ export function startableEntry(data: DataContent, taskId: string, now: Date): Sc
     .sort(
       (a, b) =>
         Number(b.date === today) - Number(a.date === today) ||
-        (a.date === today ? 0 : b.date.localeCompare(a.date)) ||
+        // SUB-03: unscheduled entries (date null) come last.
+        (a.date === today ? 0 : (b.date ?? '').localeCompare(a.date ?? '')) ||
         (a.startMinute ?? -1) - (b.startMinute ?? -1),
     );
   return startable[0] ?? null;

@@ -10,7 +10,7 @@ describe('sample data', () => {
   const sample = buildSampleData(now, idSequence('s'));
 
   it('IO-09: builds valid demo data, all marked isSample', () => {
-    expect(dataStateSchema.safeParse({ schemaVersion: 1, ...sample }).success).toBe(true);
+    expect(dataStateSchema.safeParse({ schemaVersion: 2, ...sample }).success).toBe(true);
     expect(sample.categories.length).toBeGreaterThan(0);
     expect(sample.tasks.length).toBeGreaterThan(0);
     expect(sample.scheduleEntries.length).toBeGreaterThan(0);
@@ -25,13 +25,15 @@ describe('sample data', () => {
       expect(days).toContain(e.date);
       const endedToday =
         e.date === '2026-10-21' && e.startMinute !== null && e.startMinute + e.duration <= 720;
-      expect(e.completedAt !== null).toBe(e.date < '2026-10-21' || endedToday);
+      expect(e.completedAt !== null).toBe((e.date ?? '') < '2026-10-21' || endedToday);
     }
     // Wednesday 22:00: the 21:00–21:30 block of that day has ended too.
     const late = buildSampleData(at('2026-10-21', '22:00'), idSequence('s'));
     const wed = late.scheduleEntries.filter((e) => e.date === '2026-10-21');
     expect(wed.map((e) => e.completedAt !== null)).toEqual(wed.map(() => true));
-    expect(late.scheduleEntries.some((e) => e.date > '2026-10-21' && e.completedAt)).toBe(false);
+    expect(late.scheduleEntries.some((e) => (e.date ?? '') > '2026-10-21' && e.completedAt)).toBe(
+      false,
+    );
   });
 
   it('IO-09: clearing removes only sample items and their entries', () => {

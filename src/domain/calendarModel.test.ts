@@ -192,3 +192,25 @@ describe('WEEK-06: copy toast text', () => {
     expect(describeCopy({ copied: 0, skipped: 1 })).toBe('Nothing copied, skipped 1 duplicate');
   });
 });
+
+describe('SUB-01 / CAL-18: numbers on blocks', () => {
+  it('each block carries its subtask number; handed-off tasks have none', () => {
+    const data = makeData({
+      tasks: [
+        makeTask({ id: 'a', order: 'a1' }),
+        makeTask({ id: 'old', order: 'a0', completedAt: '2026-01-01T00:00:00.000Z' }),
+        makeTask({ id: 'b', order: 'a2' }),
+      ],
+      scheduleEntries: [
+        makeEntry({ id: 'a2', taskId: 'a', order: 'a5', label: 'HW2' }),
+        makeEntry({ id: 'a1', taskId: 'a', order: 'a1', date: null, startMinute: null }),
+        makeEntry({ id: 'b1', taskId: 'b', startMinute: 700 }),
+      ],
+    });
+    const blocks = buildWeekModel(data, '2026-10-19').flatMap((d) => d.chips);
+    expect(Object.fromEntries(blocks.map((b) => [b.entry.id, b.number]))).toEqual({
+      a2: '1.2',
+      b1: '2.1',
+    });
+  });
+});

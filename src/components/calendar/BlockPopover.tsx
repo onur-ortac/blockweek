@@ -5,7 +5,8 @@ import type { DayBlock } from '../../domain/calendarModel';
 import { canStopEntry, canStartEntry } from '../../domain/events';
 import { parseEstimate } from '../../domain/estimate';
 import { formatDuration, formatEntryLabel } from '../../domain/format';
-import type { Status } from '../../domain/schema';
+import { LABEL_MAX_LENGTH, type ScheduleEntry, type Status } from '../../domain/schema';
+import { WeightEditor } from '../list/SubtaskEditors';
 import { useClockStore } from '../../store/clockStore';
 import { useDataStore } from '../../store/dataStore';
 import { deleteEntryAndDeselect, goToTask } from '../actions';
@@ -56,14 +57,54 @@ function ActualMinutes({ id, minutes }: { id: string; minutes: number | null }) 
   );
 }
 
+/** DATA-18 / CAL-18: the block's own name; empty clears it. */
+export function LabelField({
+  entry,
+  autoFocus = false,
+  onEnter,
+}: {
+  entry: Pick<ScheduleEntry, 'id' | 'label'>;
+  autoFocus?: boolean;
+  onEnter?: () => void;
+}) {
+  const setEntryLabel = useDataStore((s) => s.setEntryLabel);
+  const [text, setText] = useState(entry.label ?? '');
+  const commit = () => setEntryLabel(entry.id, text);
+  return (
+    <div>
+      <label className={labelClass} htmlFor={`label-${entry.id}`}>
+        Label
+      </label>
+      <input
+        id={`label-${entry.id}`}
+        autoFocus={autoFocus}
+        className={input}
+        value={text}
+        maxLength={LABEL_MAX_LENGTH}
+        placeholder="Optional, e.g. HW1"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            commit();
+            onEnter?.();
+          }
+        }}
+      />
+    </div>
+  );
+}
+
 export function BlockPopover({
   block,
   status,
+  focusLabel = false,
   onClose,
   onDefer,
 }: {
   block: DayBlock;
   status: Status;
+  focusLabel?: boolean;
   onClose: () => void;
   onDefer: () => void;
 }) {
@@ -77,6 +118,9 @@ export function BlockPopover({
       <div>
         <p className="flex items-center gap-1.5 text-sm font-medium">
           {category ? <CategoryDot color={category.color} /> : null}
+          {block.number ? (
+            <span className="font-normal text-zinc-400 tabular-nums">{block.number}</span>
+          ) : null}
           <span className="min-w-0 break-words">{task.title}</span>
         </p>
         <p className="mt-1 font-mono text-xs text-zinc-300">{formatEntryLabel(entry)}</p>
@@ -84,6 +128,13 @@ export function BlockPopover({
           Duration {formatDuration(entry.duration)}
           {entry.startMinute === null ? ' (kept when All-Day)' : ''}
         </p>
+      </div>
+
+      <LabelField key={entry.label ?? ''} entry={entry} autoFocus={focusLabel} onEnter={onClose} />
+
+      <div>
+        <p className={labelClass}>Weight (share of the task)</p>
+        <WeightEditor key={entry.weight ?? 'none'} entry={entry} />
       </div>
 
       <p className="flex items-center gap-2 text-xs">

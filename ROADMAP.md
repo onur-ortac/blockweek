@@ -17,6 +17,8 @@ Each milestone is one Claude Code session, one branch and one PR. A milestone is
 | M6        | `m6-polish`      | Empty states, a11y, responsive stacking, README, release       |
 | M7        | `m7-prerelease-features` | Status menu, own categories in place, readable blocks + Show details, hideable list, shortcuts dialog, favicon (rules marked "decided in M7" in SPEC.md) |
 | M8        | `m8-fluid-motion`        | Softer timings, items glide in place (FLIP), calendar block glides, All-Day growth, banner and view transitions (MOTION-12 … MOTION-14, rules marked "decided in M8" in SPEC.md) |
+| M9        | `m9-labels-order-subtasks` | Subtask labels, execution order (1, 2, 1.1, 1.2), unscheduled subtasks, weights, Completed tab (v1.2, section 20.1–20.2) |
+| M10       | `m10-completion-progress`  | Electric power-down tick effect, day close, weekly/monthly progress view (v1.2, section 20.3–20.5) |
 
 ---
 
@@ -236,4 +238,53 @@ Build import/export, backups, sample data, multi-tab sync and storage error hand
 Read CLAUDE.md and SPEC.md sections 12, 13, 16 and 18. Implement milestone M6 from ROADMAP.md on branch m6-polish.
 
 Add empty states, narrow-window stacking, and do an accessibility and contrast pass. Write the README (REL-01). List anything in SPEC.md v1 that is still missing or behaves differently. Finish with all checks green and open a PR.
+```
+
+---
+
+## M9 — Subtasks, labels and execution order
+
+**Why:** found in daily use. A task such as "AutoCAD HW" is dropped on the calendar many times and each block needs its own name (HW1, HW2, …). Tasks need a visible "do this first" number that does not reset when something is finished; subtasks are numbered with their task, can be planned before they are scheduled, and can carry a weight so the task shows real progress.
+
+**Scope:** DATA-18, LIST-24, CAL-18, ORDER-01…08, SUB-01…10, LIST-07 / LIST-21 / LIST-22 / STATUS-12 / DATA-12 changes noted in SPEC, DATA-15 (v1→v2 migration), IO-* (old files still import).
+
+**Done when**
+- `schemaVersion` 2: `entry.label`, `entry.order`, `entry.weight` added and `entry.date` nullable; tested v1→v2 migration; v1 export files import cleanly.
+- Subtask labels: inline rename on sub-rows (`Label · date · time`), Label field in the Schedule… dialog and block popover, **Rename…** in the block menu, label shown on blocks; copies keep the label; search matches labels.
+- Order numbers on every task, stable across sort/search/filter and across completion; Next highlight; `2/8 completed` header; All / Today scope with `Today 3/5`.
+- Done tasks stay in place for their week, then leave the main list; **Tasks / Completed** tabs replace the v1 Completed section.
+- Subtask numbers `1.1`, `1.2` on sub-rows and blocks; sub-row reorder inside a task.
+- Unscheduled subtasks: Enter / Add subtask creates one, shown only in the list, drag to calendar schedules it; Backlog rules (SUB-03).
+- Per-subtask duration and the `Σ` total chip.
+- Subtask weights with 25/50/75 quick picks and free input; weighted progress bar under the task; warning chip when weights don't total 100.
+- All label/order/weight edits are undoable (UNDO-01).
+- Unit tests for the migration, numbering, unscheduled status, effective weights (none set, some set, over 100, under 100), and label-preserving copies. Playwright: drop a task twice, rename blocks to HW1 and HW2, set 25 % on one, tick it, reload, labels and the bar persist.
+
+**Prompt**
+```
+Read CLAUDE.md and SPEC.md rules DATA-15, DATA-18, LIST-02, LIST-07, LIST-08, LIST-10, LIST-12, LIST-21..24, CAL-11, CAL-14, CAL-18, STATUS-12, STATUS-13, DROP-05, DROP-12, DATA-12, section 10 and section 20.1-20.2. Implement milestone M9 from ROADMAP.md on branch m9-labels-order-subtasks.
+
+Start in src/domain: the schemaVersion 2 migration, derived order and subtask numbers, status for unscheduled entries, effective weights and weighted progress, week copy/move skipping unscheduled entries and keeping label and weight, all with tests. Add undoable store actions for label, order and weight. Then the UI: subtask labels, number column, Next highlight, progress header, All/Today scope, Tasks/Completed tabs, sub-row numbering and reorder, Add subtask / Enter, per-subtask duration with the sum chip, weight chip with 25/50/75 picks, and the weighted progress bar. Numbers and progress are derived, never stored. This is a large milestone: commit in logical steps. Finish with all checks green and open a PR.
+```
+
+---
+
+## M10 — Completion feedback and progress
+
+**Why:** finishing something should feel like progress. Confetti is not the style; the tick should look like an electric current running through the box and powering it down. Progress should also be visible per week and per month, not only per task.
+
+**Scope:** FX-01…05, DAY-01…04 (EVT-13), PROG-01…07.
+
+**Done when**
+- Ticking a task, sub-row or block plays the power-down effect (~600 ms, SVG + CSS, no new dependency); bulk and undo changes do not animate everything; reduced motion shows only a short cross-fade.
+- Optional crackle sound via Web Audio, off by default, toggle in the app menu.
+- "Today done ✓" toast once per day; End day summary with **Move remaining to tomorrow**; next-morning summary with **Move remaining to today**; both one undo step.
+- Progress view from the top bar with Week / Month toggle, summary numbers, stacked SVG bar chart and per-category table; `Week 12/20` strip in the calendar top bar.
+- Unit tests for EVT-13, the once-per-day logic and the range aggregation functions (including DST weeks and months that start mid-week). Playwright: End day → move to tomorrow → Undo.
+
+**Prompt**
+```
+Read CLAUDE.md and SPEC.md section 20.3-20.5, plus EVT-05, EVT-12, STATUS-13, DATA-03, DATA-05, COLOR-02, COLOR-05, section 3 and section 16. Implement milestone M10 from ROADMAP.md on branch m10-completion-progress.
+
+Put EVT-13, the once-per-day checks and the week/month aggregation functions in src/domain with tests first. Build the power-down tick effect as a reusable component using SVG and CSS keyframes only (transform, opacity, stroke-dashoffset), respecting prefers-reduced-motion; the data write happens before the effect. Add the optional Web Audio crackle (off by default), the Today done toast, the End day and next-morning summaries, then the Progress view, SVG chart, category table and week strip. No new dependencies. Show a short GIF of the effect in the PR. Finish with all checks green and open a PR.
 ```
