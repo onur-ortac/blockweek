@@ -1,5 +1,5 @@
 // TECH-11 / LIST-08: fractional-index ordering helpers.
-import { generateKeyBetween } from 'fractional-indexing';
+import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 
 /** Fractional keys compare by code unit, never with localeCompare. */
 export function compareOrder(a: string, b: string): number {
@@ -12,6 +12,11 @@ export function sortByOrder<T extends { order: string }>(items: readonly T[]): T
 
 export function keyBetween(a: string | null, b: string | null): string {
   return generateKeyBetween(a, b);
+}
+
+/** `n` ascending keys, for assigning a fresh order to a list. */
+export function sequentialKeys(n: number): string[] {
+  return generateNKeysBetween(null, null, n);
 }
 
 export function firstKey(items: readonly { order: string }[]): string {

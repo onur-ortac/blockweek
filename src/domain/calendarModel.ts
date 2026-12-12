@@ -37,7 +37,7 @@ export interface DayModel {
 
 /** CAL-09: the block's date is after its task's due date. */
 export function isAfterDue(entry: Pick<ScheduleEntry, 'date'>, task: Pick<Task, 'dueDate'>) {
-  return task.dueDate !== null && entry.date > task.dueDate;
+  return task.dueDate !== null && entry.date !== null && entry.date > task.dueDate;
 }
 
 export function isShortBlock(duration: number): boolean {
@@ -100,7 +100,8 @@ export function buildDayModel(
 export function buildWeekModel(data: DataContent, week: ISODate): DayModel[] {
   const tasks = new Map(data.tasks.map((t) => [t.id, t]));
   const categories = new Map(data.categories.map((c) => [c.id, c]));
-  const inWeek = data.scheduleEntries.filter((e) => isInWeek(e.date, week));
+  // SUB-02: unscheduled subtasks never show on the calendar.
+  const inWeek = data.scheduleEntries.filter((e) => e.date !== null && isInWeek(e.date, week));
   return weekDays(week).map((date) => buildDayModel(date, inWeek, tasks, categories));
 }
 

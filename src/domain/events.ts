@@ -2,6 +2,7 @@
 // function takes the current data and returns new data; `now` is a parameter.
 import { weekStart, toISODate, minuteOfDay, type ISODate } from './dates';
 import { firstKey, keyAfter, keyForIndex, lastKey } from './order';
+import { normalizeLabel, normalizeWeight } from './subtasks';
 import { ceilToSnap, defaultDuration, MINUTES_PER_DAY, normalizeDuration } from './placement';
 import type { Category, CategoryColor, DataContent, Priority, ScheduleEntry, Task } from './schema';
 import { blockStatus, blockWindowPosition, isActivelyDeferred, taskStatus } from './status';
@@ -265,12 +266,12 @@ export function completeTask(
   const scheduleEntries = data.scheduleEntries.map((e) => {
     if (e.taskId !== taskId || e.completedAt !== null) return e;
     completed++;
-    if (weekStart(e.date) > thisWeek) inFutureWeeks++;
+    if (e.date !== null && weekStart(e.date) > thisWeek) inFutureWeeks++;
     return {
       ...e,
       completedAt: stamp,
       startedAt: null,
-      actualMinutes: e.date <= today ? defaultActualMinutes(e) : null,
+      actualMinutes: e.date !== null && e.date <= today ? defaultActualMinutes(e) : null,
     };
   });
   return {
@@ -317,10 +318,22 @@ export function toggleTaskDone(
 
 export interface NewEntry {
   taskId: string;
-  date: ISODate;
+  /** SUB-02: null creates an unscheduled subtask (its startMinute is ignored). */
+  date: ISODate | null;
   startMinute: number | null;
   /** Defaults to the task's default duration (DATA-09). */
   duration?: number;
+  /** DATA-18 / LIST-24 */
+  label?: string | null;
+}
+
+/** SUB-01: new entries go to the end of their task's subtask order. */
+export function nextEntryOrder(
+  data: DataContent,
+  taskId: string,
+  extra: readonly ScheduleEntry[] = [],
+) {
+  return lastKey([...entriesOf(data, taskId), ...extra.filter((e) => e.taskId === taskId)]);
 }
 
 /** STATUS-13: the first entry clears task.completedAt. */
@@ -343,17 +356,52 @@ export function createEntry(
     id,
     taskId: input.taskId,
     date: input.date,
-    startMinute: input.startMinute,
+    startMinute: input.date === null ? null : input.startMinute,
     duration,
     completedAt: null,
     startedAt: null,
     actualMinutes: null,
     createdAt: now.toISOString(),
     seriesId: null,
+    label: normalizeLabel(input.label ?? null),
+    order: nextEntryOrder(data, input.taskId),
+    weight: null,
   };
   const hadEntries = data.scheduleEntries.some((e) => e.taskId === input.taskId);
   const next = { ...data, scheduleEntries: [...data.scheduleEntries, entry] };
   return hadEntries ? next : withTaskCompletedCleared(next, input.taskId);
+}
+
+/** SUB-02: an unscheduled subtask at the end of the task, with the default duration. */
+export function addSubtask(
+  data: DataContent,
+  taskId: string,
+  now: Date,
+  id = newId(),
+  label: string | null = null,
+): DataContent {
+  return createEntry(data, { taskId, date: null, startMinute: null, label }, now, id);
+}
+
+/** DATA-18 / LIST-24: empty clears the label. */
+export function setEntryLabel(data: DataContent, entryId: string, label: string | null) {
+  const value = normalizeLabel(label);
+  return mapEntry(data, entryId, (e) => (e.label === value ? e : { ...e, label: value }));
+}
+
+/** SUB-06: null clears the weight; invalid values change nothing. */
+export function setEntryWeight(data: DataContent, entryId: string, weight: number | null) {
+  const value = weight === null ? null : normalizeWeight(weight);
+  if (weight !== null && value === null) return data;
+  return mapEntry(data, entryId, (e) => (e.weight === value ? e : { ...e, weight: value }));
+}
+
+/** SUB-01: move a subtask to `toIndex` of its task's subtask order. */
+export function reorderEntry(data: DataContent, entryId: string, toIndex: number): DataContent {
+  const entry = data.scheduleEntries.find((e) => e.id === entryId);
+  if (!entry) return data;
+  const order = keyForIndex(entriesOf(data, entry.taskId), entryId, toIndex);
+  return mapEntry(data, entryId, (e) => ({ ...e, order }));
 }
 
 /** SYNC-04 / CAL-16. STATUS-13: losing the last entry clears task.completedAt. */
@@ -388,7 +436,8 @@ export function canStartEntry(entry: ScheduleEntry, task: Task, now: Date): bool
   if (entry.completedAt !== null || entry.startedAt !== null) return false;
   if (isActivelyDeferred(task, now)) return false;
   if (entry.startMinute !== null && blockWindowPosition(entry, now) === 'inside') return false;
-  return entry.date <= toISODate(now);
+  // SUB-03: unscheduled subtasks can be started.
+  return entry.date === null || entry.date <= toISODate(now);
 }
 
 /** EVT-04: Stop is offered only on manually started blocks. */
@@ -458,6 +507,7 @@ export function copyEntry(
 ): DataContent {
   const source = data.scheduleEntries.find((e) => e.id === entryId);
   if (!source) return data;
+  // CAL-18 / SUB-06: label and weight are kept; the copy goes to the end (SUB-01).
   const copy: ScheduleEntry = {
     ...source,
     id,
@@ -468,6 +518,7 @@ export function copyEntry(
     actualMinutes: null,
     createdAt: now.toISOString(),
     seriesId: null,
+    order: nextEntryOrder(data, source.taskId),
   };
   return { ...data, scheduleEntries: [...data.scheduleEntries, copy] };
 }

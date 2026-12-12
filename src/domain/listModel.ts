@@ -1,11 +1,13 @@
 // Section 6: the derived view of the task list (DATA-03, DATA-04). Pure.
-import { diffDays, isInWeek, weekStart, type ISODate } from './dates';
+import { diffDays, isInWeek, toISODate, weekStart, type ISODate } from './dates';
+import { formatWeekRange } from './format';
 import type { TaskToggleResult } from './events';
 import { compareOrder, sortByOrder } from './order';
 import type {
   Category,
   DataContent,
   Filters,
+  ListScope,
   ListView,
   Priority,
   ScheduleEntry,
@@ -21,10 +23,23 @@ import {
   taskProgress,
   taskStatus,
 } from './status';
+import {
+  formatSubtaskNumber,
+  hasEntryOn,
+  isInMainList,
+  nextUpTaskId,
+  subtaskIndexes,
+  taskNumbers,
+  totalDuration,
+  weightedProgress,
+  type WeightedProgress,
+} from './subtasks';
 
 export interface SubRow {
   entry: ScheduleEntry;
   status: Status;
+  /** SUB-01: `1.2`, null when the task has no number. */
+  number: string | null;
 }
 
 /** LIST-06 */
@@ -40,14 +55,32 @@ export interface TaskRow {
   status: Status;
   progress: { done: number; total: number };
   actualMinutes: number | null;
-  /** LIST-07: entries of the displayed week only. */
+  /** LIST-07 / SUB-02: displayed-week and unscheduled entries, in subtask order. */
   subRows: SubRow[];
   otherWeeks: OtherWeeks;
+  /** All of the task's entries, all weeks. */
+  entries: ScheduleEntry[];
+  /** ORDER-01: null when the task is not in the main list (ORDER-07) or archived. */
+  number: number | null;
+  /** ORDER-07 */
+  inMainList: boolean;
+  /** ORDER-04 */
+  isNext: boolean;
+  /** SUB-04: Σ of entry durations, null without entries. */
+  totalMinutes: number | null;
+  /** SUB-08: null when weights are off for the task. */
+  weighted: WeightedProgress | null;
+  /** STATUS-13: derived completion time, null unless Done. */
+  completedAt: string | null;
 }
 
-/** LIST-07: by date, then All-Day first, then start time. */
+/** By date (unscheduled last), then All-Day first, then start time. */
 export function compareEntries(a: ScheduleEntry, b: ScheduleEntry): number {
-  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  if (a.date !== b.date) {
+    if (a.date === null) return 1;
+    if (b.date === null) return -1;
+    return a.date < b.date ? -1 : 1;
+  }
   const am = a.startMinute ?? -1;
   const bm = b.startMinute ?? -1;
   return am - bm;
@@ -61,6 +94,7 @@ export function otherWeeksOf(
 ): OtherWeeks {
   const weeks = new Map<ISODate, boolean>(); // week → has overdue
   for (const e of entries) {
+    if (e.date === null) continue; // SUB-02
     const w = weekStart(e.date);
     if (w === displayedWeek) continue;
     const overdue = blockStatus(e, task, now) === 'overdue';
@@ -95,34 +129,53 @@ export function buildRows(
   archived = false,
 ): TaskRow[] {
   const byTask = entriesByTask(data.scheduleEntries);
+  const numbers = taskNumbers(data.tasks, byTask, displayedWeek, now);
+  const nextId = nextUpTaskId(data.tasks, byTask, numbers, now);
+  const indexes = subtaskIndexes(data.scheduleEntries);
   return sortByOrder(data.tasks)
     .filter((t) => (t.archivedAt !== null) === archived)
     .map((task) => {
       const entries = byTask.get(task.id) ?? [];
+      const number = numbers.get(task.id);
       return {
         task,
         status: taskStatus(task, entries, now),
         progress: taskProgress(entries),
         actualMinutes: taskActualMinutes(entries),
-        subRows: entries
-          .filter((e) => isInWeek(e.date, displayedWeek))
-          .sort(compareEntries)
-          .map((entry) => ({ entry, status: blockStatus(entry, task, now) })),
+        subRows: sortByOrder(
+          entries.filter((e) => e.date === null || isInWeek(e.date, displayedWeek)),
+        ).map((entry) => ({
+          entry,
+          status: blockStatus(entry, task, now),
+          number: formatSubtaskNumber(number, indexes.get(entry.id)),
+        })),
         otherWeeks: otherWeeksOf(task, entries, displayedWeek, now),
+        entries,
+        number: number ?? null,
+        inMainList: isInMainList(task, entries, displayedWeek, now),
+        isNext: task.id === nextId,
+        totalMinutes: totalDuration(entries),
+        weighted: weightedProgress(entries),
+        completedAt: taskCompletedAt(task, entries),
       };
     });
 }
 
 // ------------------------------------------------------------ search, filter
 
-/** LIST-12: title, notes and tags, case-insensitive. */
-export function matchesSearch(task: Task, query: string): boolean {
+/** LIST-12 / LIST-24: title, notes, tags and entry labels, case-insensitive. */
+export function matchesSearch(
+  task: Task,
+  query: string,
+  entries: readonly Pick<ScheduleEntry, 'label'>[] = [],
+): boolean {
   const q = query.trim().toLowerCase();
   if (q === '') return true;
   return (
     task.title.toLowerCase().includes(q) ||
     task.notes.toLowerCase().includes(q) ||
-    task.tags.some((t) => t.toLowerCase().includes(q))
+    task.tags.some((t) => t.toLowerCase().includes(q)) ||
+    entries.some((e) => e.label !== null && e.label.toLowerCase().includes(q))
   );
 }
 
@@ -185,34 +238,64 @@ export interface ViewOptions {
   query: string;
   filters: Filters;
   sortBy: SortBy;
+  /** ORDER-06 */
+  scope?: ListScope;
 }
 
-export interface ListSections {
-  active: TaskRow[];
-  /** LIST-21: Done tasks, most recently completed first. */
-  completed: TaskRow[];
+/** ORDER-06: the scope filter of the Tasks tab. */
+export function inScope(row: TaskRow, scope: ListScope, today: ISODate): boolean {
+  return scope === 'all' || hasEntryOn(row.entries, today);
 }
 
-/** Applies search, filters and sort, then splits off the Completed section. */
-export function applyView(
-  rows: readonly TaskRow[],
-  options: ViewOptions,
-  entries: readonly ScheduleEntry[],
-): ListSections {
+/**
+ * Tasks tab (ORDER-03 / ORDER-07): main-list rows in scope, then search,
+ * filters and sort. Done rows stay in place.
+ */
+export function applyView(rows: readonly TaskRow[], options: ViewOptions, now: Date): TaskRow[] {
+  const today = toISODate(now);
   const visible = rows.filter(
-    (r) => matchesSearch(r.task, options.query) && matchesFilters(r, options.filters),
+    (r) =>
+      r.inMainList &&
+      inScope(r, options.scope ?? 'all', today) &&
+      matchesSearch(r.task, options.query, r.entries) &&
+      matchesFilters(r, options.filters),
   );
-  const done = visible.filter((r) => r.status === 'done');
-  const byTask = entriesByTask(entries);
-  const doneAt = (r: TaskRow) =>
-    Date.parse(taskCompletedAt(r.task, byTask.get(r.task.id) ?? []) ?? r.task.createdAt);
-  return {
-    active: sortRows(
-      visible.filter((r) => r.status !== 'done'),
-      options.sortBy,
-    ),
-    completed: [...done].sort((a, b) => doneAt(b) - doneAt(a)),
-  };
+  return sortRows(visible, options.sortBy);
+}
+
+/** ORDER-05: `2/8 completed` over main-list rows in scope (search and filters do not count). */
+export function scopeProgress(
+  rows: readonly TaskRow[],
+  scope: ListScope,
+  now: Date,
+): { done: number; total: number } {
+  const today = toISODate(now);
+  const counted = rows.filter((r) => r.inMainList && inScope(r, scope, today));
+  return { done: counted.filter((r) => r.status === 'done').length, total: counted.length };
+}
+
+export interface CompletedGroup {
+  /** Monday of the completion week. */
+  week: ISODate;
+  /** `7–13 Dec 2026` */
+  label: string;
+  rows: TaskRow[];
+}
+
+/** ORDER-08: every Done row matching the search, newest first, grouped by completion week. */
+export function completedGroups(rows: readonly TaskRow[], query: string): CompletedGroup[] {
+  const doneAt = (r: TaskRow) => Date.parse(r.completedAt ?? r.task.createdAt);
+  const done = rows
+    .filter((r) => r.status === 'done' && matchesSearch(r.task, query, r.entries))
+    .sort((a, b) => doneAt(b) - doneAt(a));
+  const groups: CompletedGroup[] = [];
+  for (const row of done) {
+    const week = weekStart(toISODate(new Date(doneAt(row))));
+    const last = groups[groups.length - 1];
+    if (last && last.week === week) last.rows.push(row);
+    else groups.push({ week, label: formatWeekRange(week), rows: [row] });
+  }
+  return groups;
 }
 
 // ------------------------------------------------------------------- grouping
