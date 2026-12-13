@@ -35,7 +35,7 @@ function Banner({
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       aria-label={label}
-      className={`flex items-center gap-2 border-b px-3 py-1.5 text-sm ${colors}`}
+      className={`flex items-center gap-2 border-b px-4 py-2 text-sm ${colors}`}
     >
       {icon}
       <div className="flex flex-1 flex-wrap items-center gap-x-1">{children}</div>
