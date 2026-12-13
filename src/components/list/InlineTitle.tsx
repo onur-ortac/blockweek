@@ -45,7 +45,7 @@ export function InlineTitle({
     <span
       className={`${className} ${focusRing} cursor-text rounded`}
       tabIndex={0}
-      title="Double-click to edit"
+      title={`${task.title}\n(Double-click to edit)`}
       onDoubleClick={() => {
         setDraft(task.title);
         setEditing(true);

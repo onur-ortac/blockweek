@@ -54,6 +54,15 @@ export function formatWeekRange(weekStartDate: ISODate): string {
   return `${fmt(weekStartDate, 'd')}–${fmt(end, 'd MMM yyyy')}`;
 }
 
+/** RESP-03: the range without the year, for a narrow top bar: `7–13 Dec`. */
+export function formatWeekRangeShort(weekStartDate: ISODate): string {
+  const end = addDays(weekStartDate, 6);
+  if (weekStartDate.slice(5, 7) !== end.slice(5, 7)) {
+    return `${fmt(weekStartDate, 'd MMM')} – ${fmt(end, 'd MMM')}`;
+  }
+  return `${fmt(weekStartDate, 'd')}–${fmt(end, 'd MMM')}`;
+}
+
 /** SUB-02: shown in place of the date of an unscheduled subtask. */
 export const UNSCHEDULED_LABEL = 'Unscheduled';
 

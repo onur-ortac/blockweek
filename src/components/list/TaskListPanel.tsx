@@ -151,8 +151,8 @@ function ListHeader({
   const percent = progress.total === 0 ? 0 : (progress.done / progress.total) * 100;
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <div role="tablist" aria-label="Task list" className="flex gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="tablist" aria-label="Task list" className="flex gap-1 whitespace-nowrap">
           {(['tasks', 'completed'] as const).map((t) => (
             <button
               key={t}
@@ -171,7 +171,7 @@ function ListHeader({
           ))}
         </div>
         {tab === 'tasks' ? (
-          <div role="group" aria-label="Scope" className="flex rounded-lg bg-fill p-0.5">
+          <div role="group" aria-label="Scope" className="ml-auto flex rounded-lg bg-fill p-0.5">
             <button
               type="button"
               aria-pressed={scope === 'all'}
@@ -192,7 +192,7 @@ function ListHeader({
         ) : null}
       </div>
       {tab === 'tasks' && progress.total > 0 ? (
-        <div className="flex items-center gap-2 text-xs text-fg-3 tabular-nums">
+        <div className="flex items-center gap-2 text-xs whitespace-nowrap text-fg-3 tabular-nums">
           <span>
             {progress.done}/{progress.total} completed
           </span>
@@ -275,8 +275,9 @@ export function TaskListPanel({
 
   return (
     <section ref={flipRoot} aria-label="Tasks" className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-col gap-3 px-4 pt-4 pb-3">
-        <QuickAdd />
+      {/* RESP-02: the panel's own width drives its layout, not the window's. */}
+      <div className="@container flex flex-col gap-3 px-4 pt-4 pb-3">
+        <QuickAdd query={query} onClearQuery={() => onQueryChange('')} />
         <ListToolbar query={query} onQueryChange={onQueryChange} />
         <ListHeader tab={tab} completedCount={completedCount} progress={progress} today={today} />
       </div>

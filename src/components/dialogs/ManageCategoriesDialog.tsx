@@ -142,7 +142,7 @@ export function ManageCategoriesDialog() {
 
   return (
     <>
-      <Modal open={open} onOpenChange={setOpen} title="Manage categories">
+      <Modal resize="categories" open={open} onOpenChange={setOpen} title="Manage categories">
         <ul ref={flipRoot} className="flex flex-col gap-2">
           {sorted.map((c, i) => (
             <CategoryRow

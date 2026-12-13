@@ -34,6 +34,7 @@ export function ArchiveDrawer() {
   return (
     <>
       <Modal
+        resize="archive"
         open={open}
         onOpenChange={setOpen}
         side="right"

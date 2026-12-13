@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { config } from './config';
+import { CAL_MIN_DAY_WIDTH, config } from './config';
 
 describe('config', () => {
   it('CONFIG-01: exposes the v1 constants', () => {
@@ -15,6 +15,26 @@ describe('config', () => {
       backupSnoozeDays: 3,
       toastDurationMs: 6000,
       undoLimit: 20,
+      calMinDayWidth: 96,
+      topBarIconsBelow: 1280,
+      topBarShortDateBelow: 820,
+      topBarMenuBelow: 720,
+      topBarCompactBelow: 480,
+      resizeMargin: 16,
+      resizeStep: 16,
+      resizeStepLarge: 64,
+      resizeMinViewport: 640,
+      windowDefaults: {
+        details: { width: 320, height: 480 },
+        blockPopover: { width: 288, height: 240 },
+        categories: { width: 448, height: 360 },
+        archive: { width: 448, height: 0 },
+        shortcuts: { width: 448, height: 420 },
+      },
     });
+  });
+
+  it('RESP-05: CAL_MIN_DAY_WIDTH is about 96 px', () => {
+    expect(CAL_MIN_DAY_WIDTH).toBe(96);
   });
 });

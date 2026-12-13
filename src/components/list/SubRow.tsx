@@ -93,7 +93,7 @@ export function SubRow({
         data-flip-key={`sub:${entry.id}`}
         data-subrow-id={entry.id}
         data-fx={`entry:${entry.id}`}
-        className={`group relative flex min-w-0 items-center gap-2 rounded-lg border-l-2 py-1 pr-1 pl-2 motion-fast hover:bg-fill/60 ${style.stripe} ${
+        className={`group relative flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border-l-2 py-1 pr-1 pl-2 motion-fast hover:bg-fill/60 ${style.stripe} ${
           draggable && !editing ? 'cursor-grab' : ''
         } ${isDragging ? 'opacity-40' : ''}`}
         aria-label={`${named}, ${style.label}`}
@@ -131,19 +131,25 @@ export function SubRow({
             }}
           />
         ) : (
+          // RESP-04: the label truncates first; the date and time stay readable.
           <span
-            className={`min-w-0 flex-1 truncate text-xs strike-fade ${done ? 'is-done text-fg-3' : 'text-fg'}`}
-            title="Double-click to name this subtask"
+            className={`flex min-w-0 flex-1 basis-32 text-xs strike-fade ${done ? 'is-done text-fg-3' : 'text-fg'}`}
+            title={`${entry.label !== null ? `${entry.label} · ` : ''}${formatEntryLabel(entry)}\n(Double-click to name this subtask)`}
             onDoubleClick={startEditing}
           >
             {entry.label !== null ? (
-              <span className={done ? '' : 'font-medium text-fg'}>{entry.label} · </span>
+              <span
+                className={`min-w-0 shrink-[100] truncate ${done ? '' : 'font-medium text-fg'}`}
+              >
+                {entry.label}
+                <span className="whitespace-pre"> · </span>
+              </span>
             ) : null}
-            {formatEntryLabel(entry)}
+            <span className="min-w-0 truncate">{formatEntryLabel(entry)}</span>
           </span>
         )}
         {editing ? null : (
-          <>
+          <span className="hover-fade-host ml-auto flex shrink-0 items-center gap-2">
             <button
               type="button"
               className={`${iconBtn} hover-fade size-6`}
@@ -186,7 +192,7 @@ export function SubRow({
             >
               <Trash2 className="size-3.5" />
             </button>
-          </>
+          </span>
         )}
       </li>
       {/* Outside the row, so events from the dialog never reach the drag listener. */}

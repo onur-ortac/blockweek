@@ -62,7 +62,7 @@ export function ShortcutsDialog() {
   const setOpen = useOverlayStore((s) => s.setShortcutsOpen);
   const mod = isMac() ? '⌘' : 'Ctrl';
   return (
-    <Modal open={open} onOpenChange={setOpen} title="Keyboard shortcuts">
+    <Modal resize="shortcuts" open={open} onOpenChange={setOpen} title="Keyboard shortcuts">
       <div className="flex flex-col gap-4 pb-1">
         {groups(mod).map(([title, rows]) => (
           <section key={title} aria-label={title}>

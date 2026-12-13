@@ -83,9 +83,10 @@ function MainApp({ theme }: { theme: 'light' | 'dark' }) {
               onToggle={() => setCalendarOpen((o) => !o)}
             />
             <div
-              className={`min-h-0 min-w-0 max-lg:h-[85vh] max-lg:shrink-0 max-lg:overflow-x-auto lg:h-full ${calendarOpen ? '' : 'max-lg:hidden'}`}
+              className={`min-h-0 min-w-0 max-lg:h-[85vh] max-lg:shrink-0 lg:h-full ${calendarOpen ? '' : 'max-lg:hidden'}`}
             >
-              <div className="h-full max-lg:min-w-[760px]">
+              {/* RESP-05: the calendar scrolls its own day area sideways. */}
+              <div className="h-full">
                 <CalendarPanel />
               </div>
             </div>

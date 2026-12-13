@@ -1,6 +1,6 @@
 // LIST-09, LIST-11, LIST-12: search, sort, view and filters.
 import { Checkbox, Popover } from 'radix-ui';
-import { Check, Filter, LayoutList, Rows3, Search, X } from 'lucide-react';
+import { Check, Filter, LayoutList, Rows3, Search, SlidersHorizontal, X } from 'lucide-react';
 import { allTags, isFilterActive } from '../../domain/listModel';
 import { sortByOrder } from '../../domain/order';
 import type { Filters, Priority, SortBy, Status } from '../../domain/schema';
@@ -9,7 +9,7 @@ import { useOverlayStore } from '../../store/overlayStore';
 import { useUiStore } from '../../store/uiStore';
 import { CATEGORY_DOT, PRIORITY_LABEL, PRIORITY_ORDER } from '../categoryStyles';
 import { STATUS_ORDER, STATUS_STYLES } from '../statusStyles';
-import { btn, btnGhost, focusRing, iconBtn, input, popoverContent } from '../ui/styles';
+import { btn, btnGhost, focusRing, iconBtn, input, menuItem, popoverContent } from '../ui/styles';
 
 export const SEARCH_ID = 'task-search';
 
@@ -64,6 +64,40 @@ const viewSegment = (active: boolean) =>
     active ? 'bg-surface text-fg shadow-card' : 'text-fg-3 hover:text-fg'
   }`;
 
+/** LIST-11: flat list or grouped by category. */
+function ViewToggle({ className = '' }: { className?: string }) {
+  const listView = useUiStore((s) => s.listView);
+  const setListView = useUiStore((s) => s.setListView);
+  return (
+    <div
+      className={`flex shrink-0 rounded-lg bg-fill p-0.5 ${className}`}
+      role="group"
+      aria-label="List view"
+    >
+      <button
+        type="button"
+        className={viewSegment(listView === 'flat')}
+        aria-pressed={listView === 'flat'}
+        aria-label="Flat list"
+        title="Flat list"
+        onClick={() => setListView('flat')}
+      >
+        <LayoutList className="size-4" />
+      </button>
+      <button
+        type="button"
+        className={viewSegment(listView === 'grouped')}
+        aria-pressed={listView === 'grouped'}
+        aria-label="Group by category"
+        title="Group by category"
+        onClick={() => setListView('grouped')}
+      >
+        <Rows3 className="size-4" />
+      </button>
+    </div>
+  );
+}
+
 export function ListToolbar({
   query,
   onQueryChange,
@@ -75,8 +109,6 @@ export function ListToolbar({
   const tasks = useDataStore((s) => s.tasks);
   const sortBy = useUiStore((s) => s.sortBy);
   const setSortBy = useUiStore((s) => s.setSortBy);
-  const listView = useUiStore((s) => s.listView);
-  const setListView = useUiStore((s) => s.setListView);
   const filters = useUiStore((s) => s.filters);
   const setFilters = useUiStore((s) => s.setFilters);
   const clearFilters = useUiStore((s) => s.clearFilters);
@@ -93,8 +125,10 @@ export function ListToolbar({
   const tags = allTags(tasks.filter((t) => t.archivedAt === null));
 
   return (
+    // RESP-06: the search shrinks to 120 px first; in a narrow panel Sort and View
+    // fold into a View options menu.
     <div className="flex flex-wrap items-center gap-2">
-      <div className="relative min-w-40 flex-1">
+      <div className="relative min-w-30 flex-1 basis-40">
         <Search
           className="pointer-events-none absolute top-2 left-2.5 size-4 text-fg-4"
           aria-hidden
@@ -131,7 +165,7 @@ export function ListToolbar({
       </label>
       <select
         id="task-sort"
-        className={`${btnGhost} cursor-pointer appearance-none`}
+        className={`${btnGhost} shrink-0 cursor-pointer appearance-none @max-sm:hidden`}
         value={sortBy}
         onChange={(e) => setSortBy(e.target.value as SortBy)}
       >
@@ -142,39 +176,62 @@ export function ListToolbar({
         ))}
       </select>
 
-      <div className="flex rounded-lg bg-fill p-0.5" role="group" aria-label="List view">
-        <button
-          type="button"
-          className={viewSegment(listView === 'flat')}
-          aria-pressed={listView === 'flat'}
-          aria-label="Flat list"
-          title="Flat list"
-          onClick={() => setListView('flat')}
-        >
-          <LayoutList className="size-4" />
-        </button>
-        <button
-          type="button"
-          className={viewSegment(listView === 'grouped')}
-          aria-pressed={listView === 'grouped'}
-          aria-label="Group by category"
-          title="Group by category"
-          onClick={() => setListView('grouped')}
-        >
-          <Rows3 className="size-4" />
-        </button>
-      </div>
+      <ViewToggle className="@max-sm:hidden" />
 
       <Popover.Root>
-        <Popover.Trigger className={`${btnGhost} ${active ? 'text-accent hover:text-accent' : ''}`}>
+        <Popover.Trigger
+          className={`${iconBtn} size-8 shrink-0 @sm:hidden!`}
+          aria-label="View options"
+          title="View options"
+        >
+          <SlidersHorizontal className="size-4" />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            className={`${popoverContent} w-56`}
+            align="end"
+            sideOffset={6}
+            collisionPadding={8}
+          >
+            <fieldset className="mb-3">
+              <legend className="mb-1 text-xs font-medium text-fg-3">Sort by</legend>
+              <div role="radiogroup" aria-label="Sort by" className="flex flex-col">
+                {SORTS.map(([value, text]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={sortBy === value}
+                    className={`${menuItem} w-full justify-between hover:bg-fill ${focusRing}`}
+                    onClick={() => setSortBy(value)}
+                  >
+                    {text}
+                    {sortBy === value ? <Check className="size-4" aria-hidden /> : null}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-fg-3">View</span>
+              <ViewToggle />
+            </div>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+
+      <Popover.Root>
+        <Popover.Trigger
+          className={`${btnGhost} shrink-0 ${active ? 'text-accent hover:text-accent' : ''}`}
+        >
           <Filter className="size-4" aria-hidden />
           Filters{active ? ` (${count})` : ''}
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
-            className={`${popoverContent} max-h-[70vh] w-72 overflow-y-auto`}
+            className={`${popoverContent} w-72`}
             align="end"
             sideOffset={6}
+            collisionPadding={8}
           >
             <FilterGroup title="Category">
               <Option

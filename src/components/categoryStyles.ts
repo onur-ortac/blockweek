@@ -22,6 +22,14 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
   'very-high': 'Very high',
 };
 
+/** PRIO-01: the quick add picker's short label. */
+export const PRIORITY_SHORT: Record<Priority, string> = {
+  low: 'Low',
+  medium: 'Med',
+  high: 'High',
+  'very-high': 'V. high',
+};
+
 export const PRIORITY_ORDER: Priority[] = ['low', 'medium', 'high', 'very-high'];
 
 /** LIST-15: flag colour by priority. */

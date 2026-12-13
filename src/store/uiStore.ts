@@ -9,11 +9,14 @@ import {
   uiStateSchema,
   type Filters,
   type LeftTab,
+  type Priority,
   type ListScope,
   type ListView,
   type SortBy,
   type ThemePreference,
   type UiState,
+  type WindowKind,
+  type WindowSize,
 } from '../domain/schema';
 import { toggledTheme } from '../domain/theme';
 import {
@@ -55,6 +58,10 @@ export interface UiActions {
   setTheme: (theme: ThemePreference) => void;
   /** THEME-04: one click flips what is shown now and remembers it. */
   toggleTheme: (systemPrefersDark: boolean) => void;
+  /** PRIO-01 */
+  setQuickAddPriority: (priority: Priority | null) => void;
+  /** RESIZE-04: `null` forgets the size, so the default is used again. */
+  setWindowSize: (kind: WindowKind, size: WindowSize | null) => void;
 }
 
 export type UiStoreState = UiState & UiActions;
@@ -102,6 +109,14 @@ export function createUiStore(storage?: Storage) {
         setTheme: (theme) => set({ theme }),
         toggleTheme: (systemPrefersDark) =>
           set((s) => ({ theme: toggledTheme(s.theme, systemPrefersDark) })),
+        setQuickAddPriority: (quickAddPriority) => set({ quickAddPriority }),
+        setWindowSize: (kind, size) =>
+          set((s) => {
+            const windowSizes = { ...s.windowSizes };
+            if (size === null) delete windowSizes[kind];
+            else windowSizes[kind] = size;
+            return { windowSizes };
+          }),
       }),
       {
         name: UI_KEY,
@@ -124,6 +139,8 @@ export function createUiStore(storage?: Storage) {
           listScope: s.listScope,
           leftTab: s.leftTab,
           theme: s.theme,
+          quickAddPriority: s.quickAddPriority,
+          windowSizes: s.windowSizes,
         }),
         merge: (persisted, current) => ({ ...current, ...parseUiState(persisted) }),
       },

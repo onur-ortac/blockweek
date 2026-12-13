@@ -320,7 +320,9 @@ body {
     color var(--duration-fast) var(--ease-out-soft),
     background-color var(--duration-fast) var(--ease-out-soft);
   .group:hover > &,
-  .group:focus-within > & {
+  .group:focus-within > &,
+  .group:hover > .hover-fade-host > &,
+  .group:focus-within > .hover-fade-host > & {
     opacity: 1;
   }
 }
@@ -346,6 +348,8 @@ body {
 .reveal {
   display: grid;
   grid-template-rows: 0fr;
+  /* RESP-04: the content never makes the row wider than its card. */
+  grid-template-columns: minmax(0, 1fr);
   opacity: 0;
   transition:
     grid-template-rows var(--duration-slow) var(--ease-glide),
@@ -356,6 +360,7 @@ body {
   }
   & > .reveal-inner {
     min-height: 0;
+    min-width: 0;
     overflow: hidden;
   }
   /* Once fully open, let focus rings and shadows escape. */
