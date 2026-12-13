@@ -40,7 +40,7 @@ export const useDragStore = create<DragState>()((set, get) => ({
   start: (title) => set({ dragging: true, title, preview: null, overKey: null, copy: false }),
   update: (action, overKey) => {
     const preview =
-      action && action.kind !== 'reorder'
+      action && action.kind !== 'reorder' && action.kind !== 'reorder-entry'
         ? { ...action.placement, duration: action.duration }
         : null;
     const copy = action?.kind === 'copy';

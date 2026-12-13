@@ -84,7 +84,16 @@ function pointerInList(): boolean {
  * (LIST-10). The keyboard sensor has no pointer and only reorders (KEY-07).
  */
 const collisionDetection: CollisionDetection = (args) => {
-  const tasks = args.droppableContainers.filter((c) => c.data.current?.type === 'task');
+  const item = args.active.data.current as DragData | undefined;
+  // SUB-01: a sub-row only meets the other sub-rows of its own task. A calendar
+  // block has no taskId here, so it never meets the list (DROP-10).
+  const tasks = args.droppableContainers.filter((c) => {
+    const data = c.data.current as DropZone | undefined;
+    if (item?.type === 'entry') {
+      return data?.type === 'entry' && item.taskId !== undefined && data.taskId === item.taskId;
+    }
+    return data?.type === 'task';
+  });
   if (!args.pointerCoordinates) return closestCenter({ ...args, droppableContainers: tasks });
 
   const zone = zoneElementAtPointer();
@@ -98,7 +107,7 @@ const collisionDetection: CollisionDetection = (args) => {
 
 function toZone(over: Over | null): DropZone | null {
   const data = over?.data.current as DropZone | undefined;
-  return data?.type === 'task' || data?.type === 'calendar' ? data : null;
+  return data?.type === 'task' || data?.type === 'calendar' || data?.type === 'entry' ? data : null;
 }
 
 /** DROP-02: pointer y relative to the top of the day's hour-grid column. */
@@ -153,6 +162,14 @@ function onDragEnd({ active, over }: DragEndEvent) {
     case 'reorder': {
       const toIndex = reorderTargetIndex(store.tasks, action.taskId, action.overTaskId);
       if (toIndex !== null) store.reorderTask(action.taskId, toIndex);
+      return;
+    }
+    case 'reorder-entry': {
+      const entry = store.scheduleEntries.find((e) => e.id === action.entryId);
+      if (!entry) return;
+      const siblings = store.scheduleEntries.filter((e) => e.taskId === entry.taskId);
+      const toIndex = reorderTargetIndex(siblings, action.entryId, action.overEntryId);
+      if (toIndex !== null) store.reorderEntry(action.entryId, toIndex);
       return;
     }
     case 'create':

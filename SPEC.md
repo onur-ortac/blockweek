@@ -4,7 +4,7 @@
 >
 > Every rule has a stable ID (e.g. `STATUS-04`, `DROP-07`). Code comments, tests and roadmap prompts reference rules by ID instead of restating them. When a rule changes, edit it here; never renumber an existing ID (retire it and add a new one instead).
 
-- **Spec version:** 1.0 (2026-12-06), pre-release additions decided in M7 (2026-12-07)
+- **Spec version:** 1.0 (2026-12-06), pre-release additions decided in M7 (2026-12-07), v1.2 additions from daily use (section 20, 2026-12-12)
 - **Status:** Approved for implementation.
 
 ---
@@ -99,7 +99,7 @@ interface ScheduleEntry {
   // a "block"
   id: string;
   taskId: string;
-  date: ISODate;
+  date: ISODate | null; // null = unscheduled subtask (SUB-02); added in schemaVersion 2
   startMinute: number | null; // 0–1439 minutes after midnight; null = All-Day
   duration: number; // minutes, 15–1440, multiple of 15; kept even when All-Day
   completedAt: ISODateTime | null; // non-null = Done
@@ -107,6 +107,9 @@ interface ScheduleEntry {
   actualMinutes: number | null;
   createdAt: ISODateTime;
   seriesId: string | null; // reserved for recurring tasks (v2); always null in v1
+  label: string | null; // optional subtask name, e.g. "HW1" (DATA-18); added in schemaVersion 2
+  order: string; // fractional index inside its task, drives 1.1, 1.2 numbering (SUB-01); added in schemaVersion 2
+  weight: number | null; // optional share of the task in %, 1–100 (SUB-06); added in schemaVersion 2
 }
 
 interface DataState {
@@ -131,7 +134,7 @@ interface DataState {
 
 | ID      | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| DATA-12 | UI store fields: `gridVisible` (default `true`), `listView` (`'flat'` default \| `'grouped'`), `sortBy` (`'manual'` default \| `'priority'` \| `'dueDate'` \| `'created'`), `filters` (category ids, statuses, priorities, tags, `hideDeferred` default `false`), `collapsedGroups`, `collapsedTaskIds` (sub-rows), `completedSectionOpen` (default `false`), `lastExportAt`, `backupReminderSnoozedUntil`, `firstRunAt`, `sampleBannerDismissed`. **Added in M7:** `listPanelOpen` (default `true`, LAYOUT-07) and `blockDetails` (default `false`, CAL-17). Their schema defaults keep UI states stored before M7 valid, so no other preference is reset (DATA-15). |
+| DATA-12 | UI store fields: `gridVisible` (default `true`), `listView` (`'flat'` default \| `'grouped'`), `sortBy` (`'manual'` default \| `'priority'` \| `'dueDate'` \| `'created'`), `filters` (category ids, statuses, priorities, tags, `hideDeferred` default `false`), `collapsedGroups`, `collapsedTaskIds` (sub-rows), `completedSectionOpen` (default `false`), `lastExportAt`, `backupReminderSnoozedUntil`, `firstRunAt`, `sampleBannerDismissed`. **Added in M7:** `listPanelOpen` (default `true`, LAYOUT-07) and `blockDetails` (default `false`, CAL-17). Their schema defaults keep UI states stored before M7 valid, so no other preference is reset (DATA-15). *(From M9/M10 also: `listScope`, `leftTab`, `progressRange`, `soundEnabled`, `todayDoneShownFor`, `daySummaryShownFor`, see section 20.)* |
 | DATA-13 | The search query is not persisted.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | DATA-14 | The displayed week lives in the URL (`?week=YYYY-MM-DD`, the Monday of that week). Missing or invalid → current week. Week navigation updates it with `history.replaceState`. The week navigation (← → Today, range) is live from M2 because list sub-rows depend on the displayed week (decided in M2). |
 
@@ -142,6 +145,7 @@ interface DataState {
 | DATA-15 | Each persisted store is validated with Zod on load. Older `schemaVersion` values are migrated by a chain of pure migration functions (`migrations[n]: (vN) => vN+1`), each with a test.                                                                     |
 | DATA-16 | If `blockweek:data` fails validation, the app does not overwrite it: it shows a blocking error with "Export raw data" (downloads the raw string) and "Reset" (with confirmation). "Reset" starts with empty data, without sample data. A newer `schemaVersion` in storage shows the same screen with its own message (decided in M5). |
 | DATA-17 | A failed write (`QuotaExceededError` or any storage error) is caught. The app shows a persistent error banner: "Couldn't save. Your latest changes are only in this tab." with an **Export now** button. The banner clears after the next successful write. Only data-store writes show the banner; a failed UI-store write is ignored (decided in M5). |
+| DATA-18 | **Subtask label.** Each entry (block) can have its own optional name in `label` (trimmed, max 80 chars, empty → `null`). `null` means the block shows its task's title. The label belongs to the block only: it never changes the task title, and the task title never overwrites it. Added in `schemaVersion` 2; the v1→v2 migration sets `label: null` and `weight: null` on every entry and assigns `order` (SUB-01) (DATA-15). |
 
 ---
 
@@ -189,7 +193,7 @@ Archived tasks are excluded from the list and the calendar, so their status is o
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | STATUS-10 | Precedence: **Done > Deferred > Overdue > In progress > Planned > Backlog**.                                                                                                                                                                                                                                                          |
 | STATUS-11 | **Task without entries:** `completedAt != null` → Done; else actively deferred → Deferred; else Backlog.                                                                                                                                                                                                                              |
-| STATUS-12 | **Task with entries** (all of its entries, all weeks): all blocks Done → Done; else actively deferred → Deferred; else any block Overdue → Overdue; else any block In progress **or** at least one block Done (partial progress) → In progress; else Planned. Partial progress uses the In progress colour (confirmed user decision). |
+| STATUS-12 | **Task with entries** (all of its entries, all weeks): all blocks Done → Done; else actively deferred → Deferred; else any block Overdue → Overdue; else any block In progress **or** at least one block Done (partial progress) → In progress; else Planned. *(From M9: if every not-done entry is unscheduled, the result is Backlog instead of Planned, SUB-03.)* Partial progress uses the In progress colour (confirmed user decision). |
 | STATUS-13 | `task.completedAt` is read only when the task has no entries. When a task gains its first entry or loses its last entry, `completedAt` is set to `null`. For a task with entries, "completed at" is derived as the latest `entry.completedAt`.                                                                                        |
 | STATUS-14 | A task is **actively deferred** when `deferredAt != null` and (`deferredUntil == null` or today `<` `deferredUntil`). "Defer until 2026-11-05" ends at 2026-11-05 00:00. Expiry is derived; no write is needed.                                                                                                                       |
 | STATUS-15 | **Status menu (task), decided in M7.** Clicking a task's status badge opens a menu of all statuses. Statuses stay derived (DATA-03): picking one runs the section 4 events that lead to it, as one undo step: Done = tick (EVT-06/07); reopen = untick (EVT-06/08); Planned for a task without blocks = **Schedule…** (LIST-20); In progress = Start on the earliest startable block today, else the latest earlier one (EVT-03); back from a manual start = Stop (EVT-04); Deferred = **Defer…** (EVT-09); out of Deferred = Undefer (EVT-10). An option is offered only if simulating its events really yields that status (at most two events); otherwise it is disabled with a short reason. **Overdue** is never picked; it comes from the clock (STATUS-08). **Backlog** is only reachable for tasks without blocks (deleting blocks is never a side effect). |
@@ -240,7 +244,7 @@ Archived tasks are excluded from the list and the calendar, so their status is o
 | LIST-04 | Progress `done/total` counts entries in **all** weeks.                                                                                                                                                                                                                                                                              |
 | LIST-05 | Due chip is red when the due date is before today and the task is not Done.                                                                                                                                                                                                                                                         |
 | LIST-06 | `+N wk` badge: number of other weeks that contain entries of this task. It is **red** if any of those weeks contains an Overdue block. Click → navigates to the nearest week with an Overdue block, otherwise the nearest other week.                                                                                               |
-| LIST-07 | **Sub-rows:** indented under the card, only entries of the **displayed week**, sorted by date then time (All-Day first within a day). Label format (FMT-02): `Mon 19 Oct · 14:00–15:00`, or `Mon 19 Oct · All day`. Each sub-row has its own checkbox and status stripe. Sub-rows are expanded by default and collapsible per task. The sub-row's status text opens the block status menu (STATUS-16) (decided in M7). |
+| LIST-07 | **Sub-rows:** indented under the card, only entries of the **displayed week**, sorted by date then time (All-Day first within a day). Label format (FMT-02): `Mon 19 Oct · 14:00–15:00`, or `Mon 19 Oct · All day`. Each sub-row has its own checkbox and status stripe. Sub-rows are expanded by default and collapsible per task. The sub-row's status text opens the block status menu (STATUS-16) (decided in M7). *(From M9: sorted by subtask order and numbered, see SUB-01/SUB-02.)* |
 
 ### 6.2 Ordering, views, search, filter
 
@@ -264,13 +268,14 @@ Archived tasks are excluded from the list and the calendar, so their status is o
 | LIST-18 | **Notes:** task level only (per-block notes are v2).                                                                                                                                                                                                                                                                                                              |
 | LIST-19 | **Duplicate task** copies task fields only (new id, title + " (copy)", not completed, not deferred), placed right after the original. Blocks are not copied.                                                                                                                                                                                                      |
 | LIST-20 | **Schedule… dialog:** day picker (displayed week ± navigation) + optional start time (15-min steps) + duration. Creates one entry. It is also the keyboard alternative to dragging onto the calendar.                                                                                                                                                             |
+| LIST-24 | **Naming subtasks (DATA-18):** double-click a sub-row (or use its rename action) to edit its label inline; Enter saves, Esc cancels, empty clears it. A labelled sub-row shows the label first: `HW1 · Mon 19 Oct · 14:00–15:00`. The Schedule… dialog has an optional Label field. Search (LIST-12) also matches entry labels and shows the parent task. |
 
 ### 6.4 Completed and Archive
 
 | ID      | Rule                                                                                                                                            |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| LIST-21 | Done tasks move to a **Completed** section at the bottom, collapsed by default. Rows there are not draggable (neither reorder nor to calendar). |
-| LIST-22 | Completed section header: **Archive all**, **Delete all** (with confirmation). Each completed row: Archive, Delete.                             |
+| LIST-21 | *(Superseded by ORDER-03, ORDER-07 and ORDER-08 from M9: Done tasks stay in place for their week, then move to the Completed tab.)* Done tasks move to a **Completed** section at the bottom, collapsed by default. Rows there are not draggable (neither reorder nor to calendar). |
+| LIST-22 | *(Moved to the Completed tab, ORDER-08.)* Completed section header: **Archive all**, **Delete all** (with confirmation). Each completed row: Archive, Delete. |
 | LIST-23 | **Archive** drawer (from the `⋯` app menu): restore or permanently delete. No auto-archiving.                                                   |
 
 ---
@@ -292,6 +297,7 @@ Archived tasks are excluded from the list and the calendar, so their status is o
 | CAL-09 | If a block's date is after its task's due date, the block shows a small warning icon (tooltip: "After due date").                                                                      |
 | CAL-10 | Blocks of archived tasks are hidden. Deferred blocks use the Deferred look (COLOR-*).                                                                                                  |
 | CAL-17 | **Show details** (top bar toggle, `D`, decided in M7, device preference `blockDetails`): blocks and chips also show status, category, priority, due date (red when past and not done), tags and notes. Grid-off chips have no height limit, so everything shows there; timed blocks show what fits (CAL-08). |
+| CAL-18 | **Subtask label on blocks (DATA-18):** a labelled block shows the label as its main text and the task title as smaller secondary text (short blocks, CAL-08: label only, full details in the tooltip). The block popover (CAL-11) has an editable Label field, and the right-click menu (CAL-14) gets **Rename…**. Duplicate, Alt-copy, copy to next week and Copy week keep the label; a new block dropped from the list starts with `label: null`. |
 
 ### 7.2 Block interactions
 
@@ -500,6 +506,11 @@ Everything above.
 - Manual ordering of All-Day chips.
 - Dropping a block onto the list to unschedule.
 
+### v1.2 (from daily use)
+- Subtask labels (DATA-18, LIST-24, CAL-18), execution order, subtask numbering, unscheduled subtasks and subtask weights (section 20.1–20.2) — M9.
+- Completion feedback, day close and the weekly/monthly progress view (section 20.3–20.5) — M10.
+- A larger UI redesign to make the app feel less crowded is planned but not decided yet; it is not specified here.
+
 ### v2
 
 - Recurring tasks as a separate task type (routine/habit), with "this / following / all" edit scope (`seriesId`).
@@ -507,3 +518,70 @@ Everything above.
 - Per-block notes.
 - Draggable split divider.
 - Settings UI (Sunday start, 12-hour clock).
+
+---
+
+## 20. v1.2 additions (from daily use)
+
+These rules were added after v1 shipped, from real use. Where they change a v1 rule, the v1 rule carries a pointer here.
+
+### 20.1 Execution order
+
+| ID | Rule |
+|---|---|
+| ORDER-01 | **Order number.** Every non-archived task shows a visible number (`1`, `2`, `3` …) at the start of line 1 (LIST-02). The number is the task's position in the global manual order (LIST-08), counted over non-archived tasks, scheduled or not. It is derived, never stored (DATA-03). The user sets it by drag-to-reorder (LIST-10) or keyboard reorder. |
+| ORDER-02 | The number reflects the manual order even when the list is sorted by Priority, Due date or Created, searched or filtered, so a task keeps the same number in every view. |
+| ORDER-03 | **Numbers never shift on completion.** A Done task stays in its place in the list with its number and the Done look (COLOR-05: zinc-400 text + strikethrough, no opacity). It does not move to a Completed section. Only reordering, archiving or deleting a task changes other tasks' numbers, plus the weekly hand-off in ORDER-07. Done rows can still be reordered but cannot be dragged to the calendar (DROP-12). |
+| ORDER-07 | **Done tasks stay for their week.** A Done task stays in the main list (in place, Done look) while its derived completion date (STATUS-13) is in or after the displayed week. Once its week is over it leaves the main list and is found only in the **Completed** tab (ORDER-08), so a new week starts with fresh numbers. |
+| ORDER-08 | **Completed tab.** The left panel has two tabs: **Tasks** (default) and **Completed**. Completed lists every Done, non-archived task, newest first, grouped by completion week (`7–13 Dec 2026`), with search. Each row: Reopen (untick, EVT-06/EVT-08), Archive, Delete. Header: **Archive all**, **Delete all** (with confirmation). Completed = done and kept; Archive (LIST-23) = put away by hand, done or not. The tab is stored in the UI store as `leftTab` (`'tasks'` default \| `'completed'`). This replaces the v1 Completed section (LIST-21/22). |
+| ORDER-04 | **Next up.** The first task in order that is not Done and not actively deferred gets a "Next" highlight (accent ring + small "Next" label). Order is a suggestion only: any task can be started or ticked in any order. |
+| ORDER-05 | **Progress header** above the list: `2/8 completed` plus a thin progress bar, counting non-archived tasks in the current scope. |
+| ORDER-06 | **Scope toggle: All / Today.** *All* shows every task. *Today* shows tasks that have at least one entry dated today, and the header also shows `Today 3/5` (today's blocks done / today's blocks total). Numbers are the same in both scopes (ORDER-02). The scope is stored in the UI store as `listScope` (`'all'` default \| `'today'`). |
+
+### 20.2 Subtasks
+
+A task's entries are its subtasks: each block on the calendar and each sub-row in the list is one subtask.
+
+| ID | Rule |
+|---|---|
+| SUB-01 | **Subtask numbering.** Subtasks are numbered with their task: `1.1`, `1.2`, `2.1` … The second part is the entry's position in `entry.order` (fractional index, inside its task), counted over all of the task's entries in all weeks. When the task's number changes, its subtask numbers follow. The number appears on the sub-row and on the calendar block before the label/title. The v1→v2 migration (DATA-15) gives existing entries an `order` sorted by date, then time (All-Day first), then `createdAt`. New entries are added at the end. Sub-rows can be dragged to reorder inside their task (same conditions as LIST-10). |
+| SUB-02 | **Unscheduled subtasks.** An entry can have `date: null`. Pressing **Enter** in a sub-row's label field, or **Add subtask** in the row menu, creates a new unscheduled subtask under the task with the default duration (DATA-09) and puts its label field in edit mode. Unscheduled subtasks always show in the list (whatever week is displayed), never on the calendar, and are skipped by week copy/move. Dragging one to the calendar schedules it (DROP-05). Sub-rows are listed by subtask order: displayed-week entries and unscheduled entries. A subtask just created this way that is left with an empty label (Enter or Esc) is removed again, so repeated Enter never piles up empty rows (decided in M9). |
+| SUB-03 | **Status of an unscheduled subtask:** Done if ticked; Deferred if the task is actively deferred; In progress if manually started (EVT-03 allows Start on unscheduled entries); otherwise **Backlog**. A task whose not-done entries are all unscheduled is Backlog, not Planned (STATUS-12). |
+| SUB-04 | **Subtask estimate.** Each subtask's duration is editable from its sub-row (estimate presets, LIST-16). When a task has entries, its estimate chip shows the **sum** of its entries' durations (derived, e.g. `Σ 3h`); `task.estimatedMinutes` is kept only as the default duration for new blocks. |
+| SUB-05 | **Auto-complete** is the existing rule: all subtasks Done → task Done; unticking any subtask reopens it (STATUS-12, EVT-02). The progress chip (LIST-03/04) is the per-task `2/3` counter. |
+| SUB-06 | **Subtask weight (optional).** A subtask can say how much of its task it is, in `entry.weight` (whole number 1–100, `null` = not set). Set from the sub-row's weight chip or the block popover: quick picks **25 %**, **50 %**, **75 %**, or free input; clearing sets `null`. Weights are copied with the block (CAL-18). |
+| SUB-07 | **Effective weights.** If no subtask of a task has a weight, the feature is off for that task (only the `2/3` count, SUB-05). If at least one has a weight: subtasks without a weight share the remainder `max(0, 100 − sum of set weights)` equally. If set weights already total 100 or more, unweighted subtasks count as 0. |
+| SUB-08 | **Weighted progress bar.** When weights are on for a task, a thin progress bar sits under the task's card row showing `done weight / total effective weight` as a percentage (e.g. `65 %`), so it always reaches 100 % when every subtask is Done. The bar uses the In progress colour, Done colour at 100 %. |
+| SUB-09 | **Weights not adding up.** If the effective total is not 100 (set weights over 100, or under 100 with no unweighted subtask to take the rest), the bar still works (it is normalised as in SUB-08) and a small warning chip shows `Weights: 120 %` with a tooltip. Nothing is blocked. |
+| SUB-10 | Weighted progress is derived, never stored (DATA-03), computed by a pure function with tests. It does not change task status (STATUS-12). |
+
+### 20.3 Completion feedback
+
+| ID | Rule |
+|---|---|
+| FX-01 | **Power-down effect.** When the user ticks a task, sub-row or block, the element plays a short electric effect instead of confetti or fireworks: a jagged bright current line (cyan-white) runs through the box from left to right, a few small sparks flicker along it, the box flickers once like a failing light, then settles into the Done look. Total length ~600 ms. |
+| FX-02 | Built with SVG + CSS animations only (no new dependency), animating only `transform`, `opacity` and SVG stroke properties. It never blocks input and never delays the data write; the write happens first, the effect is decoration. |
+| FX-03 | It plays only for a direct user tick of that element. Bulk effects (EVT-07, import, undo/redo, multi-tab rehydrate) do not animate every block: only the element the user clicked plays. |
+| FX-04 | `prefers-reduced-motion: reduce` → no current or sparks, only a 150 ms cross-fade into the Done look. |
+| FX-05 | **Optional crackle sound:** a short, quiet electric crackle synthesized with the Web Audio API (no audio files). Off by default; toggled with **Sound effects** in the `⋯` app menu (UI store `soundEnabled`, default `false`). |
+
+### 20.4 Day close
+
+| ID | Rule |
+|---|---|
+| DAY-01 | **Today done.** When the last not-done block dated today is ticked, a toast says "Today done ✓" with the day's count ("5/5 blocks"). Shown at most once per day (UI store `todayDoneShownFor: ISODate \| null`). |
+| DAY-02 | **End day** button in the list header (Today scope) opens a day summary: done vs remaining blocks for today, total actual time, and **Move remaining to tomorrow**. |
+| DAY-03 | **Move remaining to tomorrow** (EVT-13): every not-done block dated today gets `date = tomorrow`; `startMinute`, `duration`, `startedAt` and `actualMinutes` are kept (EVT-05). One undo step; toast with counts ("Moved 3 blocks to tomorrow · Undo"). |
+| DAY-04 | **Next morning.** On the first app open of a day, if the previous day has not-done blocks, the same summary appears for that day with **Move remaining to today** (EVT-12 applied to each block, one undo step). It can be dismissed; it is shown at most once per day (UI store `daySummaryShownFor`). |
+
+### 20.5 Progress view
+
+| ID | Rule |
+|---|---|
+| PROG-01 | **Progress view**, opened from a **Progress** button in the top bar; it replaces the calendar panel until closed (Esc or the button again). Its final placement may change with the planned UI redesign. |
+| PROG-02 | **Range toggle: Week / Month**, with ← → navigation and a Today button. Week uses the displayed week; Month is a calendar month. Stored in the UI store as `progressRange` (`'week'` default \| `'month'`). |
+| PROG-03 | **Summary numbers** for the range: tasks completed (derived completion date in range), blocks done / blocks scheduled in range (`18/24`) with a progress bar, planned time (sum of `duration` of blocks in range) vs actual time (sum of `actualMinutes`), and blocks still Overdue. |
+| PROG-04 | **Chart:** Week → one bar per day (done vs not done blocks); Month → one bar per week. Bars are stacked by status colour (COLOR-02), with values in tooltips. Built with plain SVG, no new dependency. |
+| PROG-05 | **By category:** a small table of done / total blocks and actual time per category (Uncategorized last). |
+| PROG-06 | **Week strip in the calendar top bar:** `Week 12/20` (blocks done / blocks of the displayed week) as a compact progress bar next to the date range. Clicking it opens the Progress view on that week. |
+| PROG-07 | Everything here is derived from the data store by pure functions in `src/domain` with tests (DATA-03). Unscheduled subtasks (SUB-02) are not counted in any range. |

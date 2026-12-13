@@ -3,7 +3,10 @@ import { z } from 'zod';
 import { config } from '../config';
 import { isValidISODate } from './dates';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
+
+/** DATA-18 */
+export const LABEL_MAX_LENGTH = 80;
 
 export const isoDateSchema = z.string().refine(isValidISODate, 'Expected YYYY-MM-DD');
 export const isoDateTimeSchema = z.iso.datetime({ offset: true });
@@ -57,7 +60,8 @@ export const durationSchema = z
 export const scheduleEntrySchema = z.object({
   id: z.string().min(1),
   taskId: z.string().min(1),
-  date: isoDateSchema,
+  /** SUB-02: null = unscheduled subtask. */
+  date: isoDateSchema.nullable(),
   startMinute: z.number().int().min(0).max(1439).nullable(),
   duration: durationSchema,
   completedAt: isoDateTimeSchema.nullable(),
@@ -65,6 +69,12 @@ export const scheduleEntrySchema = z.object({
   actualMinutes: z.number().int().min(0).nullable(),
   createdAt: isoDateTimeSchema,
   seriesId: z.null(), // WEEK-01: reserved for v2
+  /** DATA-18 */
+  label: z.string().trim().min(1).max(LABEL_MAX_LENGTH).nullable(),
+  /** SUB-01: fractional index inside the task. */
+  order: z.string().min(1),
+  /** SUB-06 */
+  weight: z.number().int().min(1).max(100).nullable(),
 });
 
 export const dataStateSchema = z
@@ -103,6 +113,10 @@ export const dataStateSchema = z
       if (!taskIds.has(e.taskId)) {
         ctx.addIssue({ code: 'custom', message: `Entry ${e.id} references a missing task` });
       }
+      // SUB-02: an unscheduled subtask has no start time.
+      if (e.date === null && e.startMinute !== null) {
+        ctx.addIssue({ code: 'custom', message: `Unscheduled entry ${e.id} has a start time` });
+      }
     }
   });
 
@@ -111,6 +125,8 @@ export type Priority = z.infer<typeof prioritySchema>;
 export type Category = z.infer<typeof categorySchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type ScheduleEntry = z.infer<typeof scheduleEntrySchema>;
+/** An entry that is on the calendar (SUB-02). */
+export type ScheduledEntry = ScheduleEntry & { date: string };
 export type DataState = z.infer<typeof dataStateSchema>;
 /** The undoable, exportable part of the data store (UNDO-01). */
 export type DataContent = Pick<DataState, 'categories' | 'tasks' | 'scheduleEntries'>;
@@ -132,6 +148,11 @@ export const statusSchema = z.enum([
   'overdue',
   'deferred',
 ]);
+
+/** ORDER-06 */
+export const listScopeSchema = z.enum(['all', 'today']);
+/** ORDER-08 */
+export const leftTabSchema = z.enum(['tasks', 'completed']);
 
 export const listViewSchema = z.enum(['flat', 'grouped']);
 export const sortBySchema = z.enum(['manual', 'priority', 'dueDate', 'created']);
@@ -162,10 +183,16 @@ export const uiStateSchema = z.object({
   listPanelOpen: z.boolean().default(true),
   /** CAL-17 */
   blockDetails: z.boolean().default(false),
+  /** ORDER-06 */
+  listScope: listScopeSchema.default('all'),
+  /** ORDER-08 */
+  leftTab: leftTabSchema.default('tasks'),
 });
 
 export type Status = z.infer<typeof statusSchema>;
 export type ListView = z.infer<typeof listViewSchema>;
+export type ListScope = z.infer<typeof listScopeSchema>;
+export type LeftTab = z.infer<typeof leftTabSchema>;
 export type SortBy = z.infer<typeof sortBySchema>;
 export type Filters = z.infer<typeof filtersSchema>;
 export type UiState = z.infer<typeof uiStateSchema>;
@@ -192,4 +219,6 @@ export const defaultUiState = (): UiState => ({
   sampleBannerDismissed: false,
   listPanelOpen: true,
   blockDetails: false,
+  listScope: 'all',
+  leftTab: 'tasks',
 });

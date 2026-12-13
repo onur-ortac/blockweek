@@ -1,6 +1,6 @@
 // Section 7.3: copy and move between weeks (WEEK-02 … WEEK-06).
 import { addDays, isInWeek, type ISODate } from './dates';
-import { newId, type IdFactory } from './events';
+import { newId, nextEntryOrder, type IdFactory } from './events';
 import type { DataContent, ScheduleEntry, Task } from './schema';
 import { entriesByTask, taskStatus } from './status';
 
@@ -35,14 +35,17 @@ function copyAll(
   let skipped = 0;
   const stamp = now.toISOString();
   for (const source of sources) {
+    if (source.date === null) continue; // SUB-02: unscheduled subtasks are skipped
     const target = { ...source, date: addDays(source.date, 7) };
     const exists = [...data.scheduleEntries, ...added].some((e) => isDuplicateSlot(e, target));
     if (exists) {
       skipped++;
       continue;
     }
+    // CAL-18 / SUB-06: label and weight are kept; the copy goes to the end (SUB-01).
     added.push({
       ...target,
+      order: nextEntryOrder(data, source.taskId, added),
       id: makeId(),
       completedAt: null,
       startedAt: null,
@@ -70,7 +73,7 @@ export function copyWeekToNext(
     data.tasks.filter((t) => isTaskActive(t, byTask.get(t.id) ?? [], now)).map((t) => t.id),
   );
   const sources = data.scheduleEntries.filter(
-    (e) => activeTaskIds.has(e.taskId) && isInWeek(e.date, week),
+    (e) => activeTaskIds.has(e.taskId) && e.date !== null && isInWeek(e.date, week),
   );
   return copyAll(data, sources, now, makeId);
 }
@@ -92,7 +95,7 @@ export function moveEntryToNextWeek(data: DataContent, entryId: string): DataCon
   return {
     ...data,
     scheduleEntries: data.scheduleEntries.map((e) =>
-      e.id === entryId ? { ...e, date: addDays(e.date, 7) } : e,
+      e.id === entryId && e.date !== null ? { ...e, date: addDays(e.date, 7) } : e,
     ),
   };
 }

@@ -1,8 +1,8 @@
-// LIST-01 … LIST-07, LIST-14: one task card with its sub-rows.
-import { useSortable } from '@dnd-kit/sortable';
+// LIST-01 … LIST-07, LIST-14, section 20: one task card with its number and subtasks.
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
-import { Popover } from 'radix-ui';
+import { AlertTriangle, ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
+import { Popover, Tooltip } from 'radix-ui';
 import { memo, useState } from 'react';
 import type { TaskRow } from '../../domain/listModel';
 import type { Category } from '../../domain/schema';
@@ -17,7 +17,7 @@ import { STATUS_STYLES } from '../statusStyles';
 import { TaskStatusMenu } from '../StatusMenu';
 import { Collapse } from '../ui/Collapse';
 import { ConfirmDialog } from '../ui/Modal';
-import { iconBtn, popoverContent } from '../ui/styles';
+import { iconBtn, popoverContent, tooltipContent } from '../ui/styles';
 import { TaskChips } from './Chips';
 import { DetailsContent } from './DetailsContent';
 import { InlineTitle } from './InlineTitle';
@@ -31,8 +31,54 @@ interface Props {
   now: Date;
   /** LIST-10: false hides the drag affordance's effect. */
   reorderEnabled: boolean;
-  /** LIST-21: completed rows are not draggable. */
+  /** ORDER-08: a row in the Completed tab; not draggable. */
   completed?: boolean;
+}
+
+/** SUB-08 / SUB-09: the weighted progress bar and the warning chip. */
+function WeightBar({ row, indent }: { row: TaskRow; indent: string }) {
+  const weighted = row.weighted;
+  if (!weighted) return null;
+  const percent = Math.round(weighted.percent);
+  const full = weighted.percent >= 100 - 1e-9;
+  const total = Math.round(weighted.total);
+  return (
+    <div className={`mt-1.5 flex items-center gap-2 ${indent}`}>
+      <div
+        role="progressbar"
+        aria-label={`Weighted progress of ${row.task.title}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-800"
+      >
+        <div
+          className={`motion-base h-full rounded-full ${full ? 'bg-green-500' : 'bg-[#D4A017]'}`}
+          style={{ width: `${weighted.percent}%`, transitionProperty: 'width, background-color' }}
+        />
+      </div>
+      <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">{percent} %</span>
+      {weighted.mismatch ? (
+        <Tooltip.Root>
+          <Tooltip.Trigger asChild>
+            <span
+              tabIndex={0}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-500/60 px-1.5 py-px text-[11px] text-amber-300 tabular-nums"
+            >
+              <AlertTriangle className="size-3" aria-hidden />
+              Weights: {total} %
+            </span>
+          </Tooltip.Trigger>
+          <Tooltip.Portal>
+            <Tooltip.Content className={tooltipContent} sideOffset={4}>
+              The subtask weights add up to {total} %, not 100 %. Progress is still shown out of the
+              total.
+            </Tooltip.Content>
+          </Tooltip.Portal>
+        </Tooltip.Root>
+      ) : null}
+    </div>
+  );
 }
 
 function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }: Props) {
@@ -45,6 +91,18 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
   const collapsed = useUiStore((s) => s.collapsedTaskIds.includes(task.id));
   const toggleCollapsed = useUiStore((s) => s.toggleTaskCollapsed);
   const duplicateTask = useDataStore((s) => s.duplicateTask);
+  const addSubtask = useDataStore((s) => s.addSubtask);
+  const expandTask = useUiStore((s) => s.expandTask);
+  // LIST-24 / SUB-02: which sub-row label is being edited, and the one just created.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [newId, setNewId] = useState<string | null>(null);
+  const addAndEdit = () => {
+    const id = addSubtask(task.id);
+    if (!id) return;
+    expandTask(task.id);
+    setNewId(id);
+    setEditingId(id);
+  };
   const isDeferredNow = row.task.deferredAt !== null && status === 'deferred';
 
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -52,8 +110,9 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
   const [deferOpen, setDeferOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  // LIST-10: dragging to the calendar is always enabled; reordering only when
-  // reorderEnabled. LIST-21 / DROP-12: completed rows are not draggable at all.
+  // LIST-10: dragging to the calendar is enabled unless the task is Done
+  // (ORDER-03, checked on drop); reordering only when reorderEnabled.
+  // ORDER-08: rows in the Completed tab are not draggable at all.
   const dragData: DragData = { type: 'task', taskId: task.id, title: task.title };
   const sortable = useSortable({
     id: task.id,
@@ -76,6 +135,10 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
         return setDetailsOpen(true);
       case 'schedule':
         return setScheduleOpen(true);
+      case 'add-subtask':
+        return addAndEdit();
+      case 'reopen':
+        return toggleTask(task.id);
       case 'duplicate':
         return void duplicateTask(task.id);
       case 'defer':
@@ -99,10 +162,19 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
           data-task-id={task.id}
           data-flip-key={`task:${task.id}`}
           style={{ transform: CSS.Transform.toString(transform), transition }}
-          aria-label={`${task.title}, ${style.label}`}
-          className={`rounded-lg border border-l-4 px-2 py-2 motion-fast ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : ''}`}
+          aria-label={`${task.title}, ${style.label}${row.number !== null && !completed ? `, number ${row.number}` : ''}${row.isNext && !completed ? ', next up' : ''}`}
+          className={`rounded-lg border border-l-4 px-2 py-2 motion-fast ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : row.isNext && !completed ? 'ring-1 ring-indigo-400/70' : ''}`}
         >
           <div className="flex items-center gap-2">
+            {/* ORDER-01: the derived order number. */}
+            {completed ? null : (
+              <span
+                className={`w-5 shrink-0 text-right text-xs tabular-nums ${done ? 'text-zinc-500' : 'text-zinc-400'}`}
+                aria-hidden
+              >
+                {row.number ?? ''}
+              </span>
+            )}
             {completed ? (
               <span className="size-5 shrink-0" />
             ) : (
@@ -150,6 +222,11 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
               task={task}
               className={`min-w-0 flex-1 truncate text-sm strike-fade ${done ? 'is-done text-zinc-400' : deferred ? 'text-zinc-400' : 'text-zinc-100'}`}
             />
+            {row.isNext && !completed ? (
+              <span className="shrink-0 rounded-full bg-indigo-500/20 px-1.5 py-px text-[11px] font-medium text-indigo-300">
+                Next
+              </span>
+            ) : null}
 
             <TaskStatusMenu
               taskId={task.id}
@@ -166,19 +243,41 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
             />
           </div>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-[3.25rem]">
+          <div
+            className={`mt-1.5 flex flex-wrap items-center gap-1.5 ${completed ? 'pl-[3.25rem]' : 'pl-[5rem]'}`}
+          >
             <TaskChips row={row} category={category} now={now} />
           </div>
 
+          <WeightBar row={row} indent={completed ? 'pl-[3.25rem]' : 'pl-[5rem]'} />
+
           <Collapse open={showSubRows}>
-            <ul
-              className="mt-2 ml-[3.25rem] flex flex-col gap-1"
-              aria-label={`Blocks of ${task.title} this week`}
+            <SortableContext
+              items={subRows.map((s) => `subrow:${s.entry.id}`)}
+              strategy={verticalListSortingStrategy}
             >
-              {subRows.map((s) => (
-                <SubRow key={s.entry.id} sub={s} title={task.title} draggable={!completed} />
-              ))}
-            </ul>
+              <ul
+                className={`mt-2 ml-[1.75rem] flex min-w-0 flex-col gap-1`}
+                aria-label={`Subtasks of ${task.title}`}
+              >
+                {subRows.map((s) => (
+                  <SubRow
+                    key={s.entry.id}
+                    sub={s}
+                    title={task.title}
+                    draggable={!completed}
+                    reorderEnabled={reorderEnabled && !completed}
+                    editing={editingId === s.entry.id}
+                    isNew={newId === s.entry.id}
+                    onEditingChange={(editing) => {
+                      setEditingId(editing ? s.entry.id : null);
+                      if (!editing && newId === s.entry.id) setNewId(null);
+                    }}
+                    onAddNext={addAndEdit}
+                  />
+                ))}
+              </ul>
+            </SortableContext>
           </Collapse>
 
           {scheduleOpen ? <ScheduleDialog task={task} onOpenChange={setScheduleOpen} /> : null}

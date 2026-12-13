@@ -67,6 +67,20 @@ export interface DataActions {
   copyEntryToNextWeek: (id: string) => { copied: number; skipped: number };
   moveEntryToNextWeek: (id: string) => void;
   copyWeekToNext: (week: ISODate) => { copied: number; skipped: number };
+  // subtasks (section 20)
+  /** SUB-02: a new unscheduled subtask at the end of the task. */
+  addSubtask: (taskId: string) => string | null;
+  /**
+   * SUB-02: removes a subtask just made by addSubtask that was left without a
+   * label, together with its undo step.
+   */
+  discardNewSubtask: (id: string) => void;
+  /** DATA-18 / LIST-24 */
+  setEntryLabel: (id: string, label: string | null) => void;
+  /** SUB-06 */
+  setEntryWeight: (id: string, weight: number | null) => void;
+  /** SUB-01 */
+  reorderEntry: (id: string, toIndex: number) => void;
   // history
   undo: () => boolean;
   redo: () => boolean;
@@ -250,6 +264,29 @@ export function createDataStore(options: DataStoreOptions = {}) {
               copied: 0,
               skipped: 0,
             },
+
+          addSubtask: (taskId) => created((d, id) => ev.addSubtask(d, taskId, now(), id)),
+          discardNewSubtask: (id) => {
+            const state = get();
+            const entry = state.scheduleEntries.find((e) => e.id === id);
+            if (!entry || entry.label !== null) return;
+            const after = ev.deleteEntry(content(state), id);
+            const previous = state.history.past[state.history.past.length - 1];
+            if (previous && sameContent(previous, after)) {
+              // Back to exactly the state before addSubtask: drop that step too.
+              const history = {
+                ...state.history,
+                past: state.history.past.slice(0, -1),
+                lastKey: null,
+              };
+              set({ ...previous, ...historyFlags(history) });
+              return;
+            }
+            commit(() => after);
+          },
+          setEntryLabel: (id, label) => void commit((d) => ev.setEntryLabel(d, id, label)),
+          setEntryWeight: (id, weight) => void commit((d) => ev.setEntryWeight(d, id, weight)),
+          reorderEntry: (id, toIndex) => void commit((d) => ev.reorderEntry(d, id, toIndex)),
 
           undo: () => {
             const state = get();

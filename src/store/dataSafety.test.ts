@@ -51,7 +51,7 @@ describe('import (IO-04, IO-07, UNDO-06)', () => {
     expect(s().preImportAvailable).toBe(false);
     s().importData(imported);
     const snapshot = JSON.parse(storage.getItem(PRE_IMPORT_KEY)!);
-    expect(snapshot).toMatchObject({ schemaVersion: 1, tasks: [{ title: 'old' }] });
+    expect(snapshot).toMatchObject({ schemaVersion: 2, tasks: [{ title: 'old' }] });
     expect(s().preImportAvailable).toBe(true);
     // One slot, overwritten each time.
     s().importData(makeData());
@@ -154,7 +154,7 @@ describe('corrupt data (DATA-16)', () => {
     s().resetData();
     expect(s().loadError).toBeNull();
     expect(JSON.parse(storage.getItem(DATA_KEY)!)).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       categories: [],
       tasks: [],
       scheduleEntries: [],

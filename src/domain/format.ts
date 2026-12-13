@@ -54,9 +54,21 @@ export function formatWeekRange(weekStartDate: ISODate): string {
   return `${fmt(weekStartDate, 'd')}–${fmt(end, 'd MMM yyyy')}`;
 }
 
-/** LIST-07: `Mon 19 Oct · 14:00–15:00` or `Mon 19 Oct · All day`. */
+/** SUB-02: shown in place of the date of an unscheduled subtask. */
+export const UNSCHEDULED_LABEL = 'Unscheduled';
+
+/** LIST-07: `Mon 19 Oct · 14:00–15:00`, `Mon 19 Oct · All day` or `Unscheduled` (SUB-02). */
 export function formatEntryLabel(entry: Pick<ScheduleEntry, 'date' | 'startMinute' | 'duration'>) {
+  if (entry.date === null) return UNSCHEDULED_LABEL;
   const when =
     entry.startMinute === null ? 'All day' : formatTimeRange(entry.startMinute, entry.duration);
   return `${formatDayLabel(entry.date)} · ${when}`;
+}
+
+/** LIST-24: `HW1 · Mon 19 Oct · 14:00–15:00`; without a label, as formatEntryLabel. */
+export function formatSubRowLabel(
+  entry: Pick<ScheduleEntry, 'date' | 'startMinute' | 'duration' | 'label'>,
+): string {
+  const when = formatEntryLabel(entry);
+  return entry.label === null ? when : `${entry.label} · ${when}`;
 }

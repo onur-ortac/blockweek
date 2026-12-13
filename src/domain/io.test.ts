@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { at, makeCategory, makeData, makeEntry, makeTask } from '../test/fixtures';
+import { at, makeCategory, makeData, makeEntry, makeTask, makeV1Entry } from '../test/fixtures';
 import {
   buildExportFile,
   exportFileName,
@@ -120,5 +120,19 @@ describe('summary', () => {
 
   it('IO-07: the pre-import snapshot is a valid data state', () => {
     expect(dataStateSchema.safeParse(toDataState(data)).success).toBe(true);
+  });
+
+  it('IO-02 / DATA-15: a v1 export file still imports, migrated to v2', () => {
+    const raw = JSON.stringify({
+      app: 'blockweek',
+      schemaVersion: 1,
+      exportedAt: '2026-12-01T10:00:00.000Z',
+      data: { categories: [], tasks: [makeTask()], scheduleEntries: [makeV1Entry()] },
+    });
+    const r = parseImportFile(raw);
+    expect(r).toMatchObject({ ok: true, migrated: true, summary: { tasks: 1, blocks: 1 } });
+    if (!r.ok) return;
+    expect(r.data.scheduleEntries[0]).toMatchObject({ label: null, weight: null });
+    expect(r.data.scheduleEntries[0]!.order).not.toBe('');
   });
 });

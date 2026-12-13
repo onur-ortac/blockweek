@@ -8,6 +8,8 @@ import {
   emptyFilters,
   uiStateSchema,
   type Filters,
+  type LeftTab,
+  type ListScope,
   type ListView,
   type SortBy,
   type UiState,
@@ -43,6 +45,10 @@ export interface UiActions {
   setListPanelOpen: (open: boolean) => void;
   /** CAL-17 */
   toggleBlockDetails: () => void;
+  /** ORDER-06 */
+  setListScope: (scope: ListScope) => void;
+  /** ORDER-08 */
+  setLeftTab: (tab: LeftTab) => void;
 }
 
 export type UiStoreState = UiState & UiActions;
@@ -85,6 +91,8 @@ export function createUiStore(storage?: Storage) {
         toggleListPanel: () => set((s) => ({ listPanelOpen: !s.listPanelOpen })),
         setListPanelOpen: (listPanelOpen) => set({ listPanelOpen }),
         toggleBlockDetails: () => set((s) => ({ blockDetails: !s.blockDetails })),
+        setListScope: (listScope) => set({ listScope }),
+        setLeftTab: (leftTab) => set({ leftTab }),
       }),
       {
         name: UI_KEY,
@@ -104,6 +112,8 @@ export function createUiStore(storage?: Storage) {
           sampleBannerDismissed: s.sampleBannerDismissed,
           listPanelOpen: s.listPanelOpen,
           blockDetails: s.blockDetails,
+          listScope: s.listScope,
+          leftTab: s.leftTab,
         }),
         merge: (persisted, current) => ({ ...current, ...parseUiState(persisted) }),
       },

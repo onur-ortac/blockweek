@@ -43,8 +43,18 @@ export function makeEntry(overrides: Partial<ScheduleEntry> = {}): ScheduleEntry
     actualMinutes: null,
     createdAt: T0,
     seriesId: null,
+    label: null,
+    order: 'a0',
+    weight: null,
     ...overrides,
   };
+}
+
+/** A schemaVersion 1 entry, as stored before label, order and weight existed. */
+export function makeV1Entry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const v2Only = new Set(['label', 'order', 'weight']);
+  const entry = Object.fromEntries(Object.entries(makeEntry()).filter(([k]) => !v2Only.has(k)));
+  return { ...entry, ...overrides };
 }
 
 export function makeCategory(overrides: Partial<Category> = {}): Category {

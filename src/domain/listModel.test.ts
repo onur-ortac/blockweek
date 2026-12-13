@@ -3,6 +3,8 @@ import { at, makeCategory, makeData, makeEntry, makeTask } from '../test/fixture
 import * as ev from './events';
 import {
   applyView,
+  completedGroups,
+  scopeProgress,
   buildRows,
   describeToggle,
   describeUndefer,
@@ -27,26 +29,28 @@ const view = (over: Partial<ViewOptions> = {}): ViewOptions => ({
 const ids = (rows: { task: { id: string } }[]) => rows.map((r) => r.task.id);
 
 describe('LIST-07: sub-rows', () => {
-  it('only entries of the displayed week, by date, All-Day first within a day', () => {
+  it('SUB-01 / SUB-02: displayed-week and unscheduled entries, in subtask order, numbered', () => {
     const data = makeData({
       tasks: [makeTask()],
       scheduleEntries: [
-        makeEntry({ id: 'late', date: '2026-10-20', startMinute: 900 }),
-        makeEntry({ id: 'allday', date: '2026-10-20', startMinute: null }),
-        makeEntry({ id: 'early', date: '2026-10-20', startMinute: 480 }),
-        makeEntry({ id: 'monday', date: '2026-10-19', startMinute: 1200 }),
-        makeEntry({ id: 'next-week', date: '2026-10-26' }),
-        makeEntry({ id: 'sunday', date: '2026-10-25', startMinute: 0 }),
+        makeEntry({ id: 'late', date: '2026-10-20', startMinute: 900, order: 'a3' }),
+        makeEntry({ id: 'backlog', date: null, startMinute: null, order: 'a1' }),
+        makeEntry({ id: 'next-week', date: '2026-10-26', order: 'a2' }),
+        makeEntry({ id: 'monday', date: '2026-10-19', startMinute: 1200, order: 'a4' }),
+        makeEntry({ id: 'sunday', date: '2026-10-25', startMinute: 0, order: 'a0' }),
       ],
     });
     const [row] = buildRows(data, week, now);
-    expect(row!.subRows.map((s) => s.entry.id)).toEqual([
-      'monday',
-      'allday',
-      'early',
-      'late',
-      'sunday',
+    expect(row!.subRows.map((s) => [s.entry.id, s.number])).toEqual([
+      ['sunday', '1.1'],
+      ['backlog', '1.2'],
+      ['late', '1.4'],
+      ['monday', '1.5'],
     ]);
+    // Unscheduled entries show whatever week is displayed.
+    const [far] = buildRows(data, '2027-03-01', now);
+    expect(far!.subRows.map((s) => s.entry.id)).toEqual(['backlog']);
+    expect(far!.otherWeeks.count).toBe(2);
   });
 
   it('LIST-04: progress counts all weeks', () => {
@@ -135,7 +139,7 @@ describe('LIST-12: search and filters', () => {
 
   it('category filter, including Uncategorized (null)', () => {
     const f = (categoryIds: (string | null)[]) =>
-      ids(applyView(rows, view({ filters: { ...emptyFilters(), categoryIds } }), []).active);
+      ids(applyView(rows, view({ filters: { ...emptyFilters(), categoryIds } }), now));
     expect(f(['c1'])).toEqual(['a', 'c']);
     expect(f([null])).toEqual(['b']);
     expect(f(['c1', null])).toEqual(['a', 'b', 'c']);
@@ -143,12 +147,12 @@ describe('LIST-12: search and filters', () => {
 
   it('dimensions combine with AND', () => {
     const filters = { ...emptyFilters(), categoryIds: ['c1'], priorities: ['high' as const] };
-    expect(ids(applyView(rows, view({ filters }), []).active)).toEqual(['a']);
+    expect(ids(applyView(rows, view({ filters }), now))).toEqual(['a']);
   });
 
   it('status, tag and Hide deferred', () => {
     const run = (patch: Partial<ReturnType<typeof emptyFilters>>) =>
-      ids(applyView(rows, view({ filters: { ...emptyFilters(), ...patch } }), []).active);
+      ids(applyView(rows, view({ filters: { ...emptyFilters(), ...patch } }), now));
     expect(run({ statuses: ['deferred'] })).toEqual(['c']);
     expect(run({ tags: ['y'] })).toEqual(['b']);
     expect(run({ hideDeferred: true })).toEqual(['a', 'b']);
@@ -189,8 +193,7 @@ describe('LIST-09: sort', () => {
     ],
   });
   const rows = buildRows(data, week, now);
-  const sorted = (sortBy: ViewOptions['sortBy']) =>
-    ids(applyView(rows, view({ sortBy }), []).active);
+  const sorted = (sortBy: ViewOptions['sortBy']) => ids(applyView(rows, view({ sortBy }), now));
 
   it('manual = global order', () => expect(sorted('manual')).toEqual(['a', 'b', 'c', 'd']));
   it('priority: very high first, none last, ties by order', () =>
@@ -200,23 +203,49 @@ describe('LIST-09: sort', () => {
   it('created: newest first', () => expect(sorted('created')).toEqual(['b', 'c', 'd', 'a']));
 });
 
-describe('LIST-21: Completed section', () => {
-  it('done tasks leave the main list, most recently completed first', () => {
-    const data = makeData({
-      tasks: [
-        makeTask({ id: 'open', order: 'a1' }),
-        makeTask({ id: 'old', order: 'a2', completedAt: '2026-10-01T10:00:00.000Z' }),
-        makeTask({ id: 'new', order: 'a3', completedAt: '2026-10-10T10:00:00.000Z' }),
-        makeTask({ id: 'blocks', order: 'a4' }),
-      ],
-      scheduleEntries: [
-        makeEntry({ id: 'e1', taskId: 'blocks', completedAt: '2026-10-15T10:00:00.000Z' }),
-      ],
-    });
-    const rows = buildRows(data, week, now);
-    const { active, completed } = applyView(rows, view(), data.scheduleEntries);
-    expect(ids(active)).toEqual(['open']);
-    expect(ids(completed)).toEqual(['blocks', 'new', 'old']);
+describe('ORDER-03 / ORDER-07 / ORDER-08: done tasks and the Completed tab', () => {
+  // `week` is 19–25 Oct 2026.
+  const data = makeData({
+    tasks: [
+      makeTask({ id: 'open', order: 'a1' }),
+      makeTask({ id: 'old', order: 'a2', completedAt: '2026-10-01T10:00:00.000Z' }),
+      makeTask({ id: 'new', order: 'a3', completedAt: '2026-10-10T10:00:00.000Z' }),
+      makeTask({ id: 'blocks', order: 'a4' }),
+      makeTask({ id: 'last', order: 'a5' }),
+    ],
+    scheduleEntries: [
+      makeEntry({ id: 'e1', taskId: 'blocks', completedAt: '2026-10-20T10:00:00.000Z' }),
+    ],
+  });
+  const rows = buildRows(data, week, now);
+
+  it('a task done this week stays in place; older done tasks leave the main list', () => {
+    expect(ids(applyView(rows, view(), now))).toEqual(['open', 'blocks', 'last']);
+  });
+
+  it('numbers count main-list tasks only and do not shift on completion', () => {
+    const numbers = Object.fromEntries(rows.map((r) => [r.task.id, r.number]));
+    expect(numbers).toEqual({ open: 1, old: null, new: null, blocks: 2, last: 3 });
+  });
+
+  it('going back to the completion week brings the task back with a number', () => {
+    const earlier = buildRows(data, '2026-10-05', now);
+    expect(ids(applyView(earlier, view(), now))).toEqual(['open', 'new', 'blocks', 'last']);
+  });
+
+  it('Completed lists every done task, newest first, grouped by week', () => {
+    const groups = completedGroups(rows, '');
+    expect(groups.map((g) => g.label)).toEqual([
+      '19–25 Oct 2026',
+      '5–11 Oct 2026',
+      '28 Sep – 4 Oct 2026',
+    ]);
+    expect(groups.map((g) => ids(g.rows))).toEqual([['blocks'], ['new'], ['old']]);
+    expect(ids(completedGroups(rows, 'nothing').flatMap((g) => g.rows))).toEqual([]);
+  });
+
+  it('ORDER-05: progress counts main-list tasks in scope', () => {
+    expect(scopeProgress(rows, 'all', now)).toEqual({ done: 1, total: 3 });
   });
 });
 
