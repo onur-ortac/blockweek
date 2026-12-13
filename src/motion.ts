@@ -59,3 +59,28 @@ export function takeSettleOffset(entryId: string, left: number, top: number) {
   settle = ids.size === 0 ? null : { ...settle, entryIds: ids };
   return offset;
 }
+
+/**
+ * FX-01 / FX-03: the completion fill. Runs after the data write (FX-02) on the
+ * elements that show the item the user ticked (`data-fx` = `task:<id>` or
+ * `entry:<id>`). Bulk changes, undo and other tabs never call it.
+ */
+export function playCompletionFx(key: string): void {
+  if (typeof window === 'undefined') return;
+  requestAnimationFrame(() => {
+    const els = document.querySelectorAll<HTMLElement>(`[data-fx="${CSS.escape(key)}"]`);
+    const ms = (prefersReducedMotion() ? durationMs('fast') : fxDuration()) + 50;
+    els.forEach((el) => {
+      el.classList.remove('fx-complete');
+      void el.offsetWidth; // restart if it is still playing
+      el.classList.add('fx-complete');
+      window.setTimeout(() => el.classList.remove('fx-complete'), ms);
+    });
+  });
+}
+
+function fxDuration(): number {
+  return parseDuration(
+    getComputedStyle(document.documentElement).getPropertyValue('--duration-fx'),
+  );
+}

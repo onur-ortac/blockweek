@@ -9,7 +9,7 @@ import { useOverlayStore } from '../../store/overlayStore';
 import { useUiStore } from '../../store/uiStore';
 import { CATEGORY_DOT, PRIORITY_LABEL, PRIORITY_ORDER } from '../categoryStyles';
 import { STATUS_ORDER, STATUS_STYLES } from '../statusStyles';
-import { btn, focusRing, iconBtn, input, popoverContent } from '../ui/styles';
+import { btn, btnGhost, focusRing, iconBtn, input, popoverContent } from '../ui/styles';
 
 export const SEARCH_ID = 'task-search';
 
@@ -34,11 +34,11 @@ function Option({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-zinc-800">
+    <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-fill">
       <Checkbox.Root
         checked={checked}
         onCheckedChange={onChange}
-        className={`flex size-4 items-center justify-center rounded border border-zinc-500 bg-zinc-900 data-[state=checked]:border-indigo-400 data-[state=checked]:bg-indigo-500 ${focusRing}`}
+        className={`flex size-4 items-center justify-center rounded border border-line-2 bg-surface data-[state=checked]:border-indigo-400 data-[state=checked]:bg-indigo-500 ${focusRing}`}
       >
         <Checkbox.Indicator>
           <Check className="size-3 text-white" strokeWidth={3} />
@@ -52,11 +52,17 @@ function Option({
 function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="mb-2">
-      <legend className="mb-0.5 text-xs font-medium text-zinc-400">{title}</legend>
+      <legend className="mb-0.5 text-xs font-medium text-fg-3">{title}</legend>
       {children}
     </fieldset>
   );
 }
+
+/** LOOK-03: a segmented control; the chosen segment is a raised surface. */
+const viewSegment = (active: boolean) =>
+  `motion-fast press inline-flex size-7 items-center justify-center rounded-md ${focusRing} ${
+    active ? 'bg-surface text-fg shadow-card' : 'text-fg-3 hover:text-fg'
+  }`;
 
 export function ListToolbar({
   query,
@@ -90,7 +96,7 @@ export function ListToolbar({
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative min-w-40 flex-1">
         <Search
-          className="pointer-events-none absolute top-2 left-2 size-4 text-zinc-500"
+          className="pointer-events-none absolute top-2 left-2.5 size-4 text-fg-4"
           aria-hidden
         />
         <input
@@ -125,7 +131,7 @@ export function ListToolbar({
       </label>
       <select
         id="task-sort"
-        className={`${input} w-auto!`}
+        className={`${btnGhost} cursor-pointer appearance-none`}
         value={sortBy}
         onChange={(e) => setSortBy(e.target.value as SortBy)}
       >
@@ -136,10 +142,10 @@ export function ListToolbar({
         ))}
       </select>
 
-      <div className="flex" role="group" aria-label="List view">
+      <div className="flex rounded-lg bg-fill p-0.5" role="group" aria-label="List view">
         <button
           type="button"
-          className={`${btn} rounded-r-none px-2 ${listView === 'flat' ? 'border-indigo-400 bg-indigo-500/20' : ''}`}
+          className={viewSegment(listView === 'flat')}
           aria-pressed={listView === 'flat'}
           aria-label="Flat list"
           title="Flat list"
@@ -149,7 +155,7 @@ export function ListToolbar({
         </button>
         <button
           type="button"
-          className={`${btn} -ml-px rounded-l-none px-2 ${listView === 'grouped' ? 'border-indigo-400 bg-indigo-500/20' : ''}`}
+          className={viewSegment(listView === 'grouped')}
           aria-pressed={listView === 'grouped'}
           aria-label="Group by category"
           title="Group by category"
@@ -160,7 +166,7 @@ export function ListToolbar({
       </div>
 
       <Popover.Root>
-        <Popover.Trigger className={`${btn} ${active ? 'border-indigo-400' : ''}`}>
+        <Popover.Trigger className={`${btnGhost} ${active ? 'text-accent hover:text-accent' : ''}`}>
           <Filter className="size-4" aria-hidden />
           Filters{active ? ` (${count})` : ''}
         </Popover.Trigger>
@@ -189,7 +195,7 @@ export function ListToolbar({
               ))}
               <button
                 type="button"
-                className="mt-1 text-xs text-zinc-400 underline hover:text-zinc-100"
+                className="mt-1 text-xs text-fg-3 underline hover:text-fg"
                 onClick={() => setManageOpen(true)}
               >
                 Manage categories…

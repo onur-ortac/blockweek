@@ -10,7 +10,7 @@ import { parseWeight, WEIGHT_PRESETS } from '../../domain/subtasks';
 import { useDataStore } from '../../store/dataStore';
 import { btn, focusRing, input, popoverContent } from '../ui/styles';
 
-export const subChip = `motion-fast press inline-flex shrink-0 items-center rounded-full border border-zinc-700 bg-zinc-900 px-1.5 py-px text-[11px] text-zinc-300 tabular-nums hover:bg-zinc-800 ${focusRing}`;
+export const subChip = `motion-fast press inline-flex shrink-0 items-center rounded-md px-1.5 py-px text-[11px] text-fg-3 tabular-nums hover:bg-fill hover:text-fg ${focusRing}`;
 
 /** SUB-04: presets (LIST-16) and free input; snapped to 15 minutes (DATA-08). */
 export function DurationEditor({
@@ -58,7 +58,7 @@ export function DurationEditor({
         }}
       />
       {invalid ? (
-        <p className="text-xs text-red-300" role="alert">
+        <p className="text-xs text-danger" role="alert">
           Use minutes (90) or hours (1h30, 1.5h, 45m).
         </p>
       ) : null}
@@ -119,9 +119,9 @@ export function WeightEditor({
         ) : null}
       </div>
       {parsed.ok ? (
-        <p className="text-xs text-zinc-400">How much of its task this subtask is.</p>
+        <p className="text-xs text-fg-3">How much of its task this subtask is.</p>
       ) : (
-        <p className="text-xs text-red-300" role="alert">
+        <p className="text-xs text-danger" role="alert">
           Use a whole number from 1 to 100.
         </p>
       )}

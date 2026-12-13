@@ -49,7 +49,7 @@ export function DeferDialog({
             value={until}
             onChange={(e) => setUntil(e.target.value)}
           />
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-fg-3">
             The deferral ends at 00:00 on that day. Leave empty to defer until you undefer it.
           </p>
         </div>

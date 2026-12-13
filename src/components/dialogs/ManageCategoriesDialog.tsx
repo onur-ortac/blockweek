@@ -30,7 +30,7 @@ function ColorSwatches({
           aria-checked={c === value}
           aria-label={c}
           title={c}
-          className={`size-5 rounded-full ${CATEGORY_DOT[c]} ${focusRing} ${c === value ? 'ring-2 ring-zinc-100 ring-offset-2 ring-offset-zinc-900' : ''}`}
+          className={`size-5 rounded-full ${CATEGORY_DOT[c]} ${focusRing} ${c === value ? 'ring-2 ring-fg ring-offset-2 ring-offset-surface' : ''}`}
           onClick={() => onChange(c)}
         />
       ))}
@@ -62,7 +62,7 @@ function CategoryRow({
   };
 
   return (
-    <li data-flip-key={category.id} className="rounded-lg border border-zinc-800 p-2">
+    <li data-flip-key={category.id} className="rounded-xl bg-fill/50 px-3 py-2">
       <div className="flex items-center gap-2">
         <input
           aria-label={`Name of ${category.name}`}
@@ -94,7 +94,7 @@ function CategoryRow({
         </button>
         <button
           type="button"
-          className={`${iconBtn} hover:text-red-300`}
+          className={`${iconBtn} hover:text-danger`}
           aria-label={`Delete ${category.name}`}
           onClick={onDelete}
         >
@@ -107,7 +107,7 @@ function CategoryRow({
           value={category.color}
           onChange={(color) => updateCategory(category.id, { color })}
         />
-        <span className="text-xs text-zinc-400">
+        <span className="text-xs text-fg-3">
           {taskCount} {taskCount === 1 ? 'task' : 'tasks'}
         </span>
       </div>
@@ -156,11 +156,11 @@ export function ManageCategoriesDialog() {
           ))}
         </ul>
         {sorted.length === 0 ? (
-          <p className="anim-fade-in mb-2 text-sm text-zinc-400">No categories yet.</p>
+          <p className="anim-fade-in mb-2 text-sm text-fg-3">No categories yet.</p>
         ) : null}
 
         <form
-          className="mt-3 flex flex-col gap-2 rounded-lg border border-dashed border-zinc-700 p-2"
+          className="mt-3 flex flex-col gap-2 rounded-lg border border-dashed border-line-2 p-2"
           onSubmit={(e) => {
             e.preventDefault();
             add();

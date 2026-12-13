@@ -218,7 +218,7 @@ function Overlay() {
   const onGrid = useDragStore((s) => s.preview !== null && s.preview.startMinute !== null);
   return (
     <div
-      className={`anim-lift pointer-events-none max-w-56 truncate rounded border border-l-4 border-indigo-400 bg-zinc-900/90 px-2 py-1 text-xs text-zinc-100 transition-opacity duration-[var(--duration-fast)] ${
+      className={`anim-lift pointer-events-none max-w-56 truncate rounded-lg border-l-[3px] border-indigo-400 bg-surface/90 px-2 py-1 text-xs text-fg shadow-pop backdrop-blur-xl transition-opacity duration-[var(--duration-fast)] ${
         onGrid ? 'opacity-0' : 'opacity-100'
       }`}
     >

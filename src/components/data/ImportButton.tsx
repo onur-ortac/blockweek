@@ -4,7 +4,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { toast } from 'sonner';
 import { formatSummary, parseImportFile } from '../../domain/io';
 import { ConfirmDialog } from '../ui/Modal';
-import { btn } from '../ui/styles';
+import { btnGhost } from '../ui/styles';
 import { importData } from './ioActions';
 
 type Pending = Extract<ReturnType<typeof parseImportFile>, { ok: true }>;
@@ -29,7 +29,7 @@ export function ImportButton() {
     <>
       <button
         type="button"
-        className={btn}
+        className={btnGhost}
         title="Import JSON"
         onClick={() => input.current?.click()}
       >

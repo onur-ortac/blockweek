@@ -92,7 +92,8 @@ export function SubRow({
         style={{ transform: CSS.Translate.toString(transform), transition }}
         data-flip-key={`sub:${entry.id}`}
         data-subrow-id={entry.id}
-        className={`group flex min-w-0 items-center gap-2 rounded-md border border-l-4 py-1 pr-1 pl-2 motion-fast ${style.stripe} ${style.tint} ${
+        data-fx={`entry:${entry.id}`}
+        className={`group relative flex min-w-0 items-center gap-2 rounded-lg border-l-2 py-1 pr-1 pl-2 motion-fast hover:bg-fill/60 ${style.stripe} ${
           draggable && !editing ? 'cursor-grab' : ''
         } ${isDragging ? 'opacity-40' : ''}`}
         aria-label={`${named}, ${style.label}`}
@@ -103,7 +104,7 @@ export function SubRow({
           label={`${done ? 'Untick' : 'Tick'} block ${named}`}
         />
         {number ? (
-          <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums" aria-hidden>
+          <span className="shrink-0 text-[11px] text-fg-3 tabular-nums" aria-hidden>
             {number}
           </span>
         ) : null}
@@ -131,12 +132,12 @@ export function SubRow({
           />
         ) : (
           <span
-            className={`min-w-0 flex-1 truncate text-xs strike-fade ${done ? 'is-done text-zinc-400' : 'text-zinc-200'}`}
+            className={`min-w-0 flex-1 truncate text-xs strike-fade ${done ? 'is-done text-fg-3' : 'text-fg'}`}
             title="Double-click to name this subtask"
             onDoubleClick={startEditing}
           >
             {entry.label !== null ? (
-              <span className={done ? '' : 'font-medium text-zinc-100'}>{entry.label} · </span>
+              <span className={done ? '' : 'font-medium text-fg'}>{entry.label} · </span>
             ) : null}
             {formatEntryLabel(entry)}
           </span>
@@ -164,7 +165,7 @@ export function SubRow({
                   ? 'No weight set. Set weight'
                   : `Weight ${entry.weight} %. Edit`
               }
-              className={entry.weight === null ? 'hover-fade text-zinc-400' : ''}
+              className={entry.weight === null ? 'hover-fade text-fg-3' : ''}
               chip={entry.weight === null ? '%' : `${entry.weight} %`}
             >
               {(close) => <WeightEditor entry={entry} onDone={close} />}

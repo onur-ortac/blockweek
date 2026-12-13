@@ -75,7 +75,7 @@ export function BlockMenu({
             Convert to all-day
           </ContextMenu.Item>
         ) : null}
-        <ContextMenu.Separator className="my-1 h-px bg-zinc-800" />
+        <ContextMenu.Separator className="my-1 h-px bg-fill" />
         <ContextMenu.Item className={menuItem} onSelect={() => goToTask(task.id)}>
           Go to task
         </ContextMenu.Item>
@@ -85,9 +85,9 @@ export function BlockMenu({
         >
           {deferred ? 'Undefer task' : 'Defer task…'}
         </ContextMenu.Item>
-        <ContextMenu.Separator className="my-1 h-px bg-zinc-800" />
+        <ContextMenu.Separator className="my-1 h-px bg-fill" />
         <ContextMenu.Item
-          className={`${menuItem} text-red-300 data-[highlighted]:text-red-200`}
+          className={`${menuItem} text-danger data-[highlighted]:text-danger`}
           onSelect={() => deleteEntryAndDeselect(entry.id)}
         >
           Delete

@@ -2,7 +2,7 @@
 import { DropdownMenu } from 'radix-ui';
 import { MoreHorizontal } from 'lucide-react';
 import { useRef } from 'react';
-import { iconBtn, menuContent, menuItem } from '../ui/styles';
+import { cardReveal, iconBtn, menuContent, menuItem } from '../ui/styles';
 
 export type RowAction =
   | 'details'
@@ -45,7 +45,10 @@ export function RowMenu({
   };
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger className={iconBtn} aria-label={`Actions for ${title}`}>
+      <DropdownMenu.Trigger
+        className={`${iconBtn} ${cardReveal}`}
+        aria-label={`Actions for ${title}`}
+      >
         <MoreHorizontal className="size-4" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -88,7 +91,7 @@ export function RowMenu({
             Archive
           </DropdownMenu.Item>
           <DropdownMenu.Item
-            className={`${menuItem} text-red-300 data-[highlighted]:text-red-200`}
+            className={`${menuItem} text-danger data-[highlighted]:text-danger`}
             onSelect={() => select('delete')}
           >
             Delete

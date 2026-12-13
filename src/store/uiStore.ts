@@ -12,8 +12,10 @@ import {
   type ListScope,
   type ListView,
   type SortBy,
+  type ThemePreference,
   type UiState,
 } from '../domain/schema';
+import { toggledTheme } from '../domain/theme';
 import {
   browserStorage,
   createMemoryStorage,
@@ -49,6 +51,10 @@ export interface UiActions {
   setListScope: (scope: ListScope) => void;
   /** ORDER-08 */
   setLeftTab: (tab: LeftTab) => void;
+  /** THEME-04 */
+  setTheme: (theme: ThemePreference) => void;
+  /** THEME-04: one click flips what is shown now and remembers it. */
+  toggleTheme: (systemPrefersDark: boolean) => void;
 }
 
 export type UiStoreState = UiState & UiActions;
@@ -93,6 +99,9 @@ export function createUiStore(storage?: Storage) {
         toggleBlockDetails: () => set((s) => ({ blockDetails: !s.blockDetails })),
         setListScope: (listScope) => set({ listScope }),
         setLeftTab: (leftTab) => set({ leftTab }),
+        setTheme: (theme) => set({ theme }),
+        toggleTheme: (systemPrefersDark) =>
+          set((s) => ({ theme: toggledTheme(s.theme, systemPrefersDark) })),
       }),
       {
         name: UI_KEY,
@@ -114,6 +123,7 @@ export function createUiStore(storage?: Storage) {
           blockDetails: s.blockDetails,
           listScope: s.listScope,
           leftTab: s.leftTab,
+          theme: s.theme,
         }),
         merge: (persisted, current) => ({ ...current, ...parseUiState(persisted) }),
       },

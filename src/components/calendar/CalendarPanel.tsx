@@ -48,18 +48,16 @@ function DayHeader({ date }: { date: string }) {
   const { weekday, day } = formatDayHeader(date);
   return (
     <div
-      className={`flex items-center justify-center gap-1.5 border-l border-zinc-800 px-2 py-2 text-[12px] ${
+      className={`flex items-center justify-center gap-1.5 border-l border-grid px-2 py-2.5 text-[12px] ${
         today ? 'bg-indigo-400/[0.06]' : ''
       }`}
       aria-current={today ? 'date' : undefined}
       aria-label={formatDayLabel(date)}
     >
-      <span className={today ? 'text-indigo-300' : past ? 'text-zinc-500' : 'text-zinc-400'}>
-        {weekday}
-      </span>
+      <span className={today ? 'text-accent' : past ? 'text-fg-4' : 'text-fg-3'}>{weekday}</span>
       <span
         className={`min-w-[1.5rem] rounded-md px-1 py-px text-center font-medium tabular-nums ${
-          today ? 'bg-indigo-500 text-white' : past ? 'text-zinc-400' : 'text-zinc-200'
+          today ? 'bg-indigo-500 text-white' : past ? 'text-fg-3' : 'text-fg'
         }`}
       >
         {day}
@@ -104,7 +102,7 @@ function DropGhost({ date }: { date: string }) {
     <div
       aria-hidden
       data-testid="drop-ghost"
-      className="anim-fade-in pointer-events-none absolute inset-x-0.5 z-10 overflow-hidden rounded border-2 border-dashed border-indigo-400 bg-indigo-400/15 px-1 font-mono text-[11px] text-indigo-200"
+      className="anim-fade-in pointer-events-none absolute inset-x-0.5 z-10 overflow-hidden rounded border-2 border-dashed border-indigo-400 bg-indigo-400/15 px-1 text-[11px] text-accent tabular-nums"
       style={{ top: blockTop(preview.startMinute), height: blockHeight(preview.duration) }}
     >
       {formatTimeRange(preview.startMinute, preview.duration)}
@@ -113,7 +111,7 @@ function DropGhost({ date }: { date: string }) {
 }
 
 const gridLines = {
-  backgroundImage: 'linear-gradient(to bottom, rgb(39 39 42) 1px, transparent 1px)',
+  backgroundImage: 'linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px)',
   backgroundSize: `100% ${HOUR_PX}px`,
 };
 
@@ -125,7 +123,7 @@ const HourColumn = memo(
     return (
       <div
         ref={setNodeRef}
-        className={`relative border-l border-zinc-800 ${today ? 'bg-indigo-400/[0.04]' : ''}`}
+        className={`relative border-l border-grid ${today ? 'bg-indigo-400/[0.04]' : ''}`}
         style={{ height: GRID_HEIGHT_PX, ...gridLines }}
         data-date={day.date}
         data-zone="grid"
@@ -149,7 +147,7 @@ const AllDayCell = memo(
     return (
       <div
         ref={setNodeRef}
-        className={`flex min-h-24 flex-col gap-1 border-l border-zinc-800 p-1 ${isOver ? dropHighlight : today ? 'bg-indigo-400/[0.04]' : ''}`}
+        className={`flex min-h-24 flex-col gap-1 border-l border-grid p-1 ${isOver ? dropHighlight : today ? 'bg-indigo-400/[0.04]' : ''}`}
         data-date={day.date}
         data-zone="all-day"
       >
@@ -170,7 +168,7 @@ const ChipColumn = memo(
     return (
       <div
         ref={setNodeRef}
-        className={`flex flex-col gap-1 border-l border-zinc-800 p-1 ${isOver ? dropHighlight : today ? 'bg-indigo-400/[0.04]' : ''}`}
+        className={`flex flex-col gap-1 border-l border-grid p-1 ${isOver ? dropHighlight : today ? 'bg-indigo-400/[0.04]' : ''}`}
         data-date={day.date}
         data-zone="day"
       >
@@ -228,19 +226,19 @@ export function CalendarPanel() {
     <section
       ref={flipRoot}
       aria-label="Calendar"
-      className="relative flex h-full min-h-0 min-w-0 flex-col border-l border-zinc-800"
+      className="relative flex h-full min-h-0 min-w-0 flex-col border-l border-line"
     >
       {weekEmpty ? (
         <p
           data-testid="empty-week"
-          className="anim-fade-in pointer-events-none absolute inset-x-0 top-1/2 z-30 mx-auto w-fit max-w-xs -translate-y-1/2 rounded-lg border border-zinc-800 bg-zinc-900/95 px-4 py-3 text-center text-sm text-zinc-300"
+          className="anim-fade-in pointer-events-none absolute inset-x-0 top-1/2 z-30 mx-auto w-fit max-w-xs -translate-y-1/2 rounded-xl bg-surface/90 px-4 py-3 text-center text-sm text-fg-2 shadow-pop backdrop-blur-xl"
         >
           Nothing planned this week. Drag a task here to block time.
         </p>
       ) : null}
       <div
         key={`head-${week}`}
-        className={`grid ${COLUMNS} overflow-y-hidden border-b border-zinc-800 ${GUTTER} ${nav.anim === 'view-in' ? '' : nav.anim}`}
+        className={`grid ${COLUMNS} overflow-y-hidden border-b border-grid ${GUTTER} ${nav.anim === 'view-in' ? '' : nav.anim}`}
         role="row"
       >
         <div />
@@ -256,10 +254,10 @@ export function CalendarPanel() {
             key={`allday-${week}`}
             ref={allDayInner}
             data-flip-clip=""
-            className={`grid ${COLUMNS} max-h-[35vh] min-h-24 overflow-y-auto border-b border-zinc-800 ${GUTTER} ${nav.anim}`}
+            className={`grid ${COLUMNS} max-h-[35vh] min-h-24 overflow-y-auto border-b border-grid ${GUTTER} ${nav.anim}`}
             aria-label="All-day"
           >
-            <div className="pt-1.5 pr-2 text-right text-[10.5px] font-medium text-zinc-500">
+            <div className="pt-1.5 pr-2 text-right text-[10.5px] font-medium text-fg-4">
               All day
             </div>
             {days.map((d) => (
@@ -277,7 +275,7 @@ export function CalendarPanel() {
               {HOURS.slice(1).map((h) => (
                 <span
                   key={h}
-                  className="absolute right-2 -translate-y-1/2 text-[10.5px] leading-none font-medium tracking-[0.01em] text-zinc-500 tabular-nums"
+                  className="absolute right-2 -translate-y-1/2 text-[10.5px] leading-none font-medium tracking-[0.01em] text-fg-4 tabular-nums"
                   style={{ top: h * HOUR_PX }}
                 >
                   {formatMinute(h * 60)}

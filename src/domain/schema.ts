@@ -153,6 +153,8 @@ export const statusSchema = z.enum([
 export const listScopeSchema = z.enum(['all', 'today']);
 /** ORDER-08 */
 export const leftTabSchema = z.enum(['tasks', 'completed']);
+/** THEME-04: `null` follows the system setting. */
+export const themeSchema = z.enum(['light', 'dark']).nullable();
 
 export const listViewSchema = z.enum(['flat', 'grouped']);
 export const sortBySchema = z.enum(['manual', 'priority', 'dueDate', 'created']);
@@ -187,12 +189,15 @@ export const uiStateSchema = z.object({
   listScope: listScopeSchema.default('all'),
   /** ORDER-08 */
   leftTab: leftTabSchema.default('tasks'),
+  /** THEME-04 */
+  theme: themeSchema.default(null),
 });
 
 export type Status = z.infer<typeof statusSchema>;
 export type ListView = z.infer<typeof listViewSchema>;
 export type ListScope = z.infer<typeof listScopeSchema>;
 export type LeftTab = z.infer<typeof leftTabSchema>;
+export type ThemePreference = z.infer<typeof themeSchema>;
 export type SortBy = z.infer<typeof sortBySchema>;
 export type Filters = z.infer<typeof filtersSchema>;
 export type UiState = z.infer<typeof uiStateSchema>;
@@ -221,4 +226,5 @@ export const defaultUiState = (): UiState => ({
   blockDetails: false,
   listScope: 'all',
   leftTab: 'tasks',
+  theme: null,
 });

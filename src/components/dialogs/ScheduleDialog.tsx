@@ -96,7 +96,7 @@ export function ScheduleDialog({
               >
                 <ChevronLeft className="size-4" />
               </button>
-              <span className="text-xs text-zinc-300">{formatWeekRange(week)}</span>
+              <span className="text-xs text-fg-2">{formatWeekRange(week)}</span>
               <button
                 type="button"
                 className={iconBtn}
@@ -118,7 +118,7 @@ export function ScheduleDialog({
                 onClick={() => setDate(d)}
               >
                 {formatDayLabel(d).slice(0, 3)}
-                <span className="text-zinc-400">{Number(d.slice(8))}</span>
+                <span className="text-fg-3">{Number(d.slice(8))}</span>
               </button>
             ))}
           </div>
@@ -157,18 +157,18 @@ export function ScheduleDialog({
           </div>
         </div>
         {invalid ? (
-          <p className="text-xs text-red-300" role="alert">
+          <p className="text-xs text-danger" role="alert">
             Use minutes (90) or hours (1h30, 1.5h, 45m).
           </p>
         ) : (
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-fg-3">
             Blocks are {formatDuration(normalizeDuration(minutes))} long (rounded up to 15 minutes).
           </p>
         )}
 
         <div>
           <label className={label} htmlFor="schedule-label">
-            Label <span className="font-normal text-zinc-500">(optional)</span>
+            Label <span className="font-normal text-fg-4">(optional)</span>
           </label>
           <input
             id="schedule-label"

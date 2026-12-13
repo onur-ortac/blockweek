@@ -13,26 +13,26 @@ export function CorruptDataScreen() {
   const newer = loadError?.reason === 'newer-version';
 
   return (
-    <div className="flex h-screen items-center justify-center bg-zinc-950 p-6 text-zinc-100">
+    <div className="flex h-screen items-center justify-center bg-canvas p-6 text-fg">
       <div
         role="alertdialog"
         aria-labelledby="corrupt-title"
         aria-describedby="corrupt-desc"
-        className="anim-fade-in w-full max-w-lg rounded-xl border border-zinc-700 bg-zinc-900 p-6 shadow-2xl"
+        className="anim-fade-in w-full max-w-lg rounded-2xl bg-surface p-6 shadow-pop"
       >
         <div className="flex items-center gap-2">
-          <AlertTriangle className="size-5 text-red-400" aria-hidden />
+          <AlertTriangle className="size-5 text-danger" aria-hidden />
           <h1 id="corrupt-title" className="text-lg font-semibold">
             {newer ? 'Saved data is from a newer version' : "Saved data can't be read"}
           </h1>
         </div>
-        <p id="corrupt-desc" className="mt-2 text-sm text-zinc-300">
+        <p id="corrupt-desc" className="mt-2 text-sm text-fg-2">
           {newer
             ? 'Your data was saved by a newer version of Blockweek. Open the latest version of the app, or export the raw data to keep a copy.'
             : 'Blockweek found data in this browser that it cannot read. It has not been changed. Export the raw data to keep a copy, or reset to start over.'}
         </p>
         {loadError ? (
-          <p className="mt-2 max-h-24 overflow-auto rounded bg-zinc-950 p-2 font-mono text-xs text-zinc-400">
+          <p className="mt-2 max-h-24 overflow-auto rounded bg-canvas p-2 font-mono text-xs text-fg-3">
             {loadError.message}
           </p>
         ) : null}

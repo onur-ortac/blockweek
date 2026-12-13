@@ -49,13 +49,13 @@ export function AppMenu() {
                 Restore pre-import backup…
               </DropdownMenu.Item>
             ) : null}
-            <DropdownMenu.Separator className="my-1 h-px bg-zinc-800" />
+            <DropdownMenu.Separator className="my-1 h-px bg-fill" />
             <DropdownMenu.Item
               className={`${menuItem} justify-between`}
               onSelect={() => setShortcutsOpen(true)}
             >
               Keyboard shortcuts
-              <kbd className="font-sans text-xs text-zinc-500">?</kbd>
+              <kbd className="font-sans text-xs text-fg-4">?</kbd>
             </DropdownMenu.Item>
             <DropdownMenu.Item className={menuItem} asChild>
               <a href={GITHUB_URL} target="_blank" rel="noreferrer">

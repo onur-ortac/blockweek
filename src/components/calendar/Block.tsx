@@ -211,7 +211,7 @@ function BlockImpl({ block, variant, slot }: Props) {
   }
 
   const titleClass = `strike-fade ${
-    done ? 'is-done text-zinc-400' : deferred ? 'text-zinc-400' : 'text-zinc-100'
+    done ? 'is-done text-fg-3' : deferred ? 'text-fg-3' : 'text-fg'
   }`;
 
   const body = (
@@ -223,13 +223,14 @@ function BlockImpl({ block, variant, slot }: Props) {
       aria-label={ariaLabel}
       aria-haspopup="dialog"
       data-entry-id={entry.id}
+      data-fx={`entry:${entry.id}`}
       data-flip-key={`entry:${entry.id}`}
       data-flip={timed ? 'presence' : undefined}
       style={position}
       onClick={open}
       onKeyDown={onKeyDown}
       onContextMenu={() => select(entry.id)}
-      className={`group cursor-pointer overflow-hidden rounded-[5px] border border-l-[3px] bg-zinc-900 text-xs outline-none ${timed ? `block-glide ${resizing ? 'no-glide' : ''}` : 'motion-fast'} hover:border-zinc-700 focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
+      className={`group cursor-pointer overflow-hidden rounded-md border-l-[3px] bg-surface text-xs shadow-card outline-none ${timed ? `block-glide ${resizing ? 'no-glide' : ''}` : 'motion-fast'} hover-lift focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
         timed ? 'absolute' : 'relative'
       } ${selected ? 'outline-2 outline-indigo-400' : ''} ${isDragging ? 'opacity-40' : ''} ${
         resizing ? 'z-30 select-none' : ''
@@ -270,7 +271,7 @@ function BlockImpl({ block, variant, slot }: Props) {
 
       {/* CAL-12: hover controls */}
       <div
-        className="hover-reveal absolute top-0.5 right-0.5 flex items-center gap-1 rounded bg-zinc-900 p-0.5"
+        className="hover-reveal absolute top-0.5 right-0.5 flex items-center gap-1 rounded bg-surface p-0.5"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
       >
@@ -331,19 +332,17 @@ function BlockImpl({ block, variant, slot }: Props) {
             <Tooltip.Portal>
               <Tooltip.Content side="top" sideOffset={4} className={tooltipContent}>
                 <p className="font-medium">
-                  {block.number ? <span className="text-zinc-400">{block.number} </span> : null}
+                  {block.number ? <span className="text-fg-3">{block.number} </span> : null}
                   {entry.label ?? task.title}
                 </p>
-                {entry.label !== null ? <p className="text-zinc-300">{task.title}</p> : null}
-                <p className="text-zinc-300 tabular-nums">{formatEntryLabel(entry)}</p>
-                <p className="text-zinc-400">
+                {entry.label !== null ? <p className="text-fg-2">{task.title}</p> : null}
+                <p className="text-fg-2 tabular-nums">{formatEntryLabel(entry)}</p>
+                <p className="text-fg-3">
                   {formatDuration(entry.duration)} · {style.label}
                 </p>
-                {block.afterDue ? <p className="text-amber-300">After due date</p> : null}
+                {block.afterDue ? <p className="text-warn">After due date</p> : null}
                 {details && task.notes.trim() !== '' ? (
-                  <p className="mt-1 line-clamp-6 whitespace-pre-line text-zinc-300">
-                    {task.notes}
-                  </p>
+                  <p className="mt-1 line-clamp-6 whitespace-pre-line text-fg-2">{task.notes}</p>
                 ) : null}
               </Tooltip.Content>
             </Tooltip.Portal>
@@ -404,7 +403,7 @@ function BlockContent({
   const main = entry.label ?? task.title;
   const secondary = entry.label !== null ? task.title : null;
   const num = number ? (
-    <span className="shrink-0 text-[11px] leading-4 font-normal text-zinc-400 tabular-nums">
+    <span className="shrink-0 text-[11px] leading-4 font-normal text-fg-3 tabular-nums">
       {number}
     </span>
   ) : null;
@@ -417,7 +416,7 @@ function BlockContent({
       : chipTime(entry);
   const warn = afterDue ? (
     <TriangleAlert
-      className="size-3 shrink-0 self-center text-amber-300"
+      className="size-3 shrink-0 self-center text-warn"
       aria-label="After due date"
       role="img"
     />
@@ -429,7 +428,7 @@ function BlockContent({
     return (
       <div className={`flex h-full min-w-0 items-center gap-1.5 ${timed ? 'px-1.5' : 'px-2 py-1'}`}>
         {!timed && time ? (
-          <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">{time}</span>
+          <span className="shrink-0 text-[11px] text-fg-3 tabular-nums">{time}</span>
         ) : null}
         {dot}
         {num}
@@ -437,7 +436,7 @@ function BlockContent({
           {main}
         </span>
         {start ? (
-          <span className="hidden shrink-0 text-[11px] text-zinc-400 tabular-nums @[7.5rem]:inline">
+          <span className="hidden shrink-0 text-[11px] text-fg-3 tabular-nums @[7.5rem]:inline">
             {start}
           </span>
         ) : null}
@@ -463,9 +462,9 @@ function BlockContent({
         {warn}
       </div>
       {secondary ? (
-        <span className="truncate text-[11px] leading-[14px] text-zinc-300">{secondary}</span>
+        <span className="truncate text-[11px] leading-[14px] text-fg-2">{secondary}</span>
       ) : null}
-      <span className="truncate text-[11px] leading-[14px] text-zinc-400 tabular-nums">
+      <span className="truncate text-[11px] leading-[14px] text-fg-3 tabular-nums">
         {time}
         {/* The duration joins the time once the block is wide enough. */}
         <span className={time ? 'hidden @[9.5rem]:inline' : ''}>
@@ -475,10 +474,10 @@ function BlockContent({
       </span>
       {details ? (
         <>
-          <span className={`${small} text-zinc-400`}>{style.label}</span>
+          <span className={`${small} text-fg-3`}>{style.label}</span>
           {category || task.priority ? (
             <span
-              className={`${small} flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-zinc-300`}
+              className={`${small} flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-fg-2`}
             >
               {category ? <span className="truncate">{category.name}</span> : null}
               {task.priority ? (
@@ -491,17 +490,17 @@ function BlockContent({
           ) : null}
           {task.dueDate ? (
             <span
-              className={`${small} ${task.dueDate < today && entry.completedAt === null ? 'text-red-300' : 'text-zinc-400'}`}
+              className={`${small} ${task.dueDate < today && entry.completedAt === null ? 'text-danger' : 'text-fg-3'}`}
             >
               Due {formatDayLabel(task.dueDate)}
             </span>
           ) : null}
           {task.tags.length > 0 ? (
-            <span className={`${small} break-words text-zinc-400`}>{task.tags.join(' · ')}</span>
+            <span className={`${small} break-words text-fg-3`}>{task.tags.join(' · ')}</span>
           ) : null}
           {task.notes.trim() !== '' ? (
             <span
-              className={`${small} mt-0.5 border-t border-zinc-800 pt-1 whitespace-pre-line text-zinc-300`}
+              className={`${small} mt-0.5 border-t border-line pt-1 whitespace-pre-line text-fg-2`}
             >
               {task.notes}
             </span>

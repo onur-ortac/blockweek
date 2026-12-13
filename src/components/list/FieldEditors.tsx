@@ -37,13 +37,13 @@ function NewCategoryRow({ onCreate }: { onCreate: (name: string, color: Category
     setColor(null);
   };
   return (
-    <div className="mt-1 border-t border-zinc-800 px-1 pt-2">
+    <div className="mt-1 border-t border-line px-1 pt-2">
       <div className="flex items-center gap-2">
         <span className={`size-2.5 shrink-0 rounded-full ${CATEGORY_DOT[shown]}`} aria-hidden />
         <input
           aria-label="New category name"
           placeholder="New category"
-          className="min-w-0 flex-1 bg-transparent py-1 text-sm text-zinc-100 outline-none placeholder:text-zinc-500"
+          className="min-w-0 flex-1 bg-transparent py-1 text-sm text-fg outline-none placeholder:text-fg-4"
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
@@ -74,7 +74,7 @@ function NewCategoryRow({ onCreate }: { onCreate: (name: string, color: Category
               aria-checked={c === shown}
               aria-label={c}
               title={c}
-              className={`size-3.5 rounded-full ${CATEGORY_DOT[c]} ${focusRing} ${c === shown ? 'ring-2 ring-zinc-200 ring-offset-2 ring-offset-zinc-900' : ''}`}
+              className={`size-3.5 rounded-full ${CATEGORY_DOT[c]} ${focusRing} ${c === shown ? 'ring-2 ring-fg ring-offset-2 ring-offset-surface' : ''}`}
               onClick={() => setColor(c)}
             />
           ))}
@@ -101,8 +101,8 @@ export function CategoryList({
       <ul className="flex flex-col" aria-label="Category">
         <li>
           <button type="button" className={pickRow} onClick={() => onPick(null)}>
-            <span className="flex items-center gap-2 text-zinc-400">
-              <span className="size-2.5 rounded-full border border-zinc-600" aria-hidden />
+            <span className="flex items-center gap-2 text-fg-3">
+              <span className="size-2.5 rounded-full border border-line-2" aria-hidden />
               Uncategorized
             </span>
             {value === null ? <Check className="size-4" aria-label="Selected" /> : null}
@@ -127,7 +127,7 @@ export function CategoryList({
       {categories.length > 0 ? (
         <button
           type="button"
-          className={`${pickRow} mt-1 text-xs text-zinc-400`}
+          className={`${pickRow} mt-1 text-xs text-fg-3`}
           onClick={() => setManageOpen(true)}
         >
           Edit categories and colours…
@@ -177,7 +177,7 @@ export function PriorityPicker({
     <ul className="flex flex-col" aria-label="Priority">
       <li>
         <button type="button" className={pickRow} onClick={() => pick(null)}>
-          <span className="text-zinc-300">None</span>
+          <span className="text-fg-2">None</span>
           {task.priority === null ? <Check className="size-4" aria-label="Selected" /> : null}
         </button>
       </li>
@@ -281,7 +281,7 @@ export function EstimateField({
         ) : null}
       </div>
       {invalid ? (
-        <p className="text-xs text-red-300" role="alert">
+        <p className="text-xs text-danger" role="alert">
           Use minutes (90) or hours (1h30, 1.5h, 45m).
         </p>
       ) : null}
@@ -324,12 +324,12 @@ export function TagsField({ task }: { task: TaskField & Pick<Task, 'tags'> }) {
           {task.tags.map((tag) => (
             <li
               key={tag}
-              className="flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800 py-0.5 pr-1 pl-2 text-xs"
+              className="flex items-center gap-1 rounded-full border border-line-2 bg-fill py-0.5 pr-1 pl-2 text-xs"
             >
               {tag}
               <button
                 type="button"
-                className={`rounded-full p-0.5 text-zinc-400 hover:text-zinc-100 ${focusRing}`}
+                className={`rounded-full p-0.5 text-fg-3 hover:text-fg ${focusRing}`}
                 aria-label={`Remove tag ${tag}`}
                 onClick={() => updateTask(task.id, { tags: task.tags.filter((t) => t !== tag) })}
               >
@@ -385,12 +385,12 @@ export function CategoryButton({
             aria-hidden
           />
         ) : (
-          <span className="size-2.5 shrink-0 rounded-full border border-zinc-600" aria-hidden />
+          <span className="size-2.5 shrink-0 rounded-full border border-line-2" aria-hidden />
         )}
-        <span className={`min-w-0 flex-1 truncate ${current ? '' : 'text-zinc-400'}`}>
+        <span className={`min-w-0 flex-1 truncate ${current ? '' : 'text-fg-3'}`}>
           {current?.name ?? 'Uncategorized'}
         </span>
-        <ChevronDown className="size-3.5 shrink-0 text-zinc-500" aria-hidden />
+        <ChevronDown className="size-3.5 shrink-0 text-fg-4" aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className={popoverContent} sideOffset={4} align="start">

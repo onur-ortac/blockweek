@@ -17,7 +17,7 @@ import { STATUS_STYLES } from '../statusStyles';
 import { TaskStatusMenu } from '../StatusMenu';
 import { Collapse } from '../ui/Collapse';
 import { ConfirmDialog } from '../ui/Modal';
-import { iconBtn, popoverContent, tooltipContent } from '../ui/styles';
+import { cardReveal, iconBtn, popoverContent, tooltipContent } from '../ui/styles';
 import { TaskChips } from './Chips';
 import { DetailsContent } from './DetailsContent';
 import { InlineTitle } from './InlineTitle';
@@ -43,27 +43,27 @@ function WeightBar({ row, indent }: { row: TaskRow; indent: string }) {
   const full = weighted.percent >= 100 - 1e-9;
   const total = Math.round(weighted.total);
   return (
-    <div className={`mt-1.5 flex items-center gap-2 ${indent}`}>
+    <div className={`mt-2 flex items-center gap-2 ${indent}`}>
       <div
         role="progressbar"
         aria-label={`Weighted progress of ${row.task.title}`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-800"
+        className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-fill"
       >
         <div
           className={`motion-base h-full rounded-full ${full ? 'bg-green-500' : 'bg-[#D4A017]'}`}
           style={{ width: `${weighted.percent}%`, transitionProperty: 'width, background-color' }}
         />
       </div>
-      <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">{percent} %</span>
+      <span className="shrink-0 text-[11px] text-fg-3 tabular-nums">{percent} %</span>
       {weighted.mismatch ? (
         <Tooltip.Root>
           <Tooltip.Trigger asChild>
             <span
               tabIndex={0}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-500/60 px-1.5 py-px text-[11px] text-amber-300 tabular-nums"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-px text-[11px] text-warn tabular-nums"
             >
               <AlertTriangle className="size-3" aria-hidden />
               Weights: {total} %
@@ -161,17 +161,15 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
           ref={setNodeRef}
           data-task-id={task.id}
           data-flip-key={`task:${task.id}`}
+          data-fx={`task:${task.id}`}
           style={{ transform: CSS.Transform.toString(transform), transition }}
           aria-label={`${task.title}, ${style.label}${row.number !== null && !completed ? `, number ${row.number}` : ''}${row.isNext && !completed ? ', next up' : ''}`}
-          className={`rounded-lg border border-l-4 px-2 py-2 motion-fast ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : row.isNext && !completed ? 'ring-1 ring-indigo-400/70' : ''}`}
+          className={`group/card relative rounded-xl border-l-[3px] bg-surface py-3 pr-2 pl-2 shadow-card motion-fast ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : row.isNext && !completed ? 'ring-1 ring-indigo-400/60' : ''}`}
         >
           <div className="flex items-center gap-2">
             {/* ORDER-01: the derived order number. */}
             {completed ? null : (
-              <span
-                className={`w-5 shrink-0 text-right text-xs tabular-nums ${done ? 'text-zinc-500' : 'text-zinc-400'}`}
-                aria-hidden
-              >
+              <span className="w-5 shrink-0 text-right text-xs text-fg-4 tabular-nums" aria-hidden>
                 {row.number ?? ''}
               </span>
             )}
@@ -181,7 +179,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
               <button
                 type="button"
                 ref={setActivatorNodeRef}
-                className={`${iconBtn} size-5 shrink-0 cursor-grab touch-none`}
+                className={`${iconBtn} ${cardReveal} size-5 shrink-0 cursor-grab touch-none`}
                 aria-label={
                   reorderEnabled ? `Drag ${task.title}` : `Drag ${task.title} to the calendar`
                 }
@@ -220,10 +218,10 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
 
             <InlineTitle
               task={task}
-              className={`min-w-0 flex-1 truncate text-sm strike-fade ${done ? 'is-done text-zinc-400' : deferred ? 'text-zinc-400' : 'text-zinc-100'}`}
+              className={`min-w-0 flex-1 truncate text-sm font-medium strike-fade ${done ? 'is-done text-fg-3' : deferred ? 'text-fg-3' : 'text-fg'}`}
             />
             {row.isNext && !completed ? (
-              <span className="shrink-0 rounded-full bg-indigo-500/20 px-1.5 py-px text-[11px] font-medium text-indigo-300">
+              <span className="shrink-0 rounded-full bg-indigo-500/15 px-2 py-px text-[11px] font-medium text-accent">
                 Next
               </span>
             ) : null}
@@ -244,7 +242,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
           </div>
 
           <div
-            className={`mt-1.5 flex flex-wrap items-center gap-1.5 ${completed ? 'pl-[3.25rem]' : 'pl-[5rem]'}`}
+            className={`mt-1 -ml-1.5 flex flex-wrap items-center gap-x-1 ${completed ? 'pl-[3.25rem]' : 'pl-[5rem]'}`}
           >
             <TaskChips row={row} category={category} now={now} />
           </div>
@@ -257,7 +255,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
               strategy={verticalListSortingStrategy}
             >
               <ul
-                className={`mt-2 ml-[1.75rem] flex min-w-0 flex-col gap-1`}
+                className={`mt-3 ml-[1.75rem] flex min-w-0 flex-col gap-1`}
                 aria-label={`Subtasks of ${task.title}`}
               >
                 {subRows.map((s) => (

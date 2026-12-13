@@ -12,6 +12,7 @@ import { useDataStore } from '../store/dataStore';
 import { useFocusStore } from '../store/focusStore';
 import { useUiStore } from '../store/uiStore';
 import { useWeekStore } from '../store/weekStore';
+import { playCompletionFx } from '../motion';
 
 const data = () => useDataStore.getState();
 
@@ -25,6 +26,9 @@ export function undoToast(message: string): void {
 
 export function toggleTask(id: string): void {
   const result = data().toggleTaskDone(id);
+  if (result && (result.kind === 'completed-task' || result.kind === 'completed-blocks')) {
+    playCompletionFx(`task:${id}`);
+  }
   if (result && (result.kind === 'completed-blocks' || result.kind === 'reopened-blocks')) {
     undoToast(describeToggle(result));
   }
@@ -52,7 +56,10 @@ export function deleteEntry(id: string): void {
 
 export function toggleEntry(id: string, done: boolean): void {
   if (done) data().untickEntry(id);
-  else data().tickEntry(id);
+  else {
+    data().tickEntry(id);
+    playCompletionFx(`entry:${id}`);
+  }
 }
 
 export function archiveTasks(ids: readonly string[]): void {

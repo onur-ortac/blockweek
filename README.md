@@ -18,7 +18,7 @@ Task list and weekly time-blocking calendar in one page. A task lives once in th
 - **List tools:** priorities, due dates, estimates, search, filters, sorting, grouped view, a Completed tab grouped by week, and Archive.
 - **Undo and redo** (20 steps) for every change.
 - **Data safety:** JSON export and import with validation, a pre-import backup, a backup reminder, and clear storage-error handling.
-- Dark theme, soft motion that respects `prefers-reduced-motion`, and a layout that stacks on narrow windows.
+- Light and dark themes (follows the system until you pick one with the sun/moon button), calm spring motion that respects `prefers-reduced-motion`, and a layout that stacks on narrow windows.
 
 ## Keyboard shortcuts
 
