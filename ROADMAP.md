@@ -17,8 +17,9 @@ Each milestone is one Claude Code session, one branch and one PR. A milestone is
 | M6        | `m6-polish`      | Empty states, a11y, responsive stacking, README, release       |
 | M7        | `m7-prerelease-features` | Status menu, own categories in place, readable blocks + Show details, hideable list, shortcuts dialog, favicon (rules marked "decided in M7" in SPEC.md) |
 | M8        | `m8-fluid-motion`        | Softer timings, items glide in place (FLIP), calendar block glides, All-Day growth, banner and view transitions (MOTION-12 … MOTION-14, rules marked "decided in M8" in SPEC.md) |
+| M7.5      | `m7-5-ui-light-mode`       | UI pass in the spirit of macOS (borderless surfaces, spacing, hierarchy, system font), light mode with one-click switch, spring motion, completion fill (sections 13.1–13.3, FX-01…04) |
 | M9        | `m9-labels-order-subtasks` | Subtask labels, execution order (1, 2, 1.1, 1.2), unscheduled subtasks, weights, Completed tab (v1.2, section 20.1–20.2) |
-| M10       | `m10-completion-progress`  | Electric power-down tick effect, day close, weekly/monthly progress view (v1.2, section 20.3–20.5) |
+| M10       | `m10-completion-progress`  | Optional sound, day close, weekly/monthly progress view (v1.2, section 20.3–20.5) |
 
 ---
 
@@ -269,15 +270,40 @@ Start in src/domain: the schemaVersion 2 migration, derived order and subtask nu
 
 ---
 
-## M10 — Completion feedback and progress
+## M7.5 — UI pass and light mode
 
-**Why:** finishing something should feel like progress. Confetti is not the style; the tick should look like an electric current running through the box and powering it down. Progress should also be visible per week and per month, not only per task.
+**Why:** two people found the UI a little cramped. The aim is the macOS feel of "fewer things that feel finished": more air, fewer lines, one clear focus per item, calm motion, and a light theme next to the dark one. Colours, status hues and the accent stay as they are. Done after M9 (it builds on it), numbered 7.5 because it revisits the M7/M8 look.
 
-**Scope:** FX-01…05, DAY-01…04 (EVT-13), PROG-01…07.
+**Scope:** THEME-01…05, LOOK-01…05, MOTION-01 / MOTION-04 / MOTION-15 / MOTION-16, FX-01…04 (moved here from M10), TECH-12, COLOR-01, DATA-12 (`theme`).
 
 **Done when**
-- Ticking a task, sub-row or block plays the power-down effect (~600 ms, SVG + CSS, no new dependency); bulk and undo changes do not animate everything; reduced motion shows only a short cross-fade.
-- Optional crackle sound via Web Audio, off by default, toggle in the app menu.
+- Every neutral colour comes from a theme token; no component uses fixed zinc classes. Light values pass WCAG AA for all text tokens on canvas, surface, fill and status tints.
+- A sun/moon button switches light and dark with one click; the first visit follows the system setting live; the choice persists and applies before the first paint (no flash).
+- Cards, blocks, chips, toolbar buttons, dialogs and menus are borderless and rounded; spacing follows 4/8/12/16/24; drag handle and `⋯` on task cards show on hover/focus.
+- One font family (system font, SF Pro on macOS); Geist packages removed.
+- Arrivals and moves use the spring easing; buttons give when pressed; blocks lift on hover; nothing animates continuously.
+- Completing a task, sub-row or block plays the completion fill once; bulk changes and undo do not; reduced motion keeps only a short fade.
+- Floating layers use a light blur; the top bar stays opaque.
+- Unit tests for theme resolution and the stored preference; Playwright: system light → switch to dark → reload stays dark. Lint, typecheck, tests, e2e and build green.
+
+**Prompt**
+
+```
+Read CLAUDE.md and SPEC.md sections 12, 13 (13.1–13.3), 20.3 and DATA-12. Implement milestone M7.5 from ROADMAP.md on branch m7-5-ui-light-mode.
+
+Start with the colour tokens and the light/dark switch, then the look (borderless surfaces, spacing, hierarchy, hover controls, system font), then motion (spring easing, press and lift feedback, completion fill), and finally the blur on floating layers. Keep every colour hue as it is. Commit in logical steps. Finish with all checks green and open a PR with before/after screenshots.
+```
+
+---
+
+## M10 — Completion feedback and progress
+
+**Why:** finishing something should feel like progress. The completion fill itself (FX-01…04) shipped in M7.5; this milestone adds the optional sound, the day close and the progress view. Progress should also be visible per week and per month, not only per task.
+
+**Scope:** FX-05, DAY-01…04 (EVT-13), PROG-01…07.
+
+**Done when**
+- Optional soft tick sound via Web Audio (FX-05), off by default, toggle in the app menu; it plays together with the M7.5 completion fill.
 - "Today done ✓" toast once per day; End day summary with **Move remaining to tomorrow**; next-morning summary with **Move remaining to today**; both one undo step.
 - Progress view from the top bar with Week / Month toggle, summary numbers, stacked SVG bar chart and per-category table; `Week 12/20` strip in the calendar top bar.
 - Unit tests for EVT-13, the once-per-day logic and the range aggregation functions (including DST weeks and months that start mid-week). Playwright: End day → move to tomorrow → Undo.
@@ -286,5 +312,5 @@ Start in src/domain: the schemaVersion 2 migration, derived order and subtask nu
 ```
 Read CLAUDE.md and SPEC.md section 20.3-20.5, plus EVT-05, EVT-12, STATUS-13, DATA-03, DATA-05, COLOR-02, COLOR-05, section 3 and section 16. Implement milestone M10 from ROADMAP.md on branch m10-completion-progress.
 
-Put EVT-13, the once-per-day checks and the week/month aggregation functions in src/domain with tests first. Build the power-down tick effect as a reusable component using SVG and CSS keyframes only (transform, opacity, stroke-dashoffset), respecting prefers-reduced-motion; the data write happens before the effect. Add the optional Web Audio crackle (off by default), the Today done toast, the End day and next-morning summaries, then the Progress view, SVG chart, category table and week strip. No new dependencies. Show a short GIF of the effect in the PR. Finish with all checks green and open a PR.
+Put EVT-13, the once-per-day checks and the week/month aggregation functions in src/domain with tests first. Add the optional Web Audio sound (FX-05) next to the existing completion fill from M7.5, then the Today done toast, the End day and next-morning summaries, then the Progress view, SVG chart, category table and week strip. No new dependencies. Finish with all checks green and open a PR.
 ```
