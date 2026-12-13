@@ -161,9 +161,10 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
           ref={setNodeRef}
           data-task-id={task.id}
           data-flip-key={`task:${task.id}`}
+          data-fx={`task:${task.id}`}
           style={{ transform: CSS.Transform.toString(transform), transition }}
           aria-label={`${task.title}, ${style.label}${row.number !== null && !completed ? `, number ${row.number}` : ''}${row.isNext && !completed ? ', next up' : ''}`}
-          className={`group/card motion-lift rounded-xl border-l-[3px] bg-surface py-3 pr-2 pl-2 shadow-card ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : row.isNext && !completed ? 'ring-1 ring-indigo-400/60' : ''}`}
+          className={`group/card relative rounded-xl border-l-[3px] bg-surface py-3 pr-2 pl-2 shadow-card motion-fast ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : row.isNext && !completed ? 'ring-1 ring-indigo-400/60' : ''}`}
         >
           <div className="flex items-center gap-2">
             {/* ORDER-01: the derived order number. */}

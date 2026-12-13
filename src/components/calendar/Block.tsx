@@ -223,6 +223,7 @@ function BlockImpl({ block, variant, slot }: Props) {
       aria-label={ariaLabel}
       aria-haspopup="dialog"
       data-entry-id={entry.id}
+      data-fx={`entry:${entry.id}`}
       data-flip-key={`entry:${entry.id}`}
       data-flip={timed ? 'presence' : undefined}
       style={position}

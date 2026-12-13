@@ -36,6 +36,8 @@
   /* THEME-03: raised surfaces get a hairline instead of a border. */
   --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.03);
   --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 32px -8px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 16px -6px rgb(0 0 0 / 0.7);
+  --shadow-drag: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 32px -8px rgb(0 0 0 / 0.7);
 }
 
 :root,
@@ -66,6 +68,8 @@
   --color-bar: rgb(245 245 247 / 0.72);
   --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.05);
   --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.18);
+  --shadow-lift: 0 0 0 1px rgb(0 0 0 / 0.05), 0 6px 16px -6px rgb(0 0 0 / 0.2);
+  --shadow-drag: 0 0 0 1px rgb(0 0 0 / 0.06), 0 16px 32px -8px rgb(0 0 0 / 0.25);
 }
 
 body {
@@ -83,20 +87,80 @@ body {
   --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
   /* Moving and resizing in place (MOTION-12): starts a little slower, settles softly. */
   --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  /* MOTION-16: a damped spring (damping ratio 0.8, about 1.5 % overshoot) for things
+     that arrive, move or respond to touch. Colour and opacity keep the curves above. */
+  --ease-spring: linear(
+    0,
+    0.0352,
+    0.1205,
+    0.2319,
+    0.3526,
+    0.4712,
+    0.5808,
+    0.6775,
+    0.7597,
+    0.8274,
+    0.8815,
+    0.9235,
+    0.955,
+    0.9779,
+    0.9938,
+    1.0043,
+    1.0106,
+    1.0139,
+    1.0151,
+    1.0149,
+    1.0138,
+    1.0121,
+    1.0103,
+    1.0085,
+    1.0068,
+    1.0053,
+    1.004,
+    1.0029,
+    1
+  );
+  /* FX-01: the completion fill. */
+  --duration-fx: 620ms;
+}
+
+/* MOTION-16: browsers without linear() easing fall back to the soft curves. */
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: var(--ease-glide);
+  }
 }
 
 /* MOTION-04: colour transitions on hover/focus; never opacity or layout. */
 @utility motion-fast {
   transition-property:
     color, background-color, border-color, text-decoration-color, box-shadow, scale;
-  transition-duration: var(--duration-fast);
-  transition-timing-function: var(--ease-out-soft);
+  transition-duration:
+    var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast),
+    var(--duration-base), var(--duration-base);
+  transition-timing-function:
+    var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft),
+    var(--ease-out-soft), var(--ease-spring);
 }
 
-/* MOTION-04: buttons scale to 0.98 while pressed. */
+/* MOTION-04 / MOTION-16: buttons give a little while pressed and spring back. */
 @utility press {
   &:active:not(:disabled) {
-    scale: 0.98;
+    scale: 0.97;
+    transition-duration: 60ms;
+  }
+}
+
+/* MOTION-16: a calendar block lifts a little under the pointer and gives when pressed. */
+@utility hover-lift {
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: var(--shadow-lift);
+      z-index: 1;
+    }
+  }
+  &:active {
+    scale: 0.985;
   }
 }
 
@@ -114,8 +178,7 @@ body {
 
 @keyframes overlay-in {
   from {
-    opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
 }
 @keyframes fade-in {
@@ -130,14 +193,12 @@ body {
 }
 @keyframes dialog-in {
   from {
-    opacity: 0;
-    transform: scale(0.98);
+    transform: scale(0.97) translateY(4px);
   }
 }
 @keyframes drawer-in {
   from {
-    opacity: 0;
-    transform: translateX(16px);
+    transform: translateX(24px);
   }
 }
 @keyframes tick-pop {
@@ -170,7 +231,9 @@ body {
 .anim-overlay {
   transform-origin: var(--radix-popper-transform-origin);
   &[data-state='open'] {
-    animation: overlay-in var(--duration-base) var(--ease-out-soft);
+    animation:
+      overlay-in var(--duration-slow) var(--ease-spring),
+      fade-in var(--duration-base) var(--ease-out-soft);
   }
   &[data-state='closed'] {
     animation: fade-out calc(var(--duration-base) * 0.67) var(--ease-in-soft) forwards;
@@ -186,7 +249,9 @@ body {
 }
 .anim-dialog {
   &[data-state='open'] {
-    animation: dialog-in var(--duration-slow) var(--ease-out-soft);
+    animation:
+      dialog-in var(--duration-move) var(--ease-spring),
+      fade-in var(--duration-base) var(--ease-out-soft);
   }
   &[data-state='closed'] {
     animation: fade-out calc(var(--duration-slow) * 0.67) var(--ease-in-soft) forwards;
@@ -194,14 +259,16 @@ body {
 }
 .anim-drawer {
   &[data-state='open'] {
-    animation: drawer-in var(--duration-slow) var(--ease-out-soft);
+    animation:
+      drawer-in var(--duration-move) var(--ease-spring),
+      fade-in var(--duration-base) var(--ease-out-soft);
   }
   &[data-state='closed'] {
     animation: fade-out calc(var(--duration-slow) * 0.67) var(--ease-in-soft) forwards;
   }
 }
 .anim-tick {
-  animation: tick-pop var(--duration-base) var(--ease-out-soft);
+  animation: tick-pop var(--duration-slow) var(--ease-spring);
 }
 .anim-fade-in {
   animation: fade-in var(--duration-base) var(--ease-out-soft);
@@ -209,7 +276,7 @@ body {
 /* MOTION-05: the drag overlay lifts. */
 .anim-lift {
   scale: 1.02;
-  box-shadow: 0 12px 28px -6px rgb(0 0 0 / 0.6);
+  box-shadow: var(--shadow-drag);
 }
 .week-in-next {
   animation: week-in-next var(--duration-slow) var(--ease-out-soft);
@@ -218,7 +285,7 @@ body {
   animation: week-in-prev var(--duration-slow) var(--ease-out-soft);
 }
 .anim-settle {
-  animation: settle var(--duration-slow) var(--ease-glide);
+  animation: settle var(--duration-move) var(--ease-spring);
 }
 /* MOTION-14: grid on/off swaps the day columns with a plain cross-fade. */
 .view-in {
@@ -237,7 +304,8 @@ body {
     var(--duration-move);
   transition-timing-function:
     var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft),
-    var(--ease-out-soft), var(--ease-glide), var(--ease-glide), var(--ease-glide), var(--ease-glide);
+    var(--ease-out-soft), var(--ease-spring), var(--ease-spring), var(--ease-spring),
+    var(--ease-spring);
   /* CAL-13: resize stays 1:1 with the pointer. */
   &.no-glide {
     transition-property: color, background-color, border-color, text-decoration-color, box-shadow;
@@ -384,4 +452,42 @@ body {
 ::view-transition-new(root) {
   animation-duration: var(--duration-slow);
   animation-timing-function: var(--ease-out-soft);
+}
+
+/* FX-01: completing an item fills it once from its leading edge in the Done colour,
+   then the fill dissolves into the resting Done tint. Played by playCompletionFx(). */
+@keyframes fill-sweep {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  55% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+.fx-complete::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--color-green-500) 18%, transparent);
+  transform-origin: left center;
+  animation: fill-sweep var(--duration-fx) var(--ease-out-soft) forwards;
+}
+/* FX-04: reduced motion keeps only a short fade. */
+@media (prefers-reduced-motion: reduce) {
+  .fx-complete::after {
+    transform: none;
+    animation: fade-out var(--duration-fast) linear forwards;
+  }
+  .hover-lift:active {
+    scale: none;
+  }
 }
