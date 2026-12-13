@@ -123,4 +123,16 @@ describe('ui store', () => {
     const bad = { ...defaultUiState(), windowSizes: { details: { width: -1, height: 'x' } } };
     expect(parseUiState(bad)).toEqual(defaultUiState());
   });
+
+  it('MOB-02 / DATA-15: mobileTab defaults to the calendar, persists, and older states load', () => {
+    const storage = createMemoryStorage();
+    expect(createUiStore(storage).getState().mobileTab).toBe('calendar');
+    createUiStore(storage).getState().setMobileTab('tasks');
+    expect(createUiStore(storage).getState().mobileTab).toBe('tasks');
+    const older: Record<string, unknown> = { ...defaultUiState(), gridVisible: false };
+    delete older.mobileTab;
+    const parsed = parseUiState(older);
+    expect(parsed.gridVisible).toBe(false);
+    expect(parsed.mobileTab).toBe('calendar');
+  });
 });

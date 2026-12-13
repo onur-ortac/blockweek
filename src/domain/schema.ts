@@ -153,6 +153,8 @@ export const statusSchema = z.enum([
 export const listScopeSchema = z.enum(['all', 'today']);
 /** ORDER-08 */
 export const leftTabSchema = z.enum(['tasks', 'completed']);
+/** MOB-02 */
+export const mobileTabSchema = z.enum(['tasks', 'calendar']);
 /** THEME-04: `null` follows the system setting. */
 export const themeSchema = z.enum(['light', 'dark']).nullable();
 
@@ -209,12 +211,15 @@ export const uiStateSchema = z.object({
   quickAddPriority: prioritySchema.nullable().default(null),
   /** RESIZE-04 */
   windowSizes: windowSizesSchema.default({}),
+  /** MOB-02 */
+  mobileTab: mobileTabSchema.default('calendar'),
 });
 
 export type Status = z.infer<typeof statusSchema>;
 export type ListView = z.infer<typeof listViewSchema>;
 export type ListScope = z.infer<typeof listScopeSchema>;
 export type LeftTab = z.infer<typeof leftTabSchema>;
+export type MobileTab = z.infer<typeof mobileTabSchema>;
 export type ThemePreference = z.infer<typeof themeSchema>;
 export type SortBy = z.infer<typeof sortBySchema>;
 export type Filters = z.infer<typeof filtersSchema>;
@@ -250,4 +255,5 @@ export const defaultUiState = (): UiState => ({
   theme: null,
   quickAddPriority: null,
   windowSizes: {},
+  mobileTab: 'calendar',
 });

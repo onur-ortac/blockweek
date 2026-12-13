@@ -26,6 +26,15 @@ export const config = {
   resizeStepLarge: 64,
   /** RESIZE-07 / RESP-07: below this window width resizing is off. */
   resizeMinViewport: 640,
+  /** MOB-01: below this window width the phone layout applies (same limit as RESIZE-07). */
+  phoneMaxWidth: 640,
+  /** MOB-03: a phone day column is at least this wide, so a 360–390 px phone shows one day. */
+  phoneMinDayWidth: 180,
+  /** MOB-03: at most this many days side by side on a phone. */
+  phoneMaxDays: 3,
+  /** MOB-05: a touch drag starts after a long press that stays within the tolerance. */
+  touchDragDelayMs: 300,
+  touchDragTolerancePx: 8,
   /** RESIZE-03: default (and minimum) size of each resizable window, px. */
   windowDefaults: {
     details: { width: 320, height: 480 },
