@@ -4,7 +4,7 @@
 >
 > Every rule has a stable ID (e.g. `STATUS-04`, `DROP-07`). Code comments, tests and roadmap prompts reference rules by ID instead of restating them. When a rule changes, edit it here; never renumber an existing ID (retire it and add a new one instead).
 
-- **Spec version:** 1.0 (2026-12-06), pre-release additions decided in M7 (2026-12-07), v1.2 additions from daily use (section 20, 2026-12-12)
+- **Spec version:** 1.0 (2026-12-06), pre-release additions decided in M7 (2026-12-07), v1.2 additions from daily use (section 20, 2026-12-12), mobile and release preparation decided for M11 and M12 (sections 20.7–20.8, 2026-12-13)
 - **Status:** Approved for implementation.
 
 ---
@@ -17,8 +17,8 @@
 | PROD-02 | **Purpose:** task management combined with weekly time-blocking, in a single page.                                                                                                                                                               |
 | PROD-03 | **Core idea:** a task exists **once** in the task list and can become **many blocks** on the calendar. The sub-rows under a task in the list are another view of its calendar blocks, never separate data. List and calendar are always in sync. |
 | PROD-04 | Public on GitHub, **MIT** license.                                                                                                                                                                                                               |
-| PROD-05 | Everything is **English**: UI, code, comments, commits, README, docs. No i18n library.                                                                                                                                                           |
-| PROD-06 | Single route (`/`). Desktop first. Mobile is not a v1 priority (see LAYOUT-*).                                                                                                                                                                   |
+| PROD-05 | Everything is **English**: UI, code, comments, commits, README, docs. No i18n library. *(From M12: the UI is English and Turkish, without an i18n library; code and docs stay English, I18N-01.)*                                                                                                                                                           |
+| PROD-06 | Single route (`/`). Desktop first. Mobile is not a v1 priority (see LAYOUT-*). *(From M11: a light phone layout and touch support, section 20.7.)*                                                                                                                                                                   |
 | PROD-07 | All data stays in the user's browser (localStorage). No server, no account, no secrets in the repo. The data model is shaped so it can later move to Supabase.                                                                                   |
 
 ---
@@ -134,7 +134,7 @@ interface DataState {
 
 | ID      | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| DATA-12 | UI store fields: `gridVisible` (default `true`), `listView` (`'flat'` default \| `'grouped'`), `sortBy` (`'manual'` default \| `'priority'` \| `'dueDate'` \| `'created'`), `filters` (category ids, statuses, priorities, tags, `hideDeferred` default `false`), `collapsedGroups`, `collapsedTaskIds` (sub-rows), `completedSectionOpen` (default `false`), `lastExportAt`, `backupReminderSnoozedUntil`, `firstRunAt`, `sampleBannerDismissed`. **Added in M7:** `listPanelOpen` (default `true`, LAYOUT-07) and `blockDetails` (default `false`, CAL-17). Their schema defaults keep UI states stored before M7 valid, so no other preference is reset (DATA-15). **Added in M7.5:** `theme` (`'light'` \| `'dark'` \| `null`, default `null` = follow the system, THEME-04). *(From M9 also: `listScope`, `leftTab`, see section 20.)* **Added in M10:** `quickAddPriority` (`Priority \| null`, default `null`, PRIO-01) and `windowSizes` (default `{}`, RESIZE-04). Their schema defaults keep UI states stored before M10 valid (DATA-15). |
+| DATA-12 | UI store fields: `gridVisible` (default `true`), `listView` (`'flat'` default \| `'grouped'`), `sortBy` (`'manual'` default \| `'priority'` \| `'dueDate'` \| `'created'`), `filters` (category ids, statuses, priorities, tags, `hideDeferred` default `false`), `collapsedGroups`, `collapsedTaskIds` (sub-rows), `completedSectionOpen` (default `false`), `lastExportAt`, `backupReminderSnoozedUntil`, `firstRunAt`, `sampleBannerDismissed`. **Added in M7:** `listPanelOpen` (default `true`, LAYOUT-07) and `blockDetails` (default `false`, CAL-17). Their schema defaults keep UI states stored before M7 valid, so no other preference is reset (DATA-15). **Added in M7.5:** `theme` (`'light'` \| `'dark'` \| `null`, default `null` = follow the system, THEME-04). *(From M9 also: `listScope`, `leftTab`, see section 20.)* **Added in M10:** `quickAddPriority` (`Priority \| null`, default `null`, PRIO-01) and `windowSizes` (default `{}`, RESIZE-04). Their schema defaults keep UI states stored before M10 valid (DATA-15). **Added in M11:** `mobileTab` (`'tasks'` \| `'calendar'`, default `'calendar'`, MOB-02). **Added in M12:** `language` (`'en'` \| `'tr'` \| `null`, default `null` = follow the browser, I18N-03) and, if the optional tour is built, `tourDone` (default `false`, TOUR-01). Their schema defaults keep older UI states valid (DATA-15). |
 | DATA-13 | The search query is not persisted.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | DATA-14 | The displayed week lives in the URL (`?week=YYYY-MM-DD`, the Monday of that week). Missing or invalid → current week. Week navigation updates it with `history.replaceState`. The week navigation (← → Today, range) is live from M2 because list sub-rows depend on the displayed week (decided in M2). |
 
@@ -337,7 +337,7 @@ Archived tasks are excluded from the list and the calendar, so their status is o
 | DROP-08 | **Copy modifier:** holding **Alt/Option** at drop creates a copy instead of moving (copy is not done, not started, `actualMinutes = null`). Ctrl is not used (Ctrl+click is right-click on macOS).                                   |
 | DROP-09 | **End-of-day overflow:** a timed drop that would end after 24:00 is pulled back: `startMinute = 1440 − duration`; duration is kept. Resize stops at 24:00.                                                                           |
 | DROP-10 | Dropping a block onto the list is not supported in v1 (unschedule via Delete).                                                                                                                                                       |
-| DROP-11 | Right-click never starts a drag. Touch drag and touch context menus are disabled in v1. The pointer sensor ignores `pointerType === "touch"` (decided in M4a). |
+| DROP-11 | Right-click never starts a drag. Touch drag and touch context menus are disabled in v1. The pointer sensor ignores `pointerType === "touch"` (decided in M4a). *(From M11: touch drag starts with a long press, MOB-05; touch context menus stay off, MOB-07.)* |
 | DROP-12 | Completed rows (LIST-21) are not draggable. A Done task can still get new blocks via Alt-copy of an existing block; the task then reopens because its status is derived.                                                             |
 
 ---
@@ -394,10 +394,10 @@ Archived tasks are excluded from the list and the calendar, so their status is o
 
 | ID        | Rule                                                                                                                                                                                                                                          |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LAYOUT-01 | **Top bar.** Left: logo + "Blockweek". Center: ← → week navigation, Today, date range, "Copy week to next". Right: Grid toggle, Export JSON, Import JSON, `⋯` app menu. **Decided in M7:** a list-panel toggle (LAYOUT-07) comes before the logo; the right side adds **Show details** (CAL-17) after Grid. The logo is the lucide `CalendarRange` icon (ISC licence) in indigo-400; the same icon is the favicon (`public/favicon.svg`). |
+| LAYOUT-01 | **Top bar.** Left: logo + "Blockweek". Center: ← → week navigation, Today, date range, "Copy week to next". Right: Grid toggle, Export JSON, Import JSON, `⋯` app menu. **Decided in M7:** a list-panel toggle (LAYOUT-07) comes before the logo; the right side adds **Show details** (CAL-17) after Grid. The logo is the lucide `CalendarRange` icon (ISC licence) in indigo-400; the same icon is the favicon (`public/favicon.svg`). *(From M12: Blockweek's own "stairs" logo replaces the lucide icon, LOGO-01…04.)* |
 | LAYOUT-02 | **`⋯` app menu:** Manage categories, Archive, Clear sample data (while sample items exist), Restore pre-import backup (while it exists), About / GitHub link. There is no settings panel in v1; settings live in a config module (CONFIG-01). **Added in M7:** Keyboard shortcuts (KEY-08). |
 | LAYOUT-03 | **Split:** fixed 35 / 65 (list / calendar). Draggable divider is v2. The list can be hidden (LAYOUT-07) (decided in M7). |
-| LAYOUT-04 | Narrow windows (< ~1024 px): panels stack (list above calendar), each collapsible. The calendar still shows 7 days (horizontal scroll if needed). Tablet 3-day and phone 1-day views are v1.1. *(From M10: nothing overflows or overlaps at any supported width, RESP-01…08.)* |
+| LAYOUT-04 | Narrow windows (< ~1024 px): panels stack (list above calendar), each collapsible. The calendar still shows 7 days (horizontal scroll if needed). Tablet 3-day and phone 1-day views are v1.1. *(From M11: under 640 px a phone layout with tabs and a 1–3 day calendar replaces stacking, MOB-01…03.)* *(From M10: nothing overflows or overlaps at any supported width, RESP-01…08.)* |
 | LAYOUT-05 | **Manage categories** dialog: add, rename, choose colour (8 palette keys), reorder, delete (DATA-10, with confirmation stating how many tasks become Uncategorized). Reordering uses up/down buttons (decided in M2). |
 | LAYOUT-05a | **Categories in place (decided in M7):** every category picker (quick add, chip, Details) lists Uncategorized and the user's categories and ends with a **New category** field: type a name, optionally pick one of the 8 colours, Enter creates it and selects it (one undo step with the assignment). A new category starts with the first palette colour no category uses yet, else the least used one. "Edit categories and colours…" opens Manage categories. A category colour stays a dot, never a background (COLOR-03). |
 | LAYOUT-06 | **Empty states:** no tasks at all; empty week on the calendar; search/filter with no results (with "Clear filters"); empty Completed section; empty Archive.                                                                                  |
@@ -468,7 +468,7 @@ Goal: fewer things that feel more finished, in the spirit of macOS.
 
 | ID     | Rule                                                                                                                                                     |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FMT-01 | Locale fixed to **en-GB** (passed explicitly to date-fns), 24-hour time. Never the browser locale.                                                       |
+| FMT-01 | Locale fixed to **en-GB** (passed explicitly to date-fns), 24-hour time. Never the browser locale. *(From M12: the date-fns locale follows the chosen UI language, `enGB` or `tr`, I18N-05.)*                                                       |
 | FMT-02 | Formats: day label `Mon 19 Oct`; time `14:00–15:00`; week range `19–25 Oct 2026` (across months `28 Sep – 4 Oct 2026`); durations `15m`, `1h`, `1h 30m`. A week across two years reads `28 Dec 2026 – 3 Jan 2027`. Native date inputs follow the browser format (decided in M2). |
 
 ---
@@ -477,7 +477,7 @@ Goal: fewer things that feel more finished, in the spirit of macOS.
 
 | ID        | Rule                                                                                                                                                                                                                                                                                                                                                                      |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CONFIG-01 | A single `src/config.ts`: `weekStartsOn: 1`, `timeFormat: '24h'`, `locale: 'en-GB'`, `defaultBlockMinutes: 60`, `minBlockMinutes: 15`, `snapMinutes: 15`, `initialScrollHour: 7`, `backupReminderDays: 7`, `backupSnoozeDays: 3`, `toastDurationMs: 6000`, `undoLimit: 20`. Code reads these instead of literals. Changing `weekStartsOn` is not supported in v1 (no UI). |
+| CONFIG-01 | A single `src/config.ts`: `weekStartsOn: 1`, `timeFormat: '24h'`, `locale: 'en-GB'`, `defaultBlockMinutes: 60`, `minBlockMinutes: 15`, `snapMinutes: 15`, `initialScrollHour: 7`, `backupReminderDays: 7`, `backupSnoozeDays: 3`, `toastDurationMs: 6000`, `undoLimit: 20`. Code reads these instead of literals. Changing `weekStartsOn` is not supported in v1 (no UI). *(From M12: `locale` is the default for English only; the active locale follows I18N-05. M11 adds `phoneMaxWidth`, `touchDragDelayMs`, `touchDragTolerancePx`; M12 adds `siteUrl`.)* |
 
 ---
 
@@ -507,7 +507,7 @@ Goal: fewer things that feel more finished, in the spirit of macOS.
 
 | ID     | Rule                                                                                                                                                                                                                              |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| REL-01 | README (English): short description, demo GIF, feature list, live demo link, local setup, privacy note ("your data stays in your browser"), multi-tab note (IO-11), keyboard shortcuts, roadmap (recurring tasks, Supabase sync). |
+| REL-01 | README (English): short description, demo GIF, feature list, live demo link, local setup, privacy note ("your data stays in your browser"), multi-tab note (IO-11), keyboard shortcuts, roadmap (recurring tasks, Supabase sync). *(Revised in M12: SHOW-04 sets the README contents; no roadmap of future features.)* |
 | REL-02 | Repo root contains `SPEC.md`, `CLAUDE.md`, `ROADMAP.md`, `LICENSE` (MIT), `README.md`. The Turkish planning drafts are not committed.                                                                                             |
 
 ---
@@ -526,7 +526,7 @@ Everything above.
 - Right-click menu on list rows.
 - "Set time…" and "Change duration" in the block right-click menu (the popover covers them in v1).
 - Bulk "Move all to today" after undefer.
-- Tablet (3-day) and phone (1-day + tabs) layouts, touch drag.
+- Tablet (3-day) and phone (1-day + tabs) layouts, touch drag. *(Moved to M11 in a lighter form, section 20.7.)*
 - Keyboard dragging on the calendar grid.
 - Manual ordering of All-Day chips.
 - Dropping a block onto the list to unschedule.
@@ -535,6 +535,10 @@ Everything above.
 - Subtask labels (DATA-18, LIST-24, CAL-18), execution order, subtask numbering, unscheduled subtasks and subtask weights (section 20.1–20.2) — M9.
 - Priority when creating a task, responsive layout without overflow, and resizable windows (section 20.4–20.6) — M10.
 - A larger UI redesign to make the app feel less crowded is planned but not decided yet; it is not specified here.
+- A light mobile experience: phone layout with tabs, touch drag, touch targets, bottom sheets (section 20.7) — M11.
+- Release preparation: README and demo media, first open with sample data, privacy note, link preview, English/Turkish UI, own logo, optional offline mode and tour (section 20.8) — M12.
+
+**M12 is the last planned milestone.** Blockweek is a finished portfolio project and stays a weekly planner. Calendar integration, recurring tasks and notifications are out of scope, and the v2 list below is kept only as a record of ideas, not as a plan.
 
 ### v2
 
@@ -631,3 +635,83 @@ Implementation values (decided in M10): the top bar becomes icon-only below 1280
 | RESIZE-07 | **Narrow windows.** Under 640 px wide, resizing is off and the windows follow RESP-07. |
 
 Implementation values (decided in M10): default sizes are Details 320 × 480, block popover 288 × 240, Manage categories 448 × 360, Archive 448 wide and Keyboard shortcuts 448 × 420 px (`windowDefaults` in `src/config.ts`). A window whose natural height is below its default height keeps that natural height as its minimum, so it never jumps taller when grabbed. A popover's grip sits on the corner away from its anchor (it moves when the popover flips side), and a popover also stays within the room Radix measures on its side of the anchor.
+
+### 20.7 Light mobile experience (decided in M11)
+
+Goal: the app is comfortable on a phone without becoming a separate mobile app. Keep it light: the common paths work well by touch, rare edge cases are not chased. This replaces the v1.1 "Tablet (3-day) and phone (1-day + tabs) layouts, touch drag" item and revises DROP-11 and LAYOUT-04 for phones.
+
+| ID | Rule |
+|---|---|
+| MOB-01 | **When.** The phone layout applies when the window is narrower than 640 px (`phoneMaxWidth` in `src/config.ts`, the same limit as RESIZE-07). Touch behaviour (MOB-05…08) follows the input, not the width: it applies wherever `pointer: coarse` / `pointerType === "touch"`, including tablets. From 640 px up the M10 layout (LAYOUT-04, RESP-*) is unchanged. |
+| MOB-02 | **One column with tabs.** On a phone the list and the calendar are not stacked: a bottom tab bar with two tabs, **Tasks** and **Calendar**, shows one panel at a time and stays above the safe area (MOB-11). The chosen tab persists on the device (`mobileTab`, `'tasks'` \| `'calendar'`, default `'calendar'`, DATA-12). The list toggle (LAYOUT-07) is hidden on phones; switching tabs uses a short cross-fade (MOTION-*, none under reduced motion). |
+| MOB-03 | **Calendar shows 1–3 days.** On a phone the calendar shows `clamp(1, floor(dayAreaWidth / CAL_MIN_DAY_WIDTH), 3)` day columns at a time (1 on a 360–390 px phone in portrait). The full week is still rendered and the day area scrolls sideways with scroll snap per day; the time column and the All-Day area stay sticky (RESP-05). On open it scrolls to today if today is in the displayed week, else to Monday. The day headers act as a compact week strip: tapping a day scrolls to it. Week navigation (← → Today) is unchanged. |
+| MOB-04 | **Scheduling a task from the phone list.** Because the list and calendar are on separate tabs, a task is scheduled from the Tasks tab with **Schedule…** (LIST-20), which on a phone opens as a bottom sheet (MOB-09) and defaults to today (or the day last shown on the Calendar tab) at the next free hour. Dragging from the list to the calendar is not needed on phones. On tablets with both panels visible, list → calendar drag works by touch (MOB-05). |
+| MOB-05 | **Touch drag (revises DROP-11).** Touch drags are enabled with a long press: dnd-kit `TouchSensor` (or the pointer sensor for `pointerType === "touch"`) with `activationConstraint: { delay: 300, tolerance: 8 }` (`touchDragDelayMs`, `touchDragTolerancePx` in `src/config.ts`). A finger that moves more than the tolerance before the delay scrolls normally, so scrolling and dragging never fight. The dragged item lifts (MOTION lift) and a short haptic tick is sent where `navigator.vibrate` exists. Mouse behaviour stays DROP-03 (`distance: 5`, primary button). Works for: list reorder, sub-row reorder, moving a block, moving a block to another day by dragging to the screen edge (auto-scroll of the day area). |
+| MOB-06 | **Touch resize.** A block's bottom resize handle (CAL-13) gets a 44 px tall touch hit area (MOB-08) that extends below the block; resizing by touch starts at once on that handle (no long press) and blocks page scrolling while active (`touch-action: none` on the handle only). |
+| MOB-07 | **No hover on touch.** Every control that appears on hover has a touch path: hover-only controls (LOOK-04, MOTION-14, the RESIZE-02 grip) are always visible on `hover: none`. The right-click context menus of blocks and the Alt-drag copy (DROP-*) have no touch gesture; the block popover (CAL-11, opened by a tap) and the `⋯` menus offer the same actions (Duplicate, Copy to…, Delete, Status). Tooltips do not open on tap; anything a tooltip says is also reachable from a tap (popover or `aria-label`). |
+| MOB-08 | **Touch targets.** On coarse pointers every interactive element has a hit area of at least 44 × 44 px (WCAG 2.5.5 / Apple HIG). The visible control may stay smaller; the extra area comes from padding or an invisible `::before` extension, without overlapping a neighbouring target. Checkbox, chips, sub-row controls, week navigation, tab bar, menu items and the quick add buttons are covered. |
+| MOB-09 | **Windows on a phone.** Under 640 px: the Details popover (LIST-14), the block popover (CAL-11), Schedule… and the chip pickers open as **bottom sheets** (full width, rounded top corners, max `90dvh`, content scrolls inside, drag-down or tap on the backdrop closes); Manage categories, Archive and Keyboard shortcuts open **full screen** with a close button in the header. Nothing is resizable on a phone (RESIZE-07). Menus stay menus (RESP-07). Built on the existing Radix primitives with CSS, no new dependency. |
+| MOB-10 | **Top bar on a phone.** One row (RESP-03 order, `⋯` menu holds the rest). Week navigation and the date range stay visible; the date range uses the short form. |
+| MOB-11 | **Safe areas.** `viewport-fit=cover` in the viewport meta; the top bar, the bottom tab bar, bottom sheets and toasts pad with `env(safe-area-inset-*)`, so nothing sits under the notch, the home indicator or rounded corners, in portrait and landscape. |
+| MOB-12 | **On-screen keyboard.** Layout heights use `dvh`, not `vh`. The viewport meta has `interactive-widget=resizes-content`; where that is not supported (iOS Safari), the focused field is kept visible with `scrollIntoView({ block: 'nearest' })` after `visualViewport` resizes. A bottom sheet with a text field moves up with the keyboard; the tab bar hides while the keyboard is open. |
+| MOB-13 | **No zoom on focus (iOS).** Every text input, textarea and select has a computed font size of at least 16 px on coarse pointers, so iOS Safari does not zoom in when it is focused. Pinch zoom stays allowed: the viewport meta never sets `maximum-scale` or `user-scalable=no` (A11Y). |
+| MOB-14 | **Checked on.** Playwright projects with device emulation (`iPhone 13` / WebKit and `Pixel 7` / Chromium, `hasTouch`) plus a manual check on at least one real phone (iOS Safari or Android Chrome), listed in the PR. Edge cases outside the common paths (multi-finger gestures, very small landscape phones under 560 px high, split-screen on tablets) are not in scope. |
+
+### 20.8 Release preparation (decided in M12)
+
+Goal: the app can be shown to other people as a finished portfolio project: it explains itself on first open, looks right when its link is shared, speaks English and Turkish, and has its own logo. Blockweek stays a weekly planner: calendar sync, recurring tasks and notifications are out of scope (section 19). The live address stays the GitHub Pages URL; there is no custom domain. The indigo accent and every existing colour stay as they are.
+
+#### First open and sample data
+
+| ID | Rule |
+|---|---|
+| SHOW-01 | **First open shows the app working (extends IO-09).** The sample data shows the main ideas at a glance in the current week: 3 categories, 6–8 tasks with mixed priorities and statuses (one In progress, one Done with the completion look, one Deferred, one Backlog), a task with labelled and weighted subtasks (SUB-*), blocks spread over several days, and one All-Day item. It is seeded in the active language (I18N-05) and is never re-translated afterwards. |
+| SHOW-02 | **"Start with my own data".** The sample banner reads "This is sample data. Your data stays only in this browser." with two actions: **Start with my own data** (primary: clears every `isSample` item, dismisses the banner and focuses quick add, one undoable step with an Undo toast) and **Keep exploring** (hides the banner like IO-10). The `⋯` menu item from IO-09 stays. Real tasks added before clearing are kept (only `isSample` items go). |
+| SHOW-03 | **Privacy note in the app.** The `⋯` menu has **About Blockweek**: a small dialog with the logo, version, one-line description, the privacy note ("Your data stays only in this browser. No account, no server, no tracking. Clearing your browser data deletes it, so export a backup now and then."), the GitHub link and the MIT licence. The same privacy sentence is in the README. The app sets no cookies and loads no analytics or third-party scripts. |
+
+#### README and demo
+
+| ID | Rule |
+|---|---|
+| SHOW-04 | **README (revises REL-01).** English, in this order: name + logo + one-line pitch; live demo link; hero screenshot; **Why I built it** (short, first person, from the "Why" notes in ROADMAP.md, for the owner to review); **Features** (short bullets with one screenshot or GIF per main idea: task ↔ blocks, drag to plan, status colours, subtasks and order, light/dark, phone layout, TR/EN); **Privacy** (SHOW-03); **Technical decisions** (local-first with no backend, pure domain logic with rule-ID tests, derived state never stored, dnd-kit choice, Zustand with versioned migrations, spec-driven milestones with Claude Code: links to SPEC.md and ROADMAP.md); keyboard shortcuts; local setup; multi-tab note (IO-11); licence. No roadmap of future features (the project is finished by design). A short Turkish summary sits at the end under **Türkçe**. |
+| SHOW-05 | **Screenshots are reproducible.** A Playwright script (`npm run media`, not part of CI) opens the app with a fixed clock and the sample data and saves the README images to `docs/media/`: desktop 1440 × 900 light and dark, phone 390 × 844, and one feature crop per Features bullet. Images are PNG, optimised, each under ~300 KB. |
+| SHOW-06 | **Demo scene.** The same script has a `demo` scenario that records a video (Playwright `recordVideo`, 1280 × 800, about 20–30 s) with a fixed clock: add a task with category and priority → drag it to the calendar → resize the block → tick it (completion fill) → open the Tasks/Completed tabs → switch to dark → switch to Türkçe. Pointer movements are slowed so they read on video. Converting the video to a GIF for the README is a manual step (ffmpeg is not a project dependency); the GIF is under ~5 MB. |
+
+#### Link preview
+
+| ID | Rule |
+|---|---|
+| SHOW-07 | **Meta tags.** `index.html` has a description and Open Graph / Twitter tags: `og:title` "Blockweek", `og:description` (one English sentence: weekly planner where a task becomes many calendar blocks, data stays in the browser), `og:type` `website`, `og:url` and `og:image` as absolute GitHub Pages URLs (crawlers need absolute URLs), `og:image:width` 1200, `og:image:height` 630, `og:image:alt`, `og:locale` `en_GB` with `og:locale:alternate` `tr_TR`, `twitter:card` `summary_large_image`, plus `theme-color` for light and dark and `apple-touch-icon`. Tags are static English (crawlers do not run JavaScript). The page URL comes from one constant (`siteUrl` in `src/config.ts` and a Vite `%SITE_URL%` replacement), so a later domain change is one edit. |
+| SHOW-08 | **Social preview image.** `public/og-image.png`, 1200 × 630, under ~300 KB: the logo and "Blockweek" with the one-line pitch on the left, a cropped screenshot of the week on the right, on the dark canvas colour with the indigo accent. It is generated from `public/og-image.svg` (plus a screenshot) by the SHOW-05 script, so it can be redrawn. The same image is set as the repository's social preview on GitHub (manual step, listed in the PR). |
+
+#### Languages
+
+| ID | Rule |
+|---|---|
+| I18N-01 | **English and Turkish (revises PROD-05).** The UI is available in English and Turkish. Code, comments, commits, SPEC, ROADMAP and the README (SHOW-04) stay English. No i18n library: a small typed module in `src/i18n/` (no new dependency, CLAUDE.md rule 8). |
+| I18N-02 | **All UI text in translation files.** Every user-visible string (labels, `aria-label`s, tooltips, toasts, menus, dialogs, empty states, banners, errors, the keyboard shortcuts dialog, the document `<title>`) lives in `src/i18n/en.ts`; `src/i18n/tr.ts` is typed as the same shape (`satisfies Messages`), so a missing or extra key fails the typecheck. Components get text through a `t('key', params)` helper / `useT()` hook; no string literals for UI text in components (checked with a lint rule or a unit test that scans `src/components`). Interpolation uses named params (`{count}`); plurals use `Intl.PluralRules` with `one` / `other` forms. |
+| I18N-03 | **Default language.** The stored choice wins; otherwise the first entry of `navigator.languages` whose primary subtag is `tr` or `en` decides; otherwise English. The choice persists on the device as `language` (`'en'` \| `'tr'` \| `null`, default `null` = follow the browser, DATA-12). `<html lang>` follows the active language, set before the first paint by the THEME-05 inline script. |
+| I18N-04 | **Language switch.** The `⋯` app menu has **Language** with **English** and **Türkçe** (each name in its own language, the current one checked). Switching applies at once, without a reload and without changing any data. |
+| I18N-05 | **Dates and numbers (revises FMT-01, CONFIG-01 `locale`).** date-fns uses `enGB` or `tr` to match the active language; the week still starts on Monday and time stays 24-hour in both. Formats keep the FMT-02 shapes in each language (`Pzt 19 Eki`, `19–25 Eki 2026`); durations use `15 dk`, `1 sa`, `1 sa 30 dk` in Turkish. Percentages use `Intl.NumberFormat` (`%65` in Turkish). Turkish upper/lower case uses `toLocaleUpperCase('tr')` (İ/ı). |
+| I18N-06 | **User data is never translated.** Task titles, labels, notes, tags and category names stay as typed. Only sample data is created in the active language (SHOW-01). Export and import files are language-independent. Keyboard shortcuts keep the same keys in both languages. |
+| I18N-07 | **Turkish terms.** One term per concept, used everywhere: Task = Görev, Subtask = Alt görev, Block = Blok, Category = Kategori, Priority = Öncelik, Due date = Son tarih, Backlog = Beklemede, Planned = Planlandı, In progress = Sürüyor, Done = Tamamlandı, Overdue = Gecikti, Deferred = Ertelendi, Archive = Arşiv, Completed (tab) = Tamamlananlar, Export / Import = Dışa aktar / İçe aktar, Undo = Geri al, Week = Hafta, Today = Bugün, All-Day = Tüm gün. The owner reviews the Turkish texts in the PR. |
+| I18N-08 | **Layout holds in both languages.** Turkish strings are often longer; the RESP-08 widths and the phone layout (MOB-*) are checked in Turkish too, and nothing overflows (RESP-01). |
+
+#### Logo
+
+| ID | Rule |
+|---|---|
+| LOGO-01 | **The "stairs" mark (revises LAYOUT-01).** Blockweek's own logo replaces the lucide `CalendarRange` icon: 3 or 4 rounded blocks standing side by side and rising from left to right, like stairs (a week getting built block by block). One colour, filled shapes, no outline, no text inside. It is our own drawing, MIT like the rest of the repo; the lucide attribution comment goes away from the favicon. |
+| LOGO-02 | **Legible at 16 px.** Drawn on a 16 × 16 grid with whole-pixel edges: block widths and gaps of at least 2 px and 1 px, the lowest block at least 4 px high, corner radius about 1 px. The step from block to block must still read in a 16 px browser tab and in the 20 px top bar. If 4 blocks blur at 16 px, use 3. |
+| LOGO-03 | **Colour.** In the app the logo uses the accent token (indigo-400 in dark, indigo-600 in light, THEME-02) via `currentColor`. The favicon uses indigo-500 (`#6366F1`), which reads on both light and dark browser tabs. No new colour is introduced. |
+| LOGO-04 | **Files.** `src/components/Logo.tsx` (inline SVG, `currentColor`, `aria-hidden` next to the app name), `public/favicon.svg`, `public/apple-touch-icon.png` (180 × 180, logo on the canvas colour with padding), `public/logo.svg` (for the README and SHOW-08), and the mark inside `public/og-image.svg`. All are generated from or match one source SVG path. |
+
+#### Optional (only if time is left)
+
+These are optional parts of M12. If they are left out, the milestone is still done; they are not carried to a later milestone.
+
+| ID | Rule |
+|---|---|
+| PWA-01 | **Works offline (optional).** A `manifest.webmanifest` (name, short name, `start_url` and `scope` `/blockweek/`, `display: standalone`, theme and background colours, icons 192 / 512 and maskable, from LOGO-04) and a small hand-written service worker that precaches the built app shell and serves it cache-first, so the app opens without a network after one visit. No new dependency without asking first (a Vite PWA plugin would be one). |
+| PWA-02 | **Updates.** When a new build is deployed, the service worker waits; the app shows a toast "A new version is available · Reload". The service worker never caches or touches localStorage data. |
+| TOUR-01 | **First-use tour (optional).** On the first open, after the sample data is shown, a 3-step guide in small anchored popovers: (1) "Write a task here" at quick add; (2) "Drag it onto the week to plan it" at the calendar (on a phone: "Tap Schedule… to plan it"); (3) "Tick a block when it's done. Everything stays in your browser." at a sample block. Next / Skip on every step, Esc skips. It is shown once (`tourDone`, default `false`, DATA-12) and can be replayed from the `⋯` menu (**Show tour**). Translated (I18N-02), reduced motion respected, no new dependency. |

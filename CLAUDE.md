@@ -36,7 +36,7 @@ npm run test:e2e    # playwright (from M4b)
 4. Never do date arithmetic on `"YYYY-MM-DD"` strings via local `Date` objects; use the date helpers — TIME-03.
 5. Data store and UI store stay separate; only the data store is exported — DATA-01.
 6. Every data mutation goes through the store actions so the undo history captures it — UNDO-01.
-7. All UI text, code, comments and commits are English. Conventional Commits.
+7. Code, comments, commits and docs are English. Conventional Commits. From M12 the UI is English and Turkish: UI text lives only in `src/i18n/` (I18N-02), never as literals in components.
 8. Don't add dependencies that SPEC.md does not list without asking first.
 9. If the spec is unclear or seems wrong, stop and ask; don't invent behaviour. If a decision is made, it goes into SPEC.md.
 10. A milestone is done when lint, typecheck, tests and build pass locally and in CI.
