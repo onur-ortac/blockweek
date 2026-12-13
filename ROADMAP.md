@@ -19,7 +19,7 @@ Each milestone is one Claude Code session, one branch and one PR. A milestone is
 | M8        | `m8-fluid-motion`        | Softer timings, items glide in place (FLIP), calendar block glides, All-Day growth, banner and view transitions (MOTION-12 … MOTION-14, rules marked "decided in M8" in SPEC.md) |
 | M7.5      | `m7-5-ui-light-mode`       | UI pass in the spirit of macOS (borderless surfaces, spacing, hierarchy, system font), light mode with one-click switch, spring motion, completion fill (sections 13.1–13.3, FX-01…04) |
 | M9        | `m9-labels-order-subtasks` | Subtask labels, execution order (1, 2, 1.1, 1.2), unscheduled subtasks, weights, Completed tab (v1.2, section 20.1–20.2) |
-| M10       | `m10-completion-progress`  | Optional sound, day close, weekly/monthly progress view (v1.2, section 20.3–20.5) |
+| M10       | `m10-priority-responsive`  | Priority picker when creating a task, responsive layout without overflow, resizable windows (v1.2, section 20.4–20.6) |
 
 ---
 
@@ -274,7 +274,7 @@ Start in src/domain: the schemaVersion 2 migration, derived order and subtask nu
 
 **Why:** two people found the UI a little cramped. The aim is the macOS feel of "fewer things that feel finished": more air, fewer lines, one clear focus per item, calm motion, and a light theme next to the dark one. Colours, status hues and the accent stay as they are. Done after M9 (it builds on it), numbered 7.5 because it revisits the M7/M8 look.
 
-**Scope:** THEME-01…05, LOOK-01…05, MOTION-01 / MOTION-04 / MOTION-15 / MOTION-16, FX-01…04 (moved here from M10), TECH-12, COLOR-01, DATA-12 (`theme`).
+**Scope:** THEME-01…05, LOOK-01…05, MOTION-01 / MOTION-04 / MOTION-15 / MOTION-16, FX-01…04, TECH-12, COLOR-01, DATA-12 (`theme`).
 
 **Done when**
 - Every neutral colour comes from a theme token; no component uses fixed zinc classes. Light values pass WCAG AA for all text tokens on canvas, surface, fill and status tints.
@@ -296,21 +296,25 @@ Start with the colour tokens and the light/dark switch, then the look (borderles
 
 ---
 
-## M10 — Completion feedback and progress
+## M10 — Priority on create, responsive layout, resizable windows
 
-**Why:** finishing something should feel like progress. The completion fill itself (FX-01…04) shipped in M7.5; this milestone adds the optional sound, the day close and the progress view. Progress should also be visible per week and per month, not only per task.
+**Why:** found in daily use. Priority could only be set after a task was created, while the category can be chosen right in the quick add row. In some window sizes things do not fit: buttons, chips and titles get cut off or push the page sideways. Some windows (Details, Manage categories, Archive) are too small for longer content and should be resizable.
 
-**Scope:** FX-05, DAY-01…04 (EVT-13), PROG-01…07.
+**Scope:** PRIO-01…05, RESP-01…08, RESIZE-01…07, A11Y-03, LIST-13 / LIST-15 / LAYOUT-04 / MOTION-02 changes noted in SPEC, DATA-12 (`quickAddPriority`, `windowSizes`), CONFIG-01 (`CAL_MIN_DAY_WIDTH`).
 
 **Done when**
-- Optional soft tick sound via Web Audio (FX-05), off by default, toggle in the app menu; it plays together with the M7.5 completion fill.
-- "Today done ✓" toast once per day; End day summary with **Move remaining to tomorrow**; next-morning summary with **Move remaining to today**; both one undo step.
-- Progress view from the top bar with Week / Month toggle, summary numbers, stacked SVG bar chart and per-category table; `Week 12/20` strip in the calendar top bar.
-- Unit tests for EVT-13, the once-per-day logic and the range aggregation functions (including DST weeks and months that start mid-week). Playwright: End day → move to tomorrow → Undo.
+- The quick add row has a priority picker next to the category picker; the chosen priority is applied to new tasks, stays selected after Enter and persists (`quickAddPriority`); keyboard-only creation with a priority works. The Details popover shows category and priority on one row. No data migration (PRIO-04); older UI states load with the new defaults.
+- A new task respects Sort by Priority and the priority filter (toast when a filter hides it); creating with category and priority is one undo step.
+- Every overflow spot found in an audit at the RESP-08 widths is fixed and listed in the PR with before/after screenshots: no page-level horizontal scroll from 360 to 2560 px, the top bar stays one row and gives way in the RESP-03 order, titles and chips truncate or wrap instead of overflowing, list toolbars wrap or collapse, the calendar scrolls its day area with sticky time column and headers below the minimum day width, and every overlay fits the window.
+- Details, block popover, Manage categories, Archive and Keyboard shortcuts can be resized by pointer and keyboard within their limits, remember their size per window kind (`windowSizes`), double-click / Home restores the default, and resizing is off under 640 px.
+- Unit tests for the size clamping and the stored-size defaults; Playwright: (1) create a task with High priority from quick add, reload, the flag persists; (2) at 390, 1024 and 1440 px the page has no horizontal overflow and the top bar fits; (3) resize the Details popover, close, reopen, the size is kept. Lint, typecheck, tests, e2e and build green.
 
 **Prompt**
 ```
-Read CLAUDE.md and SPEC.md section 20.3-20.5, plus EVT-05, EVT-12, STATUS-13, DATA-03, DATA-05, COLOR-02, COLOR-05, section 3 and section 16. Implement milestone M10 from ROADMAP.md on branch m10-completion-progress.
+Read CLAUDE.md and SPEC.md rules DATA-12, DATA-15, LIST-03, LIST-09, LIST-12, LIST-13, LIST-14, LIST-15, LAYOUT-01..07, CAL-08, CAL-11, CAL-13, MOTION-02, MOTION-11, A11Y-02, A11Y-03, CONFIG-01 and section 20.4-20.6. Implement milestone M10 from ROADMAP.md on branch m10-priority-responsive.
 
-Put EVT-13, the once-per-day checks and the week/month aggregation functions in src/domain with tests first. Add the optional Web Audio sound (FX-05) next to the existing completion fill from M7.5, then the Today done toast, the End day and next-morning summaries, then the Progress view, SVG chart, category table and week strip. No new dependencies. Finish with all checks green and open a PR.
-```
+1. Priority on create (PRIO-*): add the priority picker to quick add, reusing the existing priority editor; add `quickAddPriority` to the UI store with a schema default; put category and priority on one row in Details.
+2. Responsive (RESP-*): first audit the app at the RESP-08 widths with long sample content and list every overflow, overlap or clipping spot. Then fix them with container queries, truncation and wrapping, the top bar give-way order, the calendar minimum day width with sticky headers, and overlay size limits. Add the Playwright overflow check.
+3. Resizable windows (RESIZE-*): build one reusable resize grip with pointer and keyboard handlers (no new dependency), put the size clamping in a pure, tested function, store sizes in `windowSizes`, and apply it to the five windows in RESIZE-01.
+
+Commit in logical steps. Finish with all checks green and open a PR with before/after screenshots.
