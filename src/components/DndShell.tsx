@@ -5,6 +5,7 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -30,11 +31,12 @@ import {
   setDropApplied,
   setSettle,
 } from '../motion';
+import { config } from '../config';
 import { useDataStore } from '../store/dataStore';
 import { useDragStore } from '../store/dragStore';
 import { LIST_SCROLLER_ID, calendarDropId, type DragData } from './dndIds';
 
-/** DROP-11: touch drag is disabled in v1, so the pointer sensor ignores touch. */
+/** DROP-11 / MOB-05: the pointer sensor ignores touch; touch has its own long-press sensor. */
 class NoTouchPointerSensor extends PointerSensor {
   static activators = [
     {
@@ -57,6 +59,14 @@ const trackPointer = (e: PointerEvent) => {
   pointer.x = e.clientX;
   pointer.y = e.clientY;
   pointer.alt = e.altKey;
+};
+// MOB-05: a finger also moves the pointer (the browser may stop sending pointer events).
+const trackTouch = (e: TouchEvent) => {
+  const t = e.touches[0];
+  if (!t) return;
+  pointer.x = t.clientX;
+  pointer.y = t.clientY;
+  pointer.alt = false;
 };
 // DROP-08: Alt/Option may be pressed or released mid-drag without moving.
 const trackKey = (e: KeyboardEvent) => {
@@ -124,10 +134,21 @@ function plan(active: Active, over: Over | null): DropAction | null {
   return planDrop(useDataStore.getState(), item, zone, gridY(zone), PX_PER_MINUTE, pointer.alt);
 }
 
-function onDragStart({ active }: DragStartEvent) {
+function onDragStart({ active, activatorEvent }: DragStartEvent) {
   const item = active.data.current as DragData | undefined;
   useDragStore.getState().start(item?.title ?? '');
+  // MOB-03: the phone calendar stops snapping while something is dragged.
+  document.documentElement.dataset.dragging = '';
+  // MOB-05: a short haptic tick when a long press lifts the item.
+  if (typeof TouchEvent !== 'undefined' && activatorEvent instanceof TouchEvent) {
+    navigator.vibrate?.(10);
+  }
 }
+
+const endDrag = () => {
+  delete document.documentElement.dataset.dragging;
+  useDragStore.getState().end();
+};
 
 function onDragMove({ active, over }: DragMoveEvent) {
   const zone = toZone(over);
@@ -137,7 +158,7 @@ function onDragMove({ active, over }: DragMoveEvent) {
 
 function onDragEnd({ active, over }: DragEndEvent) {
   const action = plan(active, over);
-  useDragStore.getState().end();
+  endDrag();
   setDropApplied(action !== null);
   if (!action) return;
   const store = useDataStore.getState();
@@ -188,7 +209,7 @@ function onDragEnd({ active, over }: DragEndEvent) {
 
 const onDragCancel = () => {
   setDropApplied(false);
-  useDragStore.getState().end();
+  endDrag();
 };
 
 /**
@@ -231,6 +252,13 @@ export function DndShell({ children }: { children: ReactNode }) {
   const sensors = useSensors(
     // DROP-03: a 5 px move starts a drag, so clicks still work; primary button only.
     useSensor(NoTouchPointerSensor, { activationConstraint: { distance: 5 } }),
+    // MOB-05: a long press starts a touch drag; moving sooner scrolls.
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: config.touchDragDelayMs,
+        tolerance: config.touchDragTolerancePx,
+      },
+    }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -240,7 +268,11 @@ export function DndShell({ children }: { children: ReactNode }) {
     window.addEventListener('pointerup', trackPointer, { capture: true, passive: true });
     window.addEventListener('keydown', trackKey, { capture: true, passive: true });
     window.addEventListener('keyup', trackKey, { capture: true, passive: true });
+    window.addEventListener('touchstart', trackTouch, { capture: true, passive: true });
+    window.addEventListener('touchmove', trackTouch, { capture: true, passive: true });
     return () => {
+      window.removeEventListener('touchstart', trackTouch, { capture: true });
+      window.removeEventListener('touchmove', trackTouch, { capture: true });
       window.removeEventListener('pointerup', trackPointer, { capture: true });
       window.removeEventListener('keydown', trackKey, { capture: true });
       window.removeEventListener('keyup', trackKey, { capture: true });

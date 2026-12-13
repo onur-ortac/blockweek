@@ -31,7 +31,11 @@ import { calendarDropId } from '../dndIds';
 import { Collapse } from '../ui/Collapse';
 import { useAutoHeight } from '../ui/useAutoHeight';
 import { useFlip } from '../ui/useFlip';
+import { usePhone } from '../ui/usePhone';
+import { useElementWidth } from '../ui/useElementWidth';
+import { scrollTargetDay, visibleDayCount } from '../../domain/mobile';
 import { Block } from './Block';
+import { setLastPhoneDay } from './phoneDay';
 
 const COLUMNS = 'grid-cols-[3rem_repeat(7,minmax(0,1fr))]';
 // The same reserved scrollbar gutter on header, All-Day area and grid keeps columns aligned.
@@ -47,15 +51,19 @@ function useIsToday(date: string): boolean {
   return useClockStore((s) => toISODate(s.now) === date);
 }
 
-function DayHeader({ date }: { date: string }) {
+/** MOB-03: on a phone the day headers are a week strip; tapping one scrolls to it. */
+function DayHeader({ date, onPick }: { date: string; onPick?: () => void }) {
   const today = useIsToday(date);
   const past = useClockStore((s) => date < toISODate(s.now));
   const { weekday, day } = formatDayHeader(date);
+  const Tag = onPick ? 'button' : 'div';
   return (
-    <div
+    <Tag
+      type={onPick ? 'button' : undefined}
+      onClick={onPick}
       className={`flex items-center justify-center gap-1.5 border-l border-grid px-2 py-2.5 text-[12px] ${
         today ? 'bg-indigo-400/[0.06]' : ''
-      }`}
+      } ${onPick ? 'min-h-11' : ''}`}
       aria-current={today ? 'date' : undefined}
       aria-label={formatDayLabel(date)}
     >
@@ -67,7 +75,7 @@ function DayHeader({ date }: { date: string }) {
       >
         {day}
       </span>
-    </div>
+    </Tag>
   );
 }
 
@@ -186,7 +194,8 @@ const ChipColumn = memo(
   (a, b) => sameDay(a.day, b.day),
 );
 
-export function CalendarPanel() {
+/** `active`: on a phone, whether the Calendar tab is showing (MOB-02). */
+export function CalendarPanel({ active = true }: { active?: boolean }) {
   const week = useWeekStore((s) => s.week);
   const gridVisible = useUiStore((s) => s.gridVisible);
   const categories = useDataStore((s) => s.categories);
@@ -231,6 +240,37 @@ export function CalendarPanel() {
     if (gridVisible && scroller.current) scroller.current.scrollTop = initialScrollTop() - 12;
   }, [gridVisible]);
 
+  // MOB-03: on a phone 1–3 days fill the width; the week scrolls sideways a day at a time.
+  const phone = usePhone();
+  const today = useClockStore((s) => toISODate(s.now));
+  const [widthRef, width] = useElementWidth<HTMLElement>(0);
+  const dayWidth = phone ? Math.max(1, (width - 48) / visibleDayCount(width - 48)) : 0;
+  const columns: React.CSSProperties = phone
+    ? { gridTemplateColumns: `3rem repeat(7, ${dayWidth}px)` }
+    : MIN_WIDTH;
+  const scrollToDay = (index: number, smooth = false) => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollTo({ left: index * dayWidth, behavior: smooth ? 'smooth' : 'instant' });
+    syncScroll();
+  };
+  const ready = phone && active && width > 0;
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const index = scrollTargetDay(week, today);
+    scrollToDay(index);
+    setLastPhoneDay(days[index]!.date);
+    // Only when the week, the tab or the layout changes, not on every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, week, gridVisible]);
+  const onScroll = () => {
+    syncScroll();
+    if (!phone || dayWidth <= 1) return;
+    const x = scroller.current?.scrollLeft ?? 0;
+    const day = days[Math.min(6, Math.max(0, Math.round(x / dayWidth)))];
+    if (day) setLastPhoneDay(day.date);
+  };
+
   // LAYOUT-06: empty week.
   const weekEmpty = days.every(
     (d) => d.timed.length === 0 && d.allDay.length === 0 && d.chips.length === 0,
@@ -238,9 +278,12 @@ export function CalendarPanel() {
 
   return (
     <section
-      ref={flipRoot}
+      ref={(el) => {
+        flipRoot(el);
+        widthRef(el);
+      }}
       aria-label="Calendar"
-      className="relative flex h-full min-h-0 min-w-0 flex-col border-l border-line"
+      className={`relative flex h-full min-h-0 min-w-0 flex-col ${phone ? '' : 'border-l border-line'}`}
     >
       {weekEmpty ? (
         <p
@@ -255,12 +298,16 @@ export function CalendarPanel() {
         <div
           key={`head-${week}`}
           className={`grid ${COLUMNS} ${nav.anim === 'view-in' ? '' : nav.anim}`}
-          style={MIN_WIDTH}
+          style={columns}
           role="row"
         >
           <div className={STICKY} />
-          {days.map((d) => (
-            <DayHeader key={d.date} date={d.date} />
+          {days.map((d, i) => (
+            <DayHeader
+              key={d.date}
+              date={d.date}
+              onPick={phone ? () => scrollToDay(i, true) : undefined}
+            />
           ))}
         </div>
       </div>
@@ -275,10 +322,10 @@ export function CalendarPanel() {
               allDayScroll.current = el;
             }}
             data-flip-clip=""
-            className={`max-h-[35vh] overflow-x-hidden overflow-y-auto border-b border-grid ${GUTTER} ${nav.anim}`}
+            className={`max-h-[35dvh] overflow-x-hidden overflow-y-auto border-b border-grid ${GUTTER} ${nav.anim}`}
             aria-label="All-day"
           >
-            <div className={`grid min-h-24 ${COLUMNS}`} style={MIN_WIDTH}>
+            <div className={`grid min-h-24 ${COLUMNS}`} style={columns}>
               <div
                 className={`${STICKY} pt-1.5 pr-2 text-right text-[10.5px] font-medium text-fg-4`}
               >
@@ -296,11 +343,11 @@ export function CalendarPanel() {
         ref={scroller}
         data-flip-clip=""
         data-testid="calendar-scroller"
-        className={`min-h-0 flex-1 overflow-auto ${GUTTER}`}
-        onScroll={syncScroll}
+        className={`min-h-0 flex-1 overflow-auto ${GUTTER} ${phone ? 'cal-snap' : ''}`}
+        onScroll={onScroll}
       >
         {gridVisible ? (
-          <div key={`grid-${week}`} className={`grid ${COLUMNS} ${nav.anim}`} style={MIN_WIDTH}>
+          <div key={`grid-${week}`} className={`grid ${COLUMNS} ${nav.anim}`} style={columns}>
             <div className={`relative ${STICKY}`} style={{ height: GRID_HEIGHT_PX }} aria-hidden>
               {/* CAL-03a: quiet sans labels with tabular figures, centred on their line; no 00:00. */}
               {HOURS.slice(1).map((h) => (
@@ -321,7 +368,7 @@ export function CalendarPanel() {
           <div
             key={`chips-${week}`}
             className={`grid min-h-full ${COLUMNS} ${nav.anim}`}
-            style={MIN_WIDTH}
+            style={columns}
           >
             <div className={STICKY} />
             {days.map((d) => (

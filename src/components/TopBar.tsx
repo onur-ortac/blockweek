@@ -24,6 +24,7 @@ import { exportData, openImportPicker } from './data/ioActions';
 import { btnGhost, iconBtn } from './ui/styles';
 import { toggleTheme, useResolvedTheme } from './theme';
 import { useElementWidth } from './ui/useElementWidth';
+import { usePhone } from './ui/usePhone';
 
 export function TopBar() {
   const week = useWeekStore((s) => s.week);
@@ -43,17 +44,20 @@ export function TopBar() {
   const labels = level === 0;
   const folded = level === 3;
   const compact = width < config.topBarCompactBelow;
+  // MOB-02 / MOB-10: no list toggle on a phone; the tab bar switches panels.
+  const phone = usePhone();
 
   return (
     <header
       ref={headerRef}
       data-level={level}
-      className={`flex h-[49px] shrink-0 items-center justify-between overflow-hidden border-b border-line bg-canvas whitespace-nowrap ${compact ? 'gap-1 px-2' : 'gap-4 px-4'}`}
+      className={`flex shrink-0 items-center justify-between overflow-hidden border-b border-line bg-canvas whitespace-nowrap ${phone ? 'safe-top box-content h-[49px]' : 'h-[49px]'} ${compact ? 'gap-1 px-2' : 'gap-4 px-4'}`}
     >
       <div className="flex shrink-0 items-center gap-2">
         {/* LAYOUT-07: hide the task list to see the calendar at full width. */}
         <button
           type="button"
+          hidden={phone}
           className={`${iconBtn} ${listOpen ? '' : 'text-fg'}`}
           aria-label={listOpen ? 'Hide task list' : 'Show task list'}
           aria-pressed={!listOpen}

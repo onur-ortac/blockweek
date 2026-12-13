@@ -28,6 +28,7 @@ export function ResizablePopoverContent({
       ref={attach}
       style={style}
       data-window={kind}
+      data-sheet=""
       data-resized={resized || undefined}
       className={`${resizablePopover} ${className}`}
     >

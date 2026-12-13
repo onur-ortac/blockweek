@@ -13,6 +13,7 @@ import { deleteEntryAndDeselect, goToTask } from '../actions';
 import { BlockStatusMenu } from '../StatusMenu';
 import { btn, input, label as labelClass } from '../ui/styles';
 import { CategoryDot } from './CategoryDot';
+import { BlockMoreMenu } from './BlockMenu';
 
 function ActualMinutes({ id, minutes }: { id: string; minutes: number | null }) {
   const setActual = useDataStore((s) => s.setEntryActualMinutes);
@@ -186,17 +187,21 @@ export function BlockPopover({
         >
           Go to task
         </button>
-        <button
-          type="button"
-          className={`${btn} text-danger`}
-          onClick={() => {
-            onClose();
-            deleteEntryAndDeselect(entry.id);
-          }}
-        >
-          <Trash2 className="size-4" aria-hidden />
-          Delete
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className={`${btn} text-danger`}
+            onClick={() => {
+              onClose();
+              deleteEntryAndDeselect(entry.id);
+            }}
+          >
+            <Trash2 className="size-4" aria-hidden />
+            Delete
+          </button>
+          {/* MOB-07: the right-click actions without a right click. */}
+          <BlockMoreMenu block={block} status={status} onDefer={onDefer} />
+        </div>
       </div>
     </div>
   );
