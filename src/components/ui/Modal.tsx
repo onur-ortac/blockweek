@@ -29,16 +29,16 @@ export function Modal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="anim-backdrop fixed inset-0 z-40 bg-black/60" />
+        <Dialog.Overlay className="anim-backdrop fixed inset-0 z-40 bg-scrim" />
         <Dialog.Content
-          className={`${side === 'right' ? 'anim-drawer' : 'anim-dialog'} fixed z-50 flex max-h-[90vh] flex-col border-zinc-700 bg-zinc-900 p-4 text-zinc-100 shadow-2xl ${position}`}
+          className={`${side === 'right' ? 'anim-drawer' : 'anim-dialog'} fixed z-50 flex max-h-[90vh] flex-col border-line-2 bg-surface p-4 text-fg shadow-2xl ${position}`}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           <div className="mb-3 flex items-start justify-between gap-2">
             <div>
               <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
               {description ? (
-                <Dialog.Description className="mt-0.5 text-sm text-zinc-400">
+                <Dialog.Description className="mt-0.5 text-sm text-fg-3">
                   {description}
                 </Dialog.Description>
               ) : null}
@@ -74,10 +74,10 @@ export function ConfirmDialog({
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="anim-backdrop fixed inset-0 z-[60] bg-black/60" />
-        <AlertDialog.Content className="anim-dialog fixed top-1/2 left-1/2 z-[60] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-zinc-700 bg-zinc-900 p-4 text-zinc-100 shadow-2xl">
+        <AlertDialog.Overlay className="anim-backdrop fixed inset-0 z-[60] bg-scrim" />
+        <AlertDialog.Content className="anim-dialog fixed top-1/2 left-1/2 z-[60] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line-2 bg-surface p-4 text-fg shadow-2xl">
           <AlertDialog.Title className="text-base font-semibold">{title}</AlertDialog.Title>
-          <AlertDialog.Description className="mt-1 text-sm text-zinc-400">
+          <AlertDialog.Description className="mt-1 text-sm text-fg-3">
             {description}
           </AlertDialog.Description>
           <div className="mt-4 flex justify-end gap-2">

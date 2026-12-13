@@ -41,14 +41,14 @@ export function ArchiveDrawer() {
         description="Archived tasks and their blocks are hidden from the list and the calendar."
       >
         {rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-zinc-400">The archive is empty.</p>
+          <p className="py-6 text-center text-sm text-fg-3">The archive is empty.</p>
         ) : (
           <ul ref={flipRoot} className="flex flex-col gap-2">
             {rows.map((row) => (
               <li
                 key={row.task.id}
                 data-flip-key={row.task.id}
-                className="flex items-center gap-2 rounded-lg border border-zinc-800 p-2"
+                className="flex items-center gap-3 rounded-xl bg-fill/50 px-3 py-2"
               >
                 <span className="min-w-0 flex-1 truncate text-sm">{row.task.title}</span>
                 <StatusBadge status={row.status} />
@@ -64,7 +64,7 @@ export function ArchiveDrawer() {
                 </button>
                 <button
                   type="button"
-                  className={`${btn} px-2 py-1 text-xs text-red-300`}
+                  className={`${btn} px-2 py-1 text-xs text-danger`}
                   onClick={() => setPending(row)}
                 >
                   Delete

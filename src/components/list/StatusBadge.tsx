@@ -6,7 +6,7 @@ export function StatusBadge({ status }: { status: Status }) {
   const s = STATUS_STYLES[status];
   return (
     <span
-      className={`shrink-0 rounded border px-1.5 py-px text-[11px] leading-4 font-medium ${s.badge}`}
+      className={`shrink-0 rounded-full px-2 py-px text-[11px] leading-4 font-medium ${s.badge}`}
     >
       {s.label}
     </span>

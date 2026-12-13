@@ -13,7 +13,8 @@ import { focusRing, popoverContent } from '../ui/styles';
 import { CategoryPicker, DueField, EstimateField, PriorityPicker, TagsField } from './FieldEditors';
 import { useState } from 'react';
 
-const chipBase = `motion-fast press inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-300 hover:bg-zinc-800 ${focusRing}`;
+// LOOK-02: chips are quiet metadata: no border or fill until hovered.
+const chipBase = `motion-fast press inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-fg-3 hover:bg-fill hover:text-fg ${focusRing}`;
 
 function EditableChip({
   label,
@@ -90,7 +91,7 @@ export function TaskChips({
       {task.dueDate ? (
         <EditableChip
           label={`Due ${formatDayLabel(task.dueDate)}${overdueDue ? ', past due' : ''}. Edit`}
-          className={overdueDue ? 'border-red-500 text-red-300' : ''}
+          className={overdueDue ? 'text-danger hover:text-danger' : ''}
           chip={<>Due {formatDayLabel(task.dueDate)}</>}
         >
           {() => <DueField task={task} />}
@@ -106,7 +107,7 @@ export function TaskChips({
         >
           {(close) => (
             <div className="flex flex-col gap-2">
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-fg-3">
                 Σ {formatDuration(row.totalMinutes!)} over {row.entries.length}{' '}
                 {row.entries.length === 1 ? 'subtask' : 'subtasks'}. Default duration for new
                 blocks:
@@ -126,7 +127,7 @@ export function TaskChips({
 
       {progress.total > 0 ? (
         <span
-          className="rounded-full px-1 text-xs text-zinc-400"
+          className="rounded-full px-1 text-xs text-fg-3"
           aria-label={`Progress: ${progress.done} of ${progress.total} blocks done`}
         >
           {progress.done}/{progress.total}
@@ -136,7 +137,7 @@ export function TaskChips({
       {otherWeeks.count > 0 && otherWeeks.targetWeek ? (
         <button
           type="button"
-          className={`${chipBase} ${otherWeeks.hasOverdue ? 'border-red-500 text-red-300' : ''}`}
+          className={`${chipBase} ${otherWeeks.hasOverdue ? 'text-danger hover:text-danger' : ''}`}
           aria-label={`Blocks in ${otherWeeks.count} other ${otherWeeks.count === 1 ? 'week' : 'weeks'}${otherWeeks.hasOverdue ? ', some overdue' : ''}. Go to week`}
           onClick={() => setWeek(otherWeeks.targetWeek!)}
         >

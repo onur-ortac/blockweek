@@ -45,7 +45,7 @@ function CardList({
   completed?: boolean;
 }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-3">
       {rows.map((row) => (
         <TaskCard
           key={row.task.id}
@@ -77,7 +77,7 @@ function CompletedTab({
 
   if (ids.length === 0) {
     return (
-      <p className="anim-fade-in py-8 text-center text-sm text-zinc-400">
+      <p className="anim-fade-in py-8 text-center text-sm text-fg-3">
         {query.trim() === '' ? 'No completed tasks yet.' : 'No completed tasks match your search.'}
       </p>
     );
@@ -94,7 +94,7 @@ function CompletedTab({
         </button>
         <button
           type="button"
-          className={`${btn} px-2 py-1 text-xs text-red-300`}
+          className={`${btn} px-2 py-1 text-xs text-danger`}
           onClick={() => setConfirmDelete(true)}
         >
           Delete all
@@ -103,7 +103,7 @@ function CompletedTab({
       <div className="flex flex-col gap-3">
         {groups.map((g) => (
           <section key={g.week} aria-label={`Completed ${g.label}`}>
-            <h3 className="mb-1 px-1 text-xs font-medium text-zinc-400">
+            <h3 className="mb-1 px-1 text-xs font-medium text-fg-3">
               {g.label} <span className="font-normal">· {g.rows.length}</span>
             </h3>
             <CardList
@@ -130,7 +130,7 @@ function CompletedTab({
 
 const segment = (active: boolean) =>
   `motion-fast rounded-md px-2 py-0.5 text-xs ${focusRing} ${
-    active ? 'bg-zinc-700 text-zinc-100' : 'text-zinc-400 hover:text-zinc-100'
+    active ? 'bg-surface text-fg shadow-card' : 'text-fg-3 hover:text-fg'
   }`;
 
 /** ORDER-05 / ORDER-06 / ORDER-08: tabs, scope toggle and the progress header. */
@@ -159,10 +159,8 @@ function ListHeader({
               type="button"
               role="tab"
               aria-selected={tab === t}
-              className={`rounded-md px-2 py-1 text-sm motion-fast ${focusRing} ${
-                tab === t
-                  ? 'bg-zinc-800 font-medium text-zinc-100'
-                  : 'text-zinc-400 hover:text-zinc-100'
+              className={`rounded-lg px-2.5 py-1 text-sm motion-fast ${focusRing} ${
+                tab === t ? 'bg-fill font-medium text-fg' : 'text-fg-3 hover:text-fg'
               }`}
               onClick={() => setLeftTab(t)}
             >
@@ -173,11 +171,7 @@ function ListHeader({
           ))}
         </div>
         {tab === 'tasks' ? (
-          <div
-            role="group"
-            aria-label="Scope"
-            className="flex rounded-lg border border-zinc-800 p-0.5"
-          >
+          <div role="group" aria-label="Scope" className="flex rounded-lg bg-fill p-0.5">
             <button
               type="button"
               aria-pressed={scope === 'all'}
@@ -198,7 +192,7 @@ function ListHeader({
         ) : null}
       </div>
       {tab === 'tasks' && progress.total > 0 ? (
-        <div className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
+        <div className="flex items-center gap-2 text-xs text-fg-3 tabular-nums">
           <span>
             {progress.done}/{progress.total} completed
           </span>
@@ -208,7 +202,7 @@ function ListHeader({
             aria-valuemin={0}
             aria-valuemax={progress.total}
             aria-valuenow={progress.done}
-            className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-800"
+            className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-fill"
           >
             <div
               className={`motion-base h-full rounded-full ${percent >= 100 ? 'bg-green-500' : 'bg-indigo-400'}`}
@@ -281,21 +275,25 @@ export function TaskListPanel({
 
   return (
     <section ref={flipRoot} aria-label="Tasks" className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-col gap-2 border-b border-zinc-800 p-3">
+      <div className="flex flex-col gap-3 px-4 pt-4 pb-3">
         <QuickAdd />
         <ListToolbar query={query} onQueryChange={onQueryChange} />
         <ListHeader tab={tab} completedCount={completedCount} progress={progress} today={today} />
       </div>
 
-      <div id={LIST_SCROLLER_ID} data-flip-clip="" className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div
+        id={LIST_SCROLLER_ID}
+        data-flip-clip=""
+        className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-4"
+      >
         {tab === 'completed' ? (
           <CompletedTab groups={doneGroups} categories={categoryMap} now={now} query={query} />
         ) : !hasAnyTask ? (
-          <p className="anim-fade-in py-8 text-center text-sm text-zinc-400">
+          <p className="anim-fade-in py-8 text-center text-sm text-fg-3">
             No tasks yet. Type a title above and press Enter.
           </p>
         ) : nothingShown && filtering ? (
-          <div className="anim-fade-in py-8 text-center text-sm text-zinc-400">
+          <div className="anim-fade-in py-8 text-center text-sm text-fg-3">
             <p>No tasks match your search or filters.</p>
             <button
               type="button"
@@ -309,7 +307,7 @@ export function TaskListPanel({
             </button>
           </div>
         ) : nothingShown ? (
-          <p className="anim-fade-in py-8 text-center text-sm text-zinc-400">
+          <p className="anim-fade-in py-8 text-center text-sm text-fg-3">
             {scope === 'today'
               ? 'Nothing planned for today.'
               : 'All done for this week. Completed tasks are in the Completed tab.'}
@@ -335,7 +333,7 @@ export function TaskListPanel({
                 <section key={g.categoryId ?? 'uncategorized'} aria-label={name}>
                   <button
                     type="button"
-                    className={`mb-1 flex w-full items-center gap-2 rounded px-1 py-1 text-sm font-medium text-zinc-200 motion-fast hover:bg-zinc-900 ${focusRing}`}
+                    className={`mb-1 flex w-full items-center gap-2 rounded px-1 py-1 text-sm font-medium text-fg motion-fast hover:bg-surface ${focusRing}`}
                     aria-expanded={!collapsed}
                     onClick={() => toggleGroupCollapsed(g.categoryId)}
                   >
@@ -351,7 +349,7 @@ export function TaskListPanel({
                       />
                     ) : null}
                     {name}
-                    <span className="text-xs font-normal text-zinc-400">{g.rows.length}</span>
+                    <span className="text-xs font-normal text-fg-3">{g.rows.length}</span>
                   </button>
                   <Collapse open={!collapsed}>
                     <SortableContext items={[]} strategy={verticalListSortingStrategy}>

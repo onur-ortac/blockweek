@@ -94,14 +94,14 @@ export function DetailsContent({ row }: { row: TaskRow }) {
         />
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 text-xs text-zinc-400">
+      <dl className="grid grid-cols-2 gap-3 text-xs text-fg-3">
         <div>
           <dt>Status</dt>
-          <dd className="text-sm text-zinc-100">{STATUS_STYLES[row.status].label}</dd>
+          <dd className="text-sm text-fg">{STATUS_STYLES[row.status].label}</dd>
         </div>
         <div>
           <dt>Actual time</dt>
-          <dd className="text-sm text-zinc-100">
+          <dd className="text-sm text-fg">
             {row.actualMinutes === null ? '—' : formatDuration(row.actualMinutes)}
           </dd>
         </div>

@@ -13,7 +13,7 @@ import {
 import { useClockStore } from '../store/clockStore';
 import { useDataStore } from '../store/dataStore';
 import { toggleEntry, toggleTask, undeferTask } from './actions';
-import { STATUS_STYLES } from './statusStyles';
+import { badgeText, STATUS_STYLES } from './statusStyles';
 import { focusRing, menuContent } from './ui/styles';
 
 const same = (steps: StatusStep[] | null, ...expected: StatusStep[]) =>
@@ -47,17 +47,17 @@ function Options({
             onSelect={() => {
               if (o.steps) onPick(o);
             }}
-            className="flex cursor-default items-start gap-2.5 rounded-md px-2 py-1.5 motion-fast outline-none data-[disabled]:text-zinc-500 data-[highlighted]:bg-zinc-800"
+            className="flex cursor-default items-start gap-2.5 rounded-md px-2 py-1.5 motion-fast outline-none data-[disabled]:text-fg-4 data-[highlighted]:bg-fill"
           >
             <span className="mt-[3px] flex">
               <StatusSwatch status={o.status} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className={disabled ? '' : 'text-zinc-100'}>{s.label}</span>
-              {o.hint ? <span className="text-xs leading-4 text-zinc-500">{o.hint}</span> : null}
+              <span className={disabled ? '' : 'text-fg'}>{s.label}</span>
+              {o.hint ? <span className="text-xs leading-4 text-fg-4">{o.hint}</span> : null}
             </span>
             {o.current ? (
-              <Check className="mt-0.5 size-4 text-zinc-300" aria-label="Current status" />
+              <Check className="mt-0.5 size-4 text-fg-2" aria-label="Current status" />
             ) : null}
           </DropdownMenu.Item>
         );
@@ -74,7 +74,7 @@ function Trigger({ status, label, compact }: { status: Status; label: string; co
       aria-label={label}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className={`group/status inline-flex shrink-0 press items-center gap-0.5 rounded border px-1.5 py-px text-[11px] leading-4 font-medium motion-fast hover:bg-zinc-800 data-[state=open]:bg-zinc-800 ${s.badge} ${focusRing} ${compact ? 'border-transparent px-1' : ''}`}
+      className={`group/status inline-flex shrink-0 press items-center gap-0.5 rounded-full py-px text-[11px] leading-4 font-medium motion-fast hover:bg-fill data-[state=open]:bg-fill ${compact ? `px-1.5 ${badgeText(status)}` : `px-2 ${s.badge}`} ${focusRing}`}
     >
       {s.label}
       <ChevronDown
@@ -108,7 +108,7 @@ function MenuShell({
           aria-label="Status"
           onClick={(e) => e.stopPropagation()}
         >
-          <DropdownMenu.Label className="px-2 pt-1 pb-1.5 text-xs text-zinc-400">
+          <DropdownMenu.Label className="px-2 pt-1 pb-1.5 text-xs text-fg-3">
             Set status
           </DropdownMenu.Label>
           {children}

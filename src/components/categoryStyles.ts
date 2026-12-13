@@ -26,7 +26,7 @@ export const PRIORITY_ORDER: Priority[] = ['low', 'medium', 'high', 'very-high']
 
 /** LIST-15: flag colour by priority. */
 export const PRIORITY_FLAG: Record<Priority, string> = {
-  low: 'text-zinc-400',
+  low: 'text-fg-3',
   medium: 'text-sky-400',
   high: 'text-orange-400',
   'very-high': 'text-rose-400 fill-rose-400',

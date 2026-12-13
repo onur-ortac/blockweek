@@ -29,8 +29,8 @@ function Banner({
 }) {
   const colors =
     tone === 'error'
-      ? 'border-red-900 bg-red-950/70 text-red-100'
-      : 'border-zinc-800 bg-zinc-900 text-zinc-200';
+      ? 'border-danger/40 bg-danger-tint text-danger'
+      : 'border-line bg-surface text-fg';
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
@@ -96,7 +96,7 @@ function BackupReminderBanner() {
       <Banner
         tone="info"
         label="Backup reminder"
-        icon={<Archive className="size-4 text-indigo-400" aria-hidden />}
+        icon={<Archive className="size-4 text-accent" aria-hidden />}
         onDismiss={remindLater}
       >
         <span>{shownDays === null ? null : formatBackupAge(shownDays)}</span>
@@ -123,7 +123,7 @@ function SampleBanner() {
       <Banner
         tone="info"
         label="Sample data"
-        icon={<FlaskConical className="size-4 text-indigo-400" aria-hidden />}
+        icon={<FlaskConical className="size-4 text-accent" aria-hidden />}
         onDismiss={dismiss}
       >
         <span>This is sample data</span>

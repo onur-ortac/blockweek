@@ -52,7 +52,7 @@ function ActualMinutes({ id, minutes }: { id: string; minutes: number | null }) 
           if (e.key === 'Enter') commit();
         }}
       />
-      {invalid ? <p className="mt-1 text-xs text-red-300">Use minutes or e.g. 1h30.</p> : null}
+      {invalid ? <p className="mt-1 text-xs text-danger">Use minutes or e.g. 1h30.</p> : null}
     </div>
   );
 }
@@ -119,12 +119,12 @@ export function BlockPopover({
         <p className="flex items-center gap-1.5 text-sm font-medium">
           {category ? <CategoryDot color={category.color} /> : null}
           {block.number ? (
-            <span className="font-normal text-zinc-400 tabular-nums">{block.number}</span>
+            <span className="font-normal text-fg-3 tabular-nums">{block.number}</span>
           ) : null}
           <span className="min-w-0 break-words">{task.title}</span>
         </p>
-        <p className="mt-1 font-mono text-xs text-zinc-300">{formatEntryLabel(entry)}</p>
-        <p className="mt-0.5 text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-fg-2 tabular-nums">{formatEntryLabel(entry)}</p>
+        <p className="mt-0.5 text-xs text-fg-3">
           Duration {formatDuration(entry.duration)}
           {entry.startMinute === null ? ' (kept when All-Day)' : ''}
         </p>
@@ -144,7 +144,7 @@ export function BlockPopover({
           status={status}
           onDefer={onDefer}
         />
-        {block.afterDue ? <span className="text-amber-300">After due date</span> : null}
+        {block.afterDue ? <span className="text-warn">After due date</span> : null}
       </p>
 
       {canStartEntry(entry, task, now) ? (
@@ -169,7 +169,7 @@ export function BlockPopover({
       {task.notes.trim() !== '' ? (
         <div>
           <p className={labelClass}>Task notes</p>
-          <p className="max-h-24 overflow-y-auto text-xs whitespace-pre-wrap text-zinc-300">
+          <p className="max-h-24 overflow-y-auto text-xs whitespace-pre-wrap text-fg-2">
             {task.notes}
           </p>
         </div>
@@ -188,7 +188,7 @@ export function BlockPopover({
         </button>
         <button
           type="button"
-          className={`${btn} text-red-300`}
+          className={`${btn} text-danger`}
           onClick={() => {
             onClose();
             deleteEntryAndDeselect(entry.id);
