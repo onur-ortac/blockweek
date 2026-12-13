@@ -276,7 +276,7 @@ export function TaskListPanel({
   return (
     <section ref={flipRoot} aria-label="Tasks" className="flex h-full min-h-0 flex-col">
       <div className="flex flex-col gap-3 px-4 pt-4 pb-3">
-        <QuickAdd />
+        <QuickAdd query={query} onClearQuery={() => onQueryChange('')} />
         <ListToolbar query={query} onQueryChange={onQueryChange} />
         <ListHeader tab={tab} completedCount={completedCount} progress={progress} today={today} />
       </div>

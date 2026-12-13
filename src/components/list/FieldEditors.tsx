@@ -15,6 +15,7 @@ import {
   PRIORITY_FLAG,
   PRIORITY_LABEL,
   PRIORITY_ORDER,
+  PRIORITY_SHORT,
 } from '../categoryStyles';
 import { Flag } from 'lucide-react';
 import { btn, focusRing, input, menuItem, popoverContent } from '../ui/styles';
@@ -161,6 +162,59 @@ export function CategoryPicker({
   );
 }
 
+/** PRIO-02: ↑ ↓ move between the options; Enter picks the focused one. */
+function moveFocus(e: KeyboardEvent<HTMLElement>) {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button')];
+  if (items.length === 0) return;
+  e.preventDefault();
+  const at = items.indexOf(document.activeElement as HTMLButtonElement);
+  const step = e.key === 'ArrowDown' ? 1 : -1;
+  const next = at === -1 ? 0 : (at + step + items.length) % items.length;
+  items[next]!.focus();
+}
+
+/** LIST-15 / PRIO-01: None plus the priorities, highest first. */
+export function PriorityList({
+  value,
+  onPick,
+}: {
+  value: Priority | null;
+  onPick: (priority: Priority | null) => void;
+}) {
+  return (
+    <ul className="flex flex-col" aria-label="Priority" onKeyDown={moveFocus}>
+      <li>
+        <button
+          type="button"
+          className={pickRow}
+          data-selected={value === null || undefined}
+          onClick={() => onPick(null)}
+        >
+          <span className="text-fg-2">None</span>
+          {value === null ? <Check className="size-4" aria-label="Selected" /> : null}
+        </button>
+      </li>
+      {[...PRIORITY_ORDER].reverse().map((p) => (
+        <li key={p}>
+          <button
+            type="button"
+            className={pickRow}
+            data-selected={value === p || undefined}
+            onClick={() => onPick(p)}
+          >
+            <span className="flex items-center gap-2">
+              <Flag className={`size-3.5 ${PRIORITY_FLAG[p]}`} aria-hidden />
+              {PRIORITY_LABEL[p]}
+            </span>
+            {value === p ? <Check className="size-4" aria-label="Selected" /> : null}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function PriorityPicker({
   task,
   onDone,
@@ -169,30 +223,88 @@ export function PriorityPicker({
   onDone?: () => void;
 }) {
   const updateTask = useDataStore((s) => s.updateTask);
-  const pick = (priority: Priority | null) => {
-    updateTask(task.id, { priority });
-    onDone?.();
-  };
   return (
-    <ul className="flex flex-col" aria-label="Priority">
-      <li>
-        <button type="button" className={pickRow} onClick={() => pick(null)}>
-          <span className="text-fg-2">None</span>
-          {task.priority === null ? <Check className="size-4" aria-label="Selected" /> : null}
-        </button>
-      </li>
-      {[...PRIORITY_ORDER].reverse().map((p) => (
-        <li key={p}>
-          <button type="button" className={pickRow} onClick={() => pick(p)}>
-            <span className="flex items-center gap-2">
-              <Flag className={`size-3.5 ${PRIORITY_FLAG[p]}`} aria-hidden />
-              {PRIORITY_LABEL[p]}
-            </span>
-            {task.priority === p ? <Check className="size-4" aria-label="Selected" /> : null}
-          </button>
-        </li>
-      ))}
-    </ul>
+    <PriorityList
+      value={task.priority}
+      onPick={(priority) => {
+        updateTask(task.id, { priority });
+        onDone?.();
+      }}
+    />
+  );
+}
+
+/** PRIO-01 / PRIO-03: a priority field that opens PriorityList. */
+export function PriorityButton({
+  value,
+  onChange,
+  label: ariaLabel,
+  variant,
+  className = '',
+  textClassName = '',
+  id,
+}: {
+  value: Priority | null;
+  onChange: (priority: Priority | null) => void;
+  label: string;
+  /** `field`: a form field (Details). `quiet`: the quick add flag (PRIO-01). */
+  variant: 'field' | 'quiet';
+  className?: string;
+  /** RESP-04: lets a narrow quick add row hide the text and keep the flag. */
+  textClassName?: string;
+  id?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const name = value ? PRIORITY_LABEL[value] : 'None';
+  const trigger =
+    variant === 'field'
+      ? `${input} flex items-center gap-2 text-left`
+      : `${input} flex w-auto items-center gap-1.5 px-2.5`;
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        id={id}
+        aria-label={`${ariaLabel}: ${name}`}
+        title={variant === 'quiet' ? ariaLabel : undefined}
+        className={`${trigger} ${className}`}
+      >
+        <Flag
+          className={`size-3.5 shrink-0 ${value ? PRIORITY_FLAG[value] : 'text-fg-4'}`}
+          aria-hidden
+        />
+        {variant === 'field' ? (
+          <>
+            <span className={`min-w-0 flex-1 truncate ${value ? '' : 'text-fg-3'}`}>{name}</span>
+            <ChevronDown className="size-3.5 shrink-0 text-fg-4" aria-hidden />
+          </>
+        ) : value ? (
+          <span className={`whitespace-nowrap ${textClassName}`}>{PRIORITY_SHORT[value]}</span>
+        ) : null}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          className={`${popoverContent} w-48 p-1`}
+          sideOffset={4}
+          align="start"
+          collisionPadding={8}
+          onOpenAutoFocus={(e) => {
+            // PRIO-02: start on the chosen value.
+            e.preventDefault();
+            const root = e.currentTarget as HTMLElement;
+            const chosen = root.querySelector<HTMLButtonElement>('button[data-selected]');
+            (chosen ?? root.querySelector<HTMLButtonElement>('button'))?.focus();
+          }}
+        >
+          <PriorityList
+            value={value}
+            onPick={(priority) => {
+              onChange(priority);
+              setOpen(false);
+            }}
+          />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
@@ -359,6 +471,7 @@ export function CategoryButton({
   onCreate,
   label: ariaLabel,
   className = '',
+  textClassName = '',
   id,
 }: {
   value: string | null;
@@ -367,6 +480,8 @@ export function CategoryButton({
   onCreate: (name: string, color: CategoryColor) => string;
   label: string;
   className?: string;
+  /** RESP-04: lets a narrow quick add row hide the name and keep the dot. */
+  textClassName?: string;
   id?: string;
 }) {
   const categories = useDataStore((s) => s.categories);
@@ -387,13 +502,21 @@ export function CategoryButton({
         ) : (
           <span className="size-2.5 shrink-0 rounded-full border border-line-2" aria-hidden />
         )}
-        <span className={`min-w-0 flex-1 truncate ${current ? '' : 'text-fg-3'}`}>
+        <span
+          className={`min-w-0 flex-1 truncate ${current ? '' : 'text-fg-3'} ${textClassName}`}
+          title={current?.name}
+        >
           {current?.name ?? 'Uncategorized'}
         </span>
-        <ChevronDown className="size-3.5 shrink-0 text-fg-4" aria-hidden />
+        <ChevronDown className={`size-3.5 shrink-0 text-fg-4 ${textClassName}`} aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content className={popoverContent} sideOffset={4} align="start">
+        <Popover.Content
+          className={popoverContent}
+          sideOffset={4}
+          align="start"
+          collisionPadding={8}
+        >
           <CategoryList
             value={value}
             onPick={(categoryId) => {

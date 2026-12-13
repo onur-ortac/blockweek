@@ -263,6 +263,11 @@ export function applyView(rows: readonly TaskRow[], options: ViewOptions, now: D
   return sortRows(visible, options.sortBy);
 }
 
+/** PRIO-05: a task just created that the search or the active filters would hide. */
+export function isHiddenByFilters(row: TaskRow, filters: Filters, query: string): boolean {
+  return !matchesSearch(row.task, query, row.entries) || !matchesFilters(row, filters);
+}
+
 /** ORDER-05: `2/8 completed` over main-list rows in scope (search and filters do not count). */
 export function scopeProgress(
   rows: readonly TaskRow[],

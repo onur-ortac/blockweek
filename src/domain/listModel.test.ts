@@ -9,6 +9,7 @@ import {
   describeToggle,
   describeUndefer,
   groupByCategory,
+  isHiddenByFilters,
   isReorderEnabled,
   matchesSearch,
   otherWeeksOf,
@@ -156,6 +157,40 @@ describe('LIST-12: search and filters', () => {
     expect(run({ statuses: ['deferred'] })).toEqual(['c']);
     expect(run({ tags: ['y'] })).toEqual(['b']);
     expect(run({ hideDeferred: true })).toEqual(['a', 'b']);
+  });
+});
+
+describe('PRIO-05: a new task and the active view', () => {
+  const data = ev.addTask(
+    makeData({ tasks: [makeTask({ id: 'old', priority: 'low', order: 'a1' })] }),
+    { title: 'New one', priority: 'very-high' },
+    now,
+    'new',
+  );
+  const rows = buildRows(data, week, now);
+  const created = rows.find((r) => r.task.id === 'new')!;
+
+  it('is first in the manual order and keeps its priority', () => {
+    expect(created.task.priority).toBe('very-high');
+    expect(ids(applyView(rows, view(), now))).toEqual(['new', 'old']);
+  });
+
+  it('takes its sorted place under Sort by Priority', () => {
+    const lowFirst = ev.addTask(data, { title: 'Low', priority: 'low' }, now, 'low');
+    expect(
+      ids(applyView(buildRows(lowFirst, week, now), view({ sortBy: 'priority' }), now)),
+    ).toEqual(['new', 'low', 'old']);
+  });
+
+  it('is hidden by a priority filter or search that does not match it', () => {
+    const only = (priorities: ('low' | 'high' | 'very-high')[]) => ({
+      ...emptyFilters(),
+      priorities,
+    });
+    expect(isHiddenByFilters(created, emptyFilters(), '')).toBe(false);
+    expect(isHiddenByFilters(created, only(['very-high']), '')).toBe(false);
+    expect(isHiddenByFilters(created, only(['low']), '')).toBe(true);
+    expect(isHiddenByFilters(created, emptyFilters(), 'nothing like it')).toBe(true);
   });
 });
 

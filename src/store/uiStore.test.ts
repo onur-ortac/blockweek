@@ -88,4 +88,39 @@ describe('ui store', () => {
     s.getState().expandTask('t1');
     expect(s.getState().collapsedTaskIds).toEqual([]);
   });
+
+  it('PRIO-01 / DATA-12: quickAddPriority defaults to None and persists', () => {
+    const storage = createMemoryStorage();
+    const a = createUiStore(storage);
+    expect(a.getState().quickAddPriority).toBeNull();
+    a.getState().setQuickAddPriority('high');
+    expect(createUiStore(storage).getState().quickAddPriority).toBe('high');
+  });
+
+  it('RESIZE-04: windowSizes defaults to {}, stores and forgets a size per kind', () => {
+    const storage = createMemoryStorage();
+    const a = createUiStore(storage);
+    expect(a.getState().windowSizes).toEqual({});
+    a.getState().setWindowSize('details', { width: 400, height: 500 });
+    a.getState().setWindowSize('archive', { width: 520, height: 700 });
+    a.getState().setWindowSize('archive', null);
+    expect(createUiStore(storage).getState().windowSizes).toEqual({
+      details: { width: 400, height: 500 },
+    });
+  });
+
+  it('DATA-15: a UI state stored before M10 loads with the new defaults', () => {
+    const older: Record<string, unknown> = { ...defaultUiState(), sortBy: 'priority' };
+    delete older.quickAddPriority;
+    delete older.windowSizes;
+    const parsed = parseUiState(older);
+    expect(parsed.sortBy).toBe('priority');
+    expect(parsed.quickAddPriority).toBeNull();
+    expect(parsed.windowSizes).toEqual({});
+  });
+
+  it('DATA-15: an invalid stored window size falls back to defaults', () => {
+    const bad = { ...defaultUiState(), windowSizes: { details: { width: -1, height: 'x' } } };
+    expect(parseUiState(bad)).toEqual(defaultUiState());
+  });
 });

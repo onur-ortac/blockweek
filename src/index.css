@@ -346,6 +346,8 @@ body {
 .reveal {
   display: grid;
   grid-template-rows: 0fr;
+  /* RESP-04: the content never makes the row wider than its card. */
+  grid-template-columns: minmax(0, 1fr);
   opacity: 0;
   transition:
     grid-template-rows var(--duration-slow) var(--ease-glide),
@@ -356,6 +358,7 @@ body {
   }
   & > .reveal-inner {
     min-height: 0;
+    min-width: 0;
     overflow: hidden;
   }
   /* Once fully open, let focus rings and shadows escape. */

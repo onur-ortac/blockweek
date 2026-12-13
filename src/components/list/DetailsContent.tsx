@@ -1,12 +1,10 @@
 // LIST-14: the Details popover with all fields, notes and actual time.
 import { formatDuration } from '../../domain/format';
 import type { TaskRow } from '../../domain/listModel';
-import type { Priority } from '../../domain/schema';
 import { useDataStore } from '../../store/dataStore';
-import { PRIORITY_LABEL, PRIORITY_ORDER } from '../categoryStyles';
 import { STATUS_STYLES } from '../statusStyles';
 import { input, label } from '../ui/styles';
-import { CategoryButton, DueField, EstimateField, TagsField } from './FieldEditors';
+import { CategoryButton, DueField, EstimateField, PriorityButton, TagsField } from './FieldEditors';
 
 export function DetailsContent({ row }: { row: TaskRow }) {
   const { task } = row;
@@ -32,8 +30,9 @@ export function DetailsContent({ row }: { row: TaskRow }) {
         />
       </div>
 
+      {/* PRIO-03: category and priority on one row. */}
       <div className="grid grid-cols-2 gap-3">
-        <div>
+        <div className="min-w-0">
           <label className={label} htmlFor={`d-cat-${task.id}`}>
             Category
           </label>
@@ -45,25 +44,17 @@ export function DetailsContent({ row }: { row: TaskRow }) {
             onCreate={(name, color) => addCategory({ name, color }, task.id)}
           />
         </div>
-        <div>
+        <div className="min-w-0">
           <label className={label} htmlFor={`d-pri-${task.id}`}>
             Priority
           </label>
-          <select
+          <PriorityButton
             id={`d-pri-${task.id}`}
-            className={input}
-            value={task.priority ?? ''}
-            onChange={(e) =>
-              updateTask(task.id, { priority: (e.target.value || null) as Priority | null })
-            }
-          >
-            <option value="">None</option>
-            {[...PRIORITY_ORDER].reverse().map((p) => (
-              <option key={p} value={p}>
-                {PRIORITY_LABEL[p]}
-              </option>
-            ))}
-          </select>
+            label="Priority"
+            variant="field"
+            value={task.priority}
+            onChange={(priority) => updateTask(task.id, { priority })}
+          />
         </div>
       </div>
 

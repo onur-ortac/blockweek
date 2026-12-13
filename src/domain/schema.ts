@@ -159,6 +159,20 @@ export const themeSchema = z.enum(['light', 'dark']).nullable();
 export const listViewSchema = z.enum(['flat', 'grouped']);
 export const sortBySchema = z.enum(['manual', 'priority', 'dueDate', 'created']);
 
+/** RESIZE-04: a stored window size in px. */
+export const windowSizeSchema = z.object({
+  width: z.number().positive(),
+  height: z.number().positive(),
+});
+export const windowKindSchema = z.enum([
+  'details',
+  'blockPopover',
+  'categories',
+  'archive',
+  'shortcuts',
+]);
+export const windowSizesSchema = z.partialRecord(windowKindSchema, windowSizeSchema);
+
 export const filtersSchema = z.object({
   /** `null` stands for Uncategorized. */
   categoryIds: z.array(z.string().nullable()),
@@ -191,6 +205,10 @@ export const uiStateSchema = z.object({
   leftTab: leftTabSchema.default('tasks'),
   /** THEME-04 */
   theme: themeSchema.default(null),
+  /** PRIO-01 */
+  quickAddPriority: prioritySchema.nullable().default(null),
+  /** RESIZE-04 */
+  windowSizes: windowSizesSchema.default({}),
 });
 
 export type Status = z.infer<typeof statusSchema>;
@@ -201,6 +219,9 @@ export type ThemePreference = z.infer<typeof themeSchema>;
 export type SortBy = z.infer<typeof sortBySchema>;
 export type Filters = z.infer<typeof filtersSchema>;
 export type UiState = z.infer<typeof uiStateSchema>;
+export type WindowKind = z.infer<typeof windowKindSchema>;
+export type WindowSize = z.infer<typeof windowSizeSchema>;
+export type WindowSizes = z.infer<typeof windowSizesSchema>;
 
 export const emptyFilters = (): Filters => ({
   categoryIds: [],
@@ -227,4 +248,6 @@ export const defaultUiState = (): UiState => ({
   listScope: 'all',
   leftTab: 'tasks',
   theme: null,
+  quickAddPriority: null,
+  windowSizes: {},
 });
