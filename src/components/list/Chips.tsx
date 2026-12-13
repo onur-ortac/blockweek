@@ -36,6 +36,7 @@ function EditableChip({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
+          data-sheet=""
           className={popoverContent}
           sideOffset={4}
           align="start"

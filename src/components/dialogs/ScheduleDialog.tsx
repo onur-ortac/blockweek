@@ -1,7 +1,10 @@
 // LIST-20: Schedule… dialog, the keyboard alternative to dragging onto the calendar.
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import { addDays, toISODate, weekDays, type ISODate } from '../../domain/dates';
+import { addDays, minuteOfDay, toISODate, weekDays, type ISODate } from '../../domain/dates';
+import { nextFreeHour } from '../../domain/mobile';
+import { lastPhoneDay } from '../calendar/phoneDay';
+import { usePhone } from '../ui/usePhone';
 import { parseEstimate } from '../../domain/estimate';
 import {
   formatDayLabel,
@@ -35,11 +38,27 @@ export function ScheduleDialog({
   const createEntry = useDataStore((s) => s.createEntry);
   const today = toISODate(now);
 
+  const phone = usePhone();
   const [week, setWeek] = useState(displayedWeek);
-  const [date, setDate] = useState<ISODate>(
-    weekDays(displayedWeek).includes(today) ? today : displayedWeek,
-  );
-  const [start, setStart] = useState<'all-day' | string>('all-day');
+  const [date, setDate] = useState<ISODate>(() => {
+    const days = weekDays(displayedWeek);
+    // MOB-04: on a phone, the day last shown on the Calendar tab comes first.
+    const shown = phone ? lastPhoneDay() : null;
+    if (shown !== null && days.includes(shown)) return shown;
+    return days.includes(today) ? today : displayedWeek;
+  });
+  // MOB-04: on a phone the start defaults to the next free hour of that day.
+  const [start, setStart] = useState<'all-day' | string>(() => {
+    if (!phone) return 'all-day';
+    const free = nextFreeHour(
+      useDataStore.getState().scheduleEntries,
+      date,
+      defaultDuration(task),
+      today,
+      minuteOfDay(now),
+    );
+    return free === null ? 'all-day' : String(free);
+  });
   const [durationText, setDurationText] = useState(formatDuration(defaultDuration(task)));
   // LIST-24: optional subtask label.
   const [labelText, setLabelText] = useState('');

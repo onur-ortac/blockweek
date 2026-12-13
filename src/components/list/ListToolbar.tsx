@@ -188,6 +188,7 @@ export function ListToolbar({
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
+            data-sheet=""
             className={`${popoverContent} w-56`}
             align="end"
             sideOffset={6}
@@ -228,6 +229,7 @@ export function ListToolbar({
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
+            data-sheet=""
             className={`${popoverContent} w-72`}
             align="end"
             sideOffset={6}

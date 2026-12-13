@@ -66,6 +66,8 @@ function ModalContent({
     <Dialog.Content
       ref={attach}
       style={style}
+      // MOB-09: on a phone, resizable windows open full screen, the others as bottom sheets.
+      data-phone-window={side === 'right' || grip !== undefined ? 'full' : 'sheet'}
       className={`${side === 'right' ? 'anim-drawer' : 'anim-dialog'} group/win fixed z-50 flex flex-col bg-surface p-6 text-fg shadow-pop ${style ? 'max-h-none' : ''} ${position}`}
       {...(description ? {} : { 'aria-describedby': undefined })}
     >

@@ -47,6 +47,7 @@ import { iconBtn, tooltipContent } from '../ui/styles';
 import { ResizablePopoverContent } from '../ui/ResizablePopover';
 import { BlockMenu } from './BlockMenu';
 import { BlockPopover } from './BlockPopover';
+import { useCoarsePointer } from '../ui/usePhone';
 import { CategoryDot } from './CategoryDot';
 
 interface Props {
@@ -73,6 +74,8 @@ function BlockImpl({ block, variant, slot }: Props) {
   const [clipped, setClipped] = useState(false);
   const [deferOpen, setDeferOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // MOB-07: no touch context menu; the popover and its ⋯ menu offer the same actions.
+  const coarse = useCoarsePointer();
 
   // CAL-13: resize with dedicated pointer handlers; `resizeTo` is the live preview.
   const [resizeTo, setResizeTo] = useState<number | null>(null);
@@ -174,8 +177,8 @@ function BlockImpl({ block, variant, slot }: Props) {
     return resizeByPixels(entry.startMinute, start.duration, e.clientY - start.y, PX_PER_MINUTE);
   };
   const onResizeDown = (e: PointerEvent<HTMLDivElement>) => {
-    // DROP-03 / DROP-11: primary mouse button only, no touch.
-    if (e.button !== 0 || e.pointerType === 'touch' || entry.startMinute === null) return;
+    // DROP-03: primary mouse button. MOB-06: touch resizes at once from the handle.
+    if (e.button !== 0 || entry.startMinute === null) return;
     e.stopPropagation();
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -231,18 +234,21 @@ function BlockImpl({ block, variant, slot }: Props) {
       onClick={open}
       onKeyDown={onKeyDown}
       onContextMenu={() => select(entry.id)}
-      className={`group cursor-pointer overflow-hidden rounded-md border-l-[3px] bg-surface text-xs shadow-card outline-none ${timed ? `block-glide ${resizing ? 'no-glide' : ''}` : 'motion-fast'} hover-lift focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
+      className={`group cursor-pointer overflow-hidden rounded-md border-l-[3px] bg-surface text-xs shadow-card outline-none pointer-coarse:overflow-visible ${timed ? `block-glide ${resizing ? 'no-glide' : ''}` : 'motion-fast'} hover-lift focus-visible:outline-2 focus-visible:outline-indigo-400 ${style.stripe} ${
         timed ? 'absolute' : 'relative'
       } ${selected ? 'outline-2 outline-indigo-400' : ''} ${isDragging ? 'opacity-40' : ''} ${
         resizing ? 'z-30 select-none' : ''
       }`}
     >
-      <span aria-hidden className={`pointer-events-none absolute inset-0 ${style.tint}`} />
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute inset-0 rounded-[inherit] ${style.tint}`}
+      />
       {/* MOTION-14: "Show details" cross-fades the block's content. */}
       <div
         key={details ? 'details' : 'compact'}
         ref={contentRef}
-        className={`anim-fade-in @container relative h-full ${clipped ? 'block-fade' : ''}`}
+        className={`anim-fade-in @container relative h-full overflow-hidden ${clipped ? 'block-fade' : ''}`}
       >
         <BlockContent
           block={block}
@@ -261,13 +267,17 @@ function BlockImpl({ block, variant, slot }: Props) {
           aria-hidden
           data-resize-handle=""
           title="Drag to change the duration"
-          className="absolute inset-x-0 bottom-0 z-10 h-1.5 cursor-ns-resize"
+          className="absolute inset-x-0 bottom-0 z-10 h-1.5 cursor-ns-resize touch-none pointer-coarse:-bottom-[22px] pointer-coarse:h-11"
+          // MOB-06: the handle's touch never starts a long-press drag of the block.
+          onTouchStart={(e) => e.stopPropagation()}
           onPointerDown={onResizeDown}
           onPointerMove={onResizeMove}
           onPointerUp={onResizeUp}
           onPointerCancel={onResizeCancel}
           onClick={(e) => e.stopPropagation()}
-        />
+        >
+          <span className="absolute top-[14px] left-1/2 hidden h-1 w-6 -translate-x-1/2 rounded-full bg-fg-4/50 pointer-coarse:block" />
+        </div>
       ) : null}
 
       {/* CAL-12: hover controls */}
@@ -298,7 +308,7 @@ function BlockImpl({ block, variant, slot }: Props) {
       <ContextMenu.Root>
         <Tooltip.Root>
           <Popover.Root open={popoverOpen} onOpenChange={setPopoverOpen}>
-            <ContextMenu.Trigger asChild>
+            <ContextMenu.Trigger asChild disabled={coarse}>
               <Tooltip.Trigger asChild>
                 <Popover.Anchor asChild>{body}</Popover.Anchor>
               </Tooltip.Trigger>

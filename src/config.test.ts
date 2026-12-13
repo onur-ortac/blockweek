@@ -24,6 +24,11 @@ describe('config', () => {
       resizeStep: 16,
       resizeStepLarge: 64,
       resizeMinViewport: 640,
+      phoneMaxWidth: 640,
+      phoneMinDayWidth: 180,
+      phoneMaxDays: 3,
+      touchDragDelayMs: 300,
+      touchDragTolerancePx: 8,
       windowDefaults: {
         details: { width: 320, height: 480 },
         blockPopover: { width: 288, height: 240 },

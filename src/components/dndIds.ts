@@ -11,10 +11,20 @@ export const calendarDropId = (zone: string, date: string) => `${zone}:${date}`;
 
 type Listeners = Record<string, ((event: never) => void) | undefined> | undefined;
 
-/** KEY-07: only the pointer sensor's listener, so the keyboard cannot start a calendar drag. */
+/**
+ * KEY-07: only the pointer and touch sensors' listeners (MOB-05), so the
+ * keyboard cannot start a calendar drag.
+ */
 export function pointerListener(listeners: unknown): {
   onPointerDown?: (event: React.PointerEvent) => void;
+  onTouchStart?: (event: React.TouchEvent) => void;
 } {
-  const fn = (listeners as Listeners)?.onPointerDown;
-  return fn ? { onPointerDown: fn as (event: React.PointerEvent) => void } : {};
+  const l = listeners as Listeners;
+  const out: {
+    onPointerDown?: (event: React.PointerEvent) => void;
+    onTouchStart?: (event: React.TouchEvent) => void;
+  } = {};
+  if (l?.onPointerDown) out.onPointerDown = l.onPointerDown as (e: React.PointerEvent) => void;
+  if (l?.onTouchStart) out.onTouchStart = l.onTouchStart as (e: React.TouchEvent) => void;
+  return out;
 }

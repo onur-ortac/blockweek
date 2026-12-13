@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronRight, ListTodo } from 'lucide-react';
 import { Tooltip } from 'radix-ui';
 import { Toaster } from 'sonner';
 import { CalendarPanel } from './components/calendar/CalendarPanel';
@@ -18,6 +18,8 @@ import { listenToOtherTabs, useDataStore } from './store/dataStore';
 import { useUiStore } from './store/uiStore';
 import { focusRing } from './components/ui/styles';
 import { useApplyTheme } from './components/theme';
+import { useOnScreenKeyboard, usePhone } from './components/ui/usePhone';
+import type { MobileTab } from './domain/schema';
 
 export default function App() {
   const corrupt = useDataStore((s) => s.loadError !== null);
@@ -50,6 +52,10 @@ function MainApp({ theme }: { theme: 'light' | 'dark' }) {
   const listOpen = useUiStore((s) => s.listPanelOpen);
   const toggleList = useUiStore((s) => s.toggleListPanel);
   const [calendarOpen, setCalendarOpen] = useState(true);
+  // MOB-02: one panel at a time on a phone, chosen with the bottom tab bar.
+  const phone = usePhone();
+  const tab = useUiStore((s) => s.mobileTab);
+  const keyboardOpen = useOnScreenKeyboard(phone);
 
   // TIME-01: one minute-aligned clock.
   useEffect(() => startClock(useClockStore, browserClockEnv()), []);
@@ -57,47 +63,103 @@ function MainApp({ theme }: { theme: 'light' | 'dark' }) {
   return (
     <Tooltip.Provider delayDuration={300}>
       <DndShell>
-        <div className="flex h-screen flex-col bg-canvas text-fg">
+        <div className="flex h-dvh flex-col bg-canvas text-fg" data-phone={phone || undefined}>
           <TopBar />
           <Banners />
-          {/* LAYOUT-03: fixed 35 / 65 split. LAYOUT-04: stacked below 1024 px. */}
-          <main
-            className={`panel-split flex min-h-0 flex-1 flex-col max-lg:overflow-y-auto lg:grid ${
-              listOpen ? 'lg:grid-cols-[35fr_65fr]' : 'lg:grid-cols-[0fr_100fr]'
-            }`}
-          >
-            <StackToggle label="Tasks" open={listOpen} onToggle={toggleList} />
-            {/* The panel keeps its width and slides out to the left instead of squeezing. */}
-            <div
-              className={`min-h-0 max-lg:h-[60vh] max-lg:shrink-0 lg:flex lg:h-full lg:min-w-0 lg:justify-end lg:overflow-hidden ${listOpen ? '' : 'max-lg:hidden'}`}
-              inert={!listOpen}
-              data-open={listOpen}
-            >
-              <div className="panel-slide h-full lg:w-[35vw] lg:shrink-0">
+          {phone ? (
+            <main className="relative min-h-0 flex-1">
+              {/* MOB-02: both panels stay mounted; the other one is hidden. */}
+              <div
+                className={`h-full ${tab === 'tasks' ? 'view-in' : 'hidden'}`}
+                data-testid="phone-tasks"
+              >
                 <TaskListPanel query={query} onQueryChange={setQuery} />
               </div>
-            </div>
-            <StackToggle
-              label="Calendar"
-              open={calendarOpen}
-              onToggle={() => setCalendarOpen((o) => !o)}
-            />
-            <div
-              className={`min-h-0 min-w-0 max-lg:h-[85vh] max-lg:shrink-0 lg:h-full ${calendarOpen ? '' : 'max-lg:hidden'}`}
-            >
-              {/* RESP-05: the calendar scrolls its own day area sideways. */}
-              <div className="h-full">
-                <CalendarPanel />
+              <div
+                className={`h-full ${tab === 'calendar' ? 'view-in' : 'hidden'}`}
+                data-testid="phone-calendar"
+              >
+                <CalendarPanel active={tab === 'calendar'} />
               </div>
-            </div>
-          </main>
+            </main>
+          ) : (
+            // LAYOUT-03: fixed 35 / 65 split. LAYOUT-04: stacked below 1024 px.
+            <main
+              className={`panel-split flex min-h-0 flex-1 flex-col max-lg:overflow-y-auto lg:grid ${
+                listOpen ? 'lg:grid-cols-[35fr_65fr]' : 'lg:grid-cols-[0fr_100fr]'
+              }`}
+            >
+              <StackToggle label="Tasks" open={listOpen} onToggle={toggleList} />
+              {/* The panel keeps its width and slides out to the left instead of squeezing. */}
+              <div
+                className={`min-h-0 max-lg:h-[60dvh] max-lg:shrink-0 lg:flex lg:h-full lg:min-w-0 lg:justify-end lg:overflow-hidden ${listOpen ? '' : 'max-lg:hidden'}`}
+                inert={!listOpen}
+                data-open={listOpen}
+              >
+                <div className="panel-slide h-full lg:w-[35vw] lg:shrink-0">
+                  <TaskListPanel query={query} onQueryChange={setQuery} />
+                </div>
+              </div>
+              <StackToggle
+                label="Calendar"
+                open={calendarOpen}
+                onToggle={() => setCalendarOpen((o) => !o)}
+              />
+              <div
+                className={`min-h-0 min-w-0 max-lg:h-[85dvh] max-lg:shrink-0 lg:h-full ${calendarOpen ? '' : 'max-lg:hidden'}`}
+              >
+                {/* RESP-05: the calendar scrolls its own day area sideways. */}
+                <div className="h-full">
+                  <CalendarPanel />
+                </div>
+              </div>
+            </main>
+          )}
+          {phone && !keyboardOpen ? <TabBar tab={tab} /> : null}
         </div>
         <ManageCategoriesDialog />
         <ArchiveDrawer />
         <ShortcutsDialog />
-        <Toaster theme={theme} position="bottom-right" duration={config.toastDurationMs} />
+        {/* MOB-11: on a phone toasts sit above the tab bar and the home indicator. */}
+        <Toaster
+          theme={theme}
+          position={phone ? 'bottom-center' : 'bottom-right'}
+          duration={config.toastDurationMs}
+          mobileOffset={{ bottom: 'calc(64px + env(safe-area-inset-bottom))' }}
+        />
       </DndShell>
     </Tooltip.Provider>
+  );
+}
+
+const TABS: { id: MobileTab; label: string; Icon: typeof ListTodo }[] = [
+  { id: 'tasks', label: 'Tasks', Icon: ListTodo },
+  { id: 'calendar', label: 'Calendar', Icon: CalendarDays },
+];
+
+/** MOB-02: the phone's bottom tab bar, above the home indicator (MOB-11). */
+function TabBar({ tab }: { tab: MobileTab }) {
+  const setTab = useUiStore((s) => s.setMobileTab);
+  return (
+    <nav
+      aria-label="Views"
+      className="safe-bottom safe-x flex shrink-0 border-t border-line bg-surface"
+    >
+      {TABS.map(({ id, label, Icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-current={tab === id ? 'page' : undefined}
+          className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium motion-fast ${
+            tab === id ? 'text-accent' : 'text-fg-3'
+          } ${focusRing}`}
+          onClick={() => setTab(id)}
+        >
+          <Icon className="size-5" aria-hidden />
+          {label}
+        </button>
+      ))}
+    </nav>
   );
 }
 

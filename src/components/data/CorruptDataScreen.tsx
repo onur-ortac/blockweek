@@ -13,7 +13,7 @@ export function CorruptDataScreen() {
   const newer = loadError?.reason === 'newer-version';
 
   return (
-    <div className="flex h-screen items-center justify-center bg-canvas p-6 text-fg">
+    <div className="flex h-dvh items-center justify-center bg-canvas p-6 text-fg">
       <div
         role="alertdialog"
         aria-labelledby="corrupt-title"

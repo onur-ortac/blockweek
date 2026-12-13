@@ -9,6 +9,7 @@ import {
   uiStateSchema,
   type Filters,
   type LeftTab,
+  type MobileTab,
   type Priority,
   type ListScope,
   type ListView,
@@ -62,6 +63,8 @@ export interface UiActions {
   setQuickAddPriority: (priority: Priority | null) => void;
   /** RESIZE-04: `null` forgets the size, so the default is used again. */
   setWindowSize: (kind: WindowKind, size: WindowSize | null) => void;
+  /** MOB-02 */
+  setMobileTab: (tab: MobileTab) => void;
 }
 
 export type UiStoreState = UiState & UiActions;
@@ -117,6 +120,7 @@ export function createUiStore(storage?: Storage) {
             else windowSizes[kind] = size;
             return { windowSizes };
           }),
+        setMobileTab: (mobileTab) => set({ mobileTab }),
       }),
       {
         name: UI_KEY,
@@ -141,6 +145,7 @@ export function createUiStore(storage?: Storage) {
           theme: s.theme,
           quickAddPriority: s.quickAddPriority,
           windowSizes: s.windowSizes,
+          mobileTab: s.mobileTab,
         }),
         merge: (persisted, current) => ({ ...current, ...parseUiState(persisted) }),
       },

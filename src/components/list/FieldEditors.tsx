@@ -283,6 +283,7 @@ export function PriorityButton({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
+          data-sheet=""
           className={`${popoverContent} w-48 p-1`}
           sideOffset={4}
           align="start"
@@ -512,6 +513,7 @@ export function CategoryButton({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
+          data-sheet=""
           className={popoverContent}
           sideOffset={4}
           align="start"
