@@ -539,6 +539,33 @@ body {
   select {
     font-size: max(16px, 1em);
   }
+  /* MOB-08: 44 × 44 px hit areas. Most controls simply grow; a checkbox keeps its
+     look and gets an invisible extension, with margins so it never overlaps a neighbour. */
+  button:not([role='checkbox']),
+  [role='button']:not([data-entry-id]),
+  [role='tab'],
+  [role='menuitem'],
+  [role='menuitemradio'],
+  [role='menuitemcheckbox'],
+  [role='option'],
+  input:not([type='checkbox'], [type='radio'], [type='hidden']),
+  select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  [role='checkbox'] {
+    position: relative;
+    margin-inline: 14px;
+    &::before {
+      content: '';
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      left: 50%;
+      top: 50%;
+      translate: -50% -50%;
+    }
+  }
   /* MOB-05: a long press drags instead of selecting text or opening the callout. */
   [data-entry-id],
   [data-task-id] {
@@ -554,6 +581,7 @@ body {
     position: fixed !important;
     inset: auto 0 0 0 !important;
     transform: none !important;
+    will-change: auto !important;
     min-width: 0 !important;
     z-index: 50 !important;
     &::before {

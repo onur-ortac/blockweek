@@ -246,7 +246,11 @@ export function CalendarPanel({ active = true }: { active?: boolean }) {
   const [widthRef, width] = useElementWidth<HTMLElement>(0);
   const dayWidth = phone ? Math.max(1, (width - 48) / visibleDayCount(width - 48)) : 0;
   const columns: React.CSSProperties = phone
-    ? { gridTemplateColumns: `3rem repeat(7, ${dayWidth}px)` }
+    ? // The grid is as wide as the week, so the time column stays sticky across it.
+      {
+        gridTemplateColumns: `3rem repeat(7, ${dayWidth}px)`,
+        minWidth: `calc(3rem + ${7 * dayWidth}px)`,
+      }
     : MIN_WIDTH;
   const scrollToDay = (index: number, smooth = false) => {
     const el = scroller.current;

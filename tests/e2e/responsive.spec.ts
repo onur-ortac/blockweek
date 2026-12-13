@@ -8,6 +8,8 @@ for (const width of [390, 1024, 1440]) {
   test(`RESP-01: no horizontal overflow and the top bar fits at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('./'); // IO-09: sample data on first run
+    // MOB-02: on a phone the list is on the Tasks tab.
+    if (width < 640) await page.getByRole('button', { name: 'Tasks', exact: true }).click();
     await page.getByLabel('New task title').fill(LONG);
     await page.getByLabel('New task title').press('Enter');
     await expect(
@@ -36,7 +38,10 @@ for (const width of [390, 1024, 1440]) {
     for (const name of ['Previous week', 'Next week', 'App menu']) {
       await expect(page.getByRole('button', { name, exact: true })).toBeInViewport();
     }
-    await expect(page.getByRole('button', { name: /task list$/ })).toBeInViewport();
+    // MOB-02: phones have the tab bar instead of the list toggle.
+    if (width >= 640) {
+      await expect(page.getByRole('button', { name: /task list$/ })).toBeInViewport();
+    }
     await expect(
       page.getByRole('button', { name: /^Switch to (dark|light) mode$/ }),
     ).toBeInViewport();

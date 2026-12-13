@@ -51,7 +51,7 @@ export function TopBar() {
     <header
       ref={headerRef}
       data-level={level}
-      className={`flex shrink-0 items-center justify-between overflow-hidden border-b border-line bg-canvas whitespace-nowrap ${phone ? 'safe-top box-content h-[49px]' : 'h-[49px]'} ${compact ? 'gap-1 px-2' : 'gap-4 px-4'}`}
+      className={`flex shrink-0 items-center justify-between overflow-hidden border-b border-line bg-canvas whitespace-nowrap ${phone ? 'safe-top h-[calc(49px+env(safe-area-inset-top))]' : 'h-[49px]'} ${compact ? 'gap-1 px-2' : 'gap-4 px-4'}`}
     >
       <div className="flex shrink-0 items-center gap-2">
         {/* LAYOUT-07: hide the task list to see the calendar at full width. */}
