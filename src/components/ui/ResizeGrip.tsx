@@ -1,4 +1,5 @@
 // RESIZE-02 / RESIZE-06: the resize grip, a focusable button.
+import { t } from '../../i18n/core';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { focusRing } from './styles';
 
@@ -29,8 +30,8 @@ export function ResizeGrip({
     return (
       <button
         type="button"
-        aria-label="Resize window"
-        title="Drag to resize. Double-click for the default size"
+        aria-label={t('resize.label')}
+        title={t('resize.tip')}
         className={`resize-grip group/grip absolute inset-y-0 left-0 z-10 flex w-2 cursor-ew-resize touch-none items-center justify-center ${focusRing}`}
         {...handlers}
       >
@@ -43,8 +44,8 @@ export function ResizeGrip({
   return (
     <button
       type="button"
-      aria-label="Resize window"
-      title="Drag to resize. Double-click for the default size"
+      aria-label={t('resize.label')}
+      title={t('resize.tip')}
       className={`resize-grip absolute z-10 flex size-5 touch-none items-center justify-center rounded-md text-fg-4 opacity-0 transition-opacity group-hover/win:opacity-100 hover:text-fg-2 focus-visible:opacity-100 pointer-coarse:opacity-100 ${corner} ${nwse ? 'cursor-nwse-resize' : 'cursor-nesw-resize'} ${focusRing}`}
       {...handlers}
     >

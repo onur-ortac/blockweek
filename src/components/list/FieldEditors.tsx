@@ -1,4 +1,5 @@
 // Field editors shared by the chip popovers (LIST-14) and the Details popover.
+import { dateInputLang, t } from '../../i18n/core';
 import { Check, ChevronDown, X } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { useState, type KeyboardEvent } from 'react';
@@ -42,8 +43,8 @@ function NewCategoryRow({ onCreate }: { onCreate: (name: string, color: Category
       <div className="flex items-center gap-2">
         <span className={`size-2.5 shrink-0 rounded-full ${CATEGORY_DOT[shown]}`} aria-hidden />
         <input
-          aria-label="New category name"
-          placeholder="New category"
+          aria-label={t('cat.newField')}
+          placeholder={t('cat.newPlaceholder')}
           className="min-w-0 flex-1 bg-transparent py-1 text-sm text-fg outline-none placeholder:text-fg-4"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -62,19 +63,23 @@ function NewCategoryRow({ onCreate }: { onCreate: (name: string, color: Category
           disabled={name.trim() === ''}
           onClick={submit}
         >
-          Create
+          {t('field.create')}
         </button>
       </div>
       {name.trim() !== '' ? (
-        <div className="mt-2 flex gap-1.5 pl-[18px]" role="radiogroup" aria-label="Colour">
+        <div
+          className="mt-2 flex gap-1.5 pl-[18px]"
+          role="radiogroup"
+          aria-label={t('field.colour')}
+        >
           {CATEGORY_COLORS.map((c) => (
             <button
               key={c}
               type="button"
               role="radio"
               aria-checked={c === shown}
-              aria-label={c}
-              title={c}
+              aria-label={t(`colour.${c}`)}
+              title={t(`colour.${c}`)}
               className={`size-3.5 rounded-full ${CATEGORY_DOT[c]} ${focusRing} ${c === shown ? 'ring-2 ring-fg ring-offset-2 ring-offset-surface' : ''}`}
               onClick={() => setColor(c)}
             />
@@ -99,14 +104,14 @@ export function CategoryList({
   const setManageOpen = useOverlayStore((s) => s.setManageCategoriesOpen);
   return (
     <div className="flex flex-col">
-      <ul className="flex flex-col" aria-label="Category">
+      <ul className="flex flex-col" aria-label={t('details.category')}>
         <li>
           <button type="button" className={pickRow} onClick={() => onPick(null)}>
             <span className="flex items-center gap-2 text-fg-3">
               <span className="size-2.5 rounded-full border border-line-2" aria-hidden />
-              Uncategorized
+              {t('cat.uncategorized')}
             </span>
-            {value === null ? <Check className="size-4" aria-label="Selected" /> : null}
+            {value === null ? <Check className="size-4" aria-label={t('field.selected')} /> : null}
           </button>
         </li>
         {sortByOrder(categories).map((c) => (
@@ -119,7 +124,9 @@ export function CategoryList({
                 />
                 <span className="truncate">{c.name}</span>
               </span>
-              {value === c.id ? <Check className="size-4" aria-label="Selected" /> : null}
+              {value === c.id ? (
+                <Check className="size-4" aria-label={t('field.selected')} />
+              ) : null}
             </button>
           </li>
         ))}
@@ -131,7 +138,7 @@ export function CategoryList({
           className={`${pickRow} mt-1 text-xs text-fg-3`}
           onClick={() => setManageOpen(true)}
         >
-          Edit categories and colours…
+          {t('field.editCategories')}
         </button>
       ) : null}
     </div>
@@ -183,7 +190,7 @@ export function PriorityList({
   onPick: (priority: Priority | null) => void;
 }) {
   return (
-    <ul className="flex flex-col" aria-label="Priority" onKeyDown={moveFocus}>
+    <ul className="flex flex-col" aria-label={t('details.priority')} onKeyDown={moveFocus}>
       <li>
         <button
           type="button"
@@ -191,8 +198,8 @@ export function PriorityList({
           data-selected={value === null || undefined}
           onClick={() => onPick(null)}
         >
-          <span className="text-fg-2">None</span>
-          {value === null ? <Check className="size-4" aria-label="Selected" /> : null}
+          <span className="text-fg-2">{t('priority.none')}</span>
+          {value === null ? <Check className="size-4" aria-label={t('field.selected')} /> : null}
         </button>
       </li>
       {[...PRIORITY_ORDER].reverse().map((p) => (
@@ -207,7 +214,7 @@ export function PriorityList({
               <Flag className={`size-3.5 ${PRIORITY_FLAG[p]}`} aria-hidden />
               {PRIORITY_LABEL[p]}
             </span>
-            {value === p ? <Check className="size-4" aria-label="Selected" /> : null}
+            {value === p ? <Check className="size-4" aria-label={t('field.selected')} /> : null}
           </button>
         </li>
       ))}
@@ -255,7 +262,7 @@ export function PriorityButton({
   id?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const name = value ? PRIORITY_LABEL[value] : 'None';
+  const name = value ? PRIORITY_LABEL[value] : t('priority.none');
   const trigger =
     variant === 'field'
       ? `${input} flex items-center gap-2 text-left`
@@ -315,8 +322,8 @@ export function DueField({ task }: { task: TaskField & Pick<Task, 'dueDate'> }) 
     <div className="flex items-center gap-2">
       <input
         type="date"
-        lang="en-GB"
-        aria-label="Due date"
+        lang={dateInputLang()}
+        aria-label={t('details.due')}
         className={input}
         value={task.dueDate ?? ''}
         onChange={(e) => updateTask(task.id, { dueDate: e.target.value || null })}
@@ -325,10 +332,10 @@ export function DueField({ task }: { task: TaskField & Pick<Task, 'dueDate'> }) 
         <button
           type="button"
           className={btn}
-          aria-label="Clear due date"
+          aria-label={t('field.clearDue')}
           onClick={() => updateTask(task.id, { dueDate: null })}
         >
-          Clear
+          {t('common.clear')}
         </button>
       ) : null}
     </div>
@@ -376,9 +383,9 @@ export function EstimateField({
       </div>
       <div className="flex items-center gap-2">
         <input
-          aria-label="Estimate"
+          aria-label={t('details.estimate')}
           aria-invalid={invalid}
-          placeholder="90, 1h30, 1.5h, 45m"
+          placeholder={t('field.estimatePlaceholder')}
           className={`${input} ${invalid ? 'border-red-500' : ''}`}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -389,13 +396,13 @@ export function EstimateField({
         />
         {task.estimatedMinutes !== null ? (
           <button type="button" className={btn} onClick={() => apply(null)}>
-            Clear
+            {t('common.clear')}
           </button>
         ) : null}
       </div>
       {invalid ? (
         <p className="text-xs text-danger" role="alert">
-          Use minutes (90) or hours (1h30, 1.5h, 45m).
+          {t('field.durationHelp')}
         </p>
       ) : null}
     </div>
@@ -433,7 +440,7 @@ export function TagsField({ task }: { task: TaskField & Pick<Task, 'tags'> }) {
   return (
     <div className="flex flex-col gap-2">
       {task.tags.length > 0 ? (
-        <ul className="flex flex-wrap gap-1" aria-label="Tags">
+        <ul className="flex flex-wrap gap-1" aria-label={t('details.tags')}>
           {task.tags.map((tag) => (
             <li
               key={tag}
@@ -443,7 +450,7 @@ export function TagsField({ task }: { task: TaskField & Pick<Task, 'tags'> }) {
               <button
                 type="button"
                 className={`rounded-full p-0.5 text-fg-3 hover:text-fg ${focusRing}`}
-                aria-label={`Remove tag ${tag}`}
+                aria-label={t('field.removeTag', { name: tag })}
                 onClick={() => updateTask(task.id, { tags: task.tags.filter((t) => t !== tag) })}
               >
                 <X className="size-3" />
@@ -453,8 +460,8 @@ export function TagsField({ task }: { task: TaskField & Pick<Task, 'tags'> }) {
         </ul>
       ) : null}
       <input
-        aria-label="Add tag"
-        placeholder="Add a tag, press Enter"
+        aria-label={t('field.addTag')}
+        placeholder={t('field.addTagPlaceholder')}
         className={input}
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -492,7 +499,7 @@ export function CategoryButton({
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         id={id}
-        aria-label={`${ariaLabel}: ${current?.name ?? 'Uncategorized'}`}
+        aria-label={`${ariaLabel}: ${current?.name ?? t('cat.uncategorized')}`}
         className={`${input} flex items-center gap-2 text-left ${className}`}
       >
         {current ? (
@@ -507,7 +514,7 @@ export function CategoryButton({
           className={`min-w-0 flex-1 truncate ${current ? '' : 'text-fg-3'} ${textClassName}`}
           title={current?.name}
         >
-          {current?.name ?? 'Uncategorized'}
+          {current?.name ?? t('cat.uncategorized')}
         </span>
         <ChevronDown className={`size-3.5 shrink-0 text-fg-4 ${textClassName}`} aria-hidden />
       </Popover.Trigger>

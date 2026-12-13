@@ -2,7 +2,10 @@
 export const config = {
   weekStartsOn: 1,
   timeFormat: '24h',
+  /** I18N-05: the English locale; Turkish uses tr-TR. */
   locale: 'en-GB',
+  /** SHOW-07: the live address for absolute link-preview URLs (also `%SITE_URL%` in index.html). */
+  siteUrl: 'https://onur-ortac.github.io/blockweek/',
   defaultBlockMinutes: 60,
   minBlockMinutes: 15,
   snapMinutes: 15,
@@ -44,6 +47,9 @@ export const config = {
     shortcuts: { width: 448, height: 420 },
   },
 } as const;
+
+/** SHOW-03: the source code. */
+export const GITHUB_URL = 'https://github.com/onur-ortac/blockweek';
 
 /** RESP-05 */
 export const CAL_MIN_DAY_WIDTH = config.calMinDayWidth;

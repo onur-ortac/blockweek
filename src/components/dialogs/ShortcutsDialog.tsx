@@ -1,4 +1,5 @@
 // KEY-08: `?` opens the list of keyboard shortcuts.
+import { t } from '../../i18n/core';
 import { Fragment } from 'react';
 import { useOverlayStore } from '../../store/overlayStore';
 import { Modal } from '../ui/Modal';
@@ -12,31 +13,31 @@ type Row = [keys: string[], action: string];
 function groups(mod: string): [string, Row[]][] {
   return [
     [
-      'Tasks',
+      t('shortcuts.tasks'),
       [
-        [['N'], 'New task'],
-        [['/'], 'Search'],
-        [['L'], 'Hide or show the task list'],
+        [['N'], t('shortcuts.newTask')],
+        [['/'], t('shortcuts.search')],
+        [['L'], t('shortcuts.toggleList')],
       ],
     ],
     [
-      'Calendar',
+      t('shortcuts.calendar'),
       [
-        [['←', '→'], 'Previous or next week'],
-        [['T'], 'Go to today'],
-        [['G'], 'Hour grid on or off'],
-        [['D'], 'Show details on blocks'],
-        [['Delete'], 'Delete the selected block'],
-        [['Alt', 'drag'], 'Copy a block instead of moving it'],
+        [['←', '→'], t('shortcuts.prevNext')],
+        [['T'], t('shortcuts.today')],
+        [['G'], t('shortcuts.grid')],
+        [['D'], t('shortcuts.details')],
+        [['Delete'], t('shortcuts.deleteBlock')],
+        [['Alt', t('shortcuts.drag')], t('shortcuts.altDrag')],
       ],
     ],
     [
-      'General',
+      t('shortcuts.general'),
       [
-        [[mod, 'Z'], 'Undo'],
-        [[mod, 'Shift', 'Z'], 'Redo'],
-        [['Esc'], 'Close, then clear the selection'],
-        [['?'], 'This list'],
+        [[mod, 'Z'], t('common.undo')],
+        [[mod, 'Shift', 'Z'], t('shortcuts.redo')],
+        [['Esc'], t('shortcuts.esc')],
+        [['?'], t('shortcuts.thisList')],
       ],
     ],
   ];
@@ -62,7 +63,7 @@ export function ShortcutsDialog() {
   const setOpen = useOverlayStore((s) => s.setShortcutsOpen);
   const mod = isMac() ? '⌘' : 'Ctrl';
   return (
-    <Modal resize="shortcuts" open={open} onOpenChange={setOpen} title="Keyboard shortcuts">
+    <Modal resize="shortcuts" open={open} onOpenChange={setOpen} title={t('menu.shortcuts')}>
       <div className="flex flex-col gap-4 pb-1">
         {groups(mod).map(([title, rows]) => (
           <section key={title} aria-label={title}>
@@ -79,9 +80,7 @@ export function ShortcutsDialog() {
             </dl>
           </section>
         ))}
-        <p className="text-xs text-fg-4">
-          Single keys are off while you type in a field or a menu is open.
-        </p>
+        <p className="text-xs text-fg-4">{t('shortcuts.note')}</p>
       </div>
     </Modal>
   );

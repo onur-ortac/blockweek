@@ -1,4 +1,5 @@
 // Section 6: the derived view of the task list (DATA-03, DATA-04). Pure.
+import { t } from '../i18n/core';
 import { diffDays, isInWeek, toISODate, weekStart, type ISODate } from './dates';
 import { formatWeekRange } from './format';
 import type { TaskToggleResult } from './events';
@@ -377,26 +378,26 @@ export function allTags(tasks: readonly Task[]): string[] {
 
 // ------------------------------------------------------------------- messages
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 /** EVT-07 / EVT-08 toast text. */
 export function describeToggle(result: TaskToggleResult): string {
   switch (result.kind) {
     case 'completed-task':
-      return 'Task completed';
+      return t('toast.taskCompleted');
     case 'reopened-task':
-      return 'Task reopened';
+      return t('toast.taskReopened');
     case 'completed-blocks': {
-      const future = result.inFutureWeeks > 0 ? ` (${result.inFutureWeeks} in future weeks)` : '';
-      return `Completed ${plural(result.completed, 'block')}${future}`;
+      const done = t('toast.blocksCompleted', { count: result.completed });
+      return result.inFutureWeeks > 0
+        ? `${done} ${t('toast.inFutureWeeks', { count: result.inFutureWeeks })}`
+        : done;
     }
     case 'reopened-blocks':
-      return `Reopened ${plural(result.reopened, 'block')}`;
+      return t('toast.blocksReopened', { count: result.reopened });
   }
 }
 
 /** EVT-10 toast text; null when nothing became overdue. */
 export function describeUndefer(newlyOverdue: number): string | null {
   if (newlyOverdue <= 0) return null;
-  return `${plural(newlyOverdue, 'past block')} ${newlyOverdue === 1 ? 'is' : 'are'} now overdue`;
+  return t('toast.nowOverdue', { count: newlyOverdue });
 }

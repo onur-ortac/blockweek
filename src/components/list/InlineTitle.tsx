@@ -1,4 +1,5 @@
 // LIST-14: double-click the title to edit inline.
+import { t } from '../../i18n/core';
 import { useState } from 'react';
 import type { Task } from '../../domain/schema';
 import { useDataStore } from '../../store/dataStore';
@@ -25,7 +26,7 @@ export function InlineTitle({
     return (
       <input
         autoFocus
-        aria-label="Task title"
+        aria-label={t('task.titleField')}
         className={`${input} py-0.5`}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -45,7 +46,7 @@ export function InlineTitle({
     <span
       className={`${className} ${focusRing} cursor-text rounded`}
       tabIndex={0}
-      title={`${task.title}\n(Double-click to edit)`}
+      title={`${task.title}\n${t('task.editHint')}`}
       onDoubleClick={() => {
         setDraft(task.title);
         setEditing(true);

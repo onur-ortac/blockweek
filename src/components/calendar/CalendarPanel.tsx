@@ -1,5 +1,6 @@
 // CAL-01 … CAL-07: the weekly calendar panel. DROP-02: one droppable per day
 // column and one per All-Day cell.
+import { t } from '../../i18n/core';
 import { useDroppable } from '@dnd-kit/core';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CAL_MIN_DAY_WIDTH } from '../../config';
@@ -286,7 +287,7 @@ export function CalendarPanel({ active = true }: { active?: boolean }) {
         flipRoot(el);
         widthRef(el);
       }}
-      aria-label="Calendar"
+      aria-label={t('tabs.calendar')}
       className={`relative flex h-full min-h-0 min-w-0 flex-col ${phone ? '' : 'border-l border-line'}`}
     >
       {weekEmpty ? (
@@ -294,7 +295,7 @@ export function CalendarPanel({ active = true }: { active?: boolean }) {
           data-testid="empty-week"
           className="anim-fade-in pointer-events-none absolute inset-x-0 top-1/2 z-30 mx-auto w-fit max-w-xs -translate-y-1/2 rounded-xl bg-surface/90 px-4 py-3 text-center text-sm text-fg-2 shadow-pop backdrop-blur-xl"
         >
-          Nothing planned this week. Drag a task here to block time.
+          {t('calendar.empty')}
         </p>
       ) : null}
       {/* RESP-05: header and All-Day rows follow the day area's sideways scroll. */}
@@ -327,13 +328,13 @@ export function CalendarPanel({ active = true }: { active?: boolean }) {
             }}
             data-flip-clip=""
             className={`max-h-[35dvh] overflow-x-hidden overflow-y-auto border-b border-grid ${GUTTER} ${nav.anim}`}
-            aria-label="All-day"
+            aria-label={t('calendar.allDayRow')}
           >
             <div className={`grid min-h-24 ${COLUMNS}`} style={columns}>
               <div
                 className={`${STICKY} pt-1.5 pr-2 text-right text-[10.5px] font-medium text-fg-4`}
               >
-                All day
+                {t('entry.allDay')}
               </div>
               {days.map((d) => (
                 <AllDayCell key={d.date} day={d} />

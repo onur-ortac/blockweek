@@ -1,6 +1,7 @@
 // One calendar block: a positioned block on the hour grid (CAL-03/05), or a chip
 // in the All-Day area and the grid-off columns (CAL-06/07). Draggable (DROP-06/07)
 // and, when timed, resizable from the bottom edge (CAL-13).
+import { t } from '../../i18n/core';
 import { useDraggable } from '@dnd-kit/core';
 import { Flag, TriangleAlert, X } from 'lucide-react';
 import { ContextMenu, Popover, Tooltip } from 'radix-ui';
@@ -139,7 +140,7 @@ function BlockImpl({ block, variant, slot }: Props) {
   const lines = timed ? Math.max(1, Math.min(6, Math.floor((innerPx - 18) / 16))) : 3;
   // CAL-18 / SUB-01: the label and the subtask number join the accessible name.
   const named = `${task.title}${entry.label !== null ? ` ${entry.label}` : ''}`;
-  const ariaLabel = `${task.title}${entry.label !== null ? `, ${entry.label}` : ''}${block.number ? `, subtask ${block.number}` : ''}, ${formatEntryLabel(entry)}, ${style.label}`;
+  const ariaLabel = `${task.title}${entry.label !== null ? `, ${entry.label}` : ''}${block.number ? `, ${t('block.subtaskNumber', { number: block.number })}` : ''}, ${formatEntryLabel(entry)}, ${style.label}`;
 
   // CAL-08 / CAL-17: when a timed block cannot show everything, it fades out at
   // the bottom and the tooltip shows the rest.
@@ -266,7 +267,7 @@ function BlockImpl({ block, variant, slot }: Props) {
         <div
           aria-hidden
           data-resize-handle=""
-          title="Drag to change the duration"
+          title={t('block.resizeTip')}
           className="absolute inset-x-0 bottom-0 z-10 h-1.5 cursor-ns-resize touch-none pointer-coarse:-bottom-[22px] pointer-coarse:h-11"
           // MOB-06: the handle's touch never starts a long-press drag of the block.
           onTouchStart={(e) => e.stopPropagation()}
@@ -289,12 +290,12 @@ function BlockImpl({ block, variant, slot }: Props) {
         <TaskCheckbox
           checked={done}
           onToggle={() => toggleEntry(entry.id, done)}
-          label={`${done ? 'Untick' : 'Tick'} block ${named}`}
+          label={done ? t('sub.untick', { name: named }) : t('sub.tick', { name: named })}
         />
         <button
           type="button"
           className={`${iconBtn} size-4`}
-          aria-label={`Delete block ${named}`}
+          aria-label={t('sub.delete', { name: named })}
           onClick={() => deleteEntryAndDeselect(entry.id)}
         >
           <X className="size-3.5" />
@@ -352,7 +353,7 @@ function BlockImpl({ block, variant, slot }: Props) {
                 <p className="text-fg-3">
                   {formatDuration(entry.duration)} · {style.label}
                 </p>
-                {block.afterDue ? <p className="text-warn">After due date</p> : null}
+                {block.afterDue ? <p className="text-warn">{t('block.afterDue')}</p> : null}
                 {details && task.notes.trim() !== '' ? (
                   <p className="mt-1 line-clamp-6 whitespace-pre-line text-fg-2">{task.notes}</p>
                 ) : null}
@@ -430,7 +431,7 @@ function BlockContent({
   const warn = afterDue ? (
     <TriangleAlert
       className="size-3 shrink-0 self-center text-warn"
-      aria-label="After due date"
+      aria-label={t('block.afterDue')}
       role="img"
     />
   ) : null;
@@ -509,7 +510,7 @@ function BlockContent({
             <span
               className={`${small} ${task.dueDate < today && entry.completedAt === null ? 'text-danger' : 'text-fg-3'}`}
             >
-              Due {formatDayLabel(task.dueDate)}
+              {t('chip.dueShort', { date: formatDayLabel(task.dueDate) })}
             </span>
           ) : null}
           {task.tags.length > 0 ? (

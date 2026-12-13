@@ -1,4 +1,5 @@
 // Section 10 actions with their toasts. Logic lives in src/domain and the stores.
+import { t } from '../../i18n/core';
 import { toast } from 'sonner';
 import {
   buildExportFile,
@@ -12,6 +13,7 @@ import type { DataContent } from '../../domain/schema';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
 import { undoToast } from '../actions';
+import { QUICK_ADD_ID } from '../list/QuickAdd';
 
 export function downloadText(fileName: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -42,10 +44,7 @@ export function exportRawData(): void {
 export function importData(data: DataContent, summary: DataSummary): void {
   const { ok } = useDataStore.getState().importData(data);
   if (!ok) {
-    toast.error("Couldn't import", {
-      description:
-        "There isn't enough storage to keep a backup of your current data. Nothing was changed.",
-    });
+    toast.error(t('io.couldNotImport'), { description: t('io.noStorage') });
     return;
   }
   undoToast(importedMessage(summary));
@@ -53,14 +52,26 @@ export function importData(data: DataContent, summary: DataSummary): void {
 
 /** IO-07 */
 export function restorePreImport(): void {
-  if (useDataStore.getState().restorePreImport()) undoToast('Restored pre-import backup');
-  else toast.error("Couldn't restore", { description: 'The pre-import backup is unreadable.' });
+  if (useDataStore.getState().restorePreImport()) undoToast(t('io.restored'));
+  else toast.error(t('io.couldNotRestore'), { description: t('io.backupUnreadable') });
 }
 
 /** IO-09 */
 export function clearSampleData(): void {
   useDataStore.getState().clearSampleData();
-  undoToast('Sample data cleared');
+  undoToast(t('sample.cleared'));
+}
+
+/** SHOW-02: clear the samples, hide the banner and put the cursor in quick add. */
+export function startWithOwnData(): void {
+  useDataStore.getState().clearSampleData();
+  const ui = useUiStore.getState();
+  ui.dismissSampleBanner();
+  // MOB-02: on a phone quick add lives on the Tasks tab.
+  ui.setMobileTab('tasks');
+  ui.setLeftTab('tasks');
+  undoToast(t('sample.cleared'));
+  requestAnimationFrame(() => document.getElementById(QUICK_ADD_ID)?.focus());
 }
 
 export const IMPORT_INPUT_ID = 'import-file-input';

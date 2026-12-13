@@ -1,4 +1,5 @@
 // LIST-09, LIST-11, LIST-12: search, sort, view and filters.
+import { t, type MessageKey } from '../../i18n/core';
 import { Checkbox, Popover } from 'radix-ui';
 import { Check, Filter, LayoutList, Rows3, Search, SlidersHorizontal, X } from 'lucide-react';
 import { allTags, isFilterActive } from '../../domain/listModel';
@@ -13,11 +14,11 @@ import { btn, btnGhost, focusRing, iconBtn, input, menuItem, popoverContent } fr
 
 export const SEARCH_ID = 'task-search';
 
-const SORTS: [SortBy, string][] = [
-  ['manual', 'Manual'],
-  ['priority', 'Priority'],
-  ['dueDate', 'Due date'],
-  ['created', 'Created'],
+const SORTS: [SortBy, MessageKey][] = [
+  ['manual', 'sort.manual'],
+  ['priority', 'details.priority'],
+  ['dueDate', 'details.due'],
+  ['created', 'sort.created'],
 ];
 
 function toggle<T>(list: readonly T[], item: T): T[] {
@@ -72,14 +73,14 @@ function ViewToggle({ className = '' }: { className?: string }) {
     <div
       className={`flex shrink-0 rounded-lg bg-fill p-0.5 ${className}`}
       role="group"
-      aria-label="List view"
+      aria-label={t('view.label')}
     >
       <button
         type="button"
         className={viewSegment(listView === 'flat')}
         aria-pressed={listView === 'flat'}
-        aria-label="Flat list"
-        title="Flat list"
+        aria-label={t('view.flat')}
+        title={t('view.flat')}
         onClick={() => setListView('flat')}
       >
         <LayoutList className="size-4" />
@@ -88,8 +89,8 @@ function ViewToggle({ className = '' }: { className?: string }) {
         type="button"
         className={viewSegment(listView === 'grouped')}
         aria-pressed={listView === 'grouped'}
-        aria-label="Group by category"
-        title="Group by category"
+        aria-label={t('view.grouped')}
+        title={t('view.grouped')}
         onClick={() => setListView('grouped')}
       >
         <Rows3 className="size-4" />
@@ -136,8 +137,8 @@ export function ListToolbar({
         <input
           id={SEARCH_ID}
           type="search"
-          aria-label="Search tasks"
-          placeholder="Search…  (/)"
+          aria-label={t('search.label')}
+          placeholder={t('search.placeholder')}
           className={`${input} pr-7 pl-8 [&::-webkit-search-cancel-button]:hidden`}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
@@ -152,7 +153,7 @@ export function ListToolbar({
           <button
             type="button"
             className={`${iconBtn} absolute top-0.5 right-0.5 size-6`}
-            aria-label="Clear search"
+            aria-label={t('search.clear')}
             onClick={() => onQueryChange('')}
           >
             <X className="size-3.5" />
@@ -161,7 +162,7 @@ export function ListToolbar({
       </div>
 
       <label className="sr-only" htmlFor="task-sort">
-        Sort by
+        {t('sort.by')}
       </label>
       <select
         id="task-sort"
@@ -171,7 +172,7 @@ export function ListToolbar({
       >
         {SORTS.map(([value, text]) => (
           <option key={value} value={value}>
-            Sort: {text}
+            {t('sort.option', { name: t(text) })}
           </option>
         ))}
       </select>
@@ -181,8 +182,8 @@ export function ListToolbar({
       <Popover.Root>
         <Popover.Trigger
           className={`${iconBtn} size-8 shrink-0 @sm:hidden!`}
-          aria-label="View options"
-          title="View options"
+          aria-label={t('view.options')}
+          title={t('view.options')}
         >
           <SlidersHorizontal className="size-4" />
         </Popover.Trigger>
@@ -195,8 +196,8 @@ export function ListToolbar({
             collisionPadding={8}
           >
             <fieldset className="mb-3">
-              <legend className="mb-1 text-xs font-medium text-fg-3">Sort by</legend>
-              <div role="radiogroup" aria-label="Sort by" className="flex flex-col">
+              <legend className="mb-1 text-xs font-medium text-fg-3">{t('sort.by')}</legend>
+              <div role="radiogroup" aria-label={t('sort.by')} className="flex flex-col">
                 {SORTS.map(([value, text]) => (
                   <button
                     key={value}
@@ -206,14 +207,14 @@ export function ListToolbar({
                     className={`${menuItem} w-full justify-between hover:bg-fill ${focusRing}`}
                     onClick={() => setSortBy(value)}
                   >
-                    {text}
+                    {t(text)}
                     {sortBy === value ? <Check className="size-4" aria-hidden /> : null}
                   </button>
                 ))}
               </div>
             </fieldset>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-fg-3">View</span>
+              <span className="text-xs font-medium text-fg-3">{t('view.title')}</span>
               <ViewToggle />
             </div>
           </Popover.Content>
@@ -225,7 +226,8 @@ export function ListToolbar({
           className={`${btnGhost} shrink-0 ${active ? 'text-accent hover:text-accent' : ''}`}
         >
           <Filter className="size-4" aria-hidden />
-          Filters{active ? ` (${count})` : ''}
+          {t('filters.title')}
+          {active ? ` (${count})` : ''}
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
@@ -235,12 +237,12 @@ export function ListToolbar({
             sideOffset={6}
             collisionPadding={8}
           >
-            <FilterGroup title="Category">
+            <FilterGroup title={t('details.category')}>
               <Option
                 checked={filters.categoryIds.includes(null)}
                 onChange={() => patch({ categoryIds: toggle(filters.categoryIds, null) })}
               >
-                Uncategorized
+                {t('cat.uncategorized')}
               </Option>
               {sortByOrder(categories).map((c) => (
                 <Option
@@ -257,10 +259,10 @@ export function ListToolbar({
                 className="mt-1 text-xs text-fg-3 underline hover:text-fg"
                 onClick={() => setManageOpen(true)}
               >
-                Manage categories…
+                {t('menu.manageCategories')}
               </button>
             </FilterGroup>
-            <FilterGroup title="Status">
+            <FilterGroup title={t('statusMenu.menu')}>
               {STATUS_ORDER.map((s: Status) => (
                 <Option
                   key={s}
@@ -271,7 +273,7 @@ export function ListToolbar({
                 </Option>
               ))}
             </FilterGroup>
-            <FilterGroup title="Priority">
+            <FilterGroup title={t('details.priority')}>
               {[...PRIORITY_ORDER].reverse().map((p: Priority) => (
                 <Option
                   key={p}
@@ -283,7 +285,7 @@ export function ListToolbar({
               ))}
             </FilterGroup>
             {tags.length > 0 ? (
-              <FilterGroup title="Tag">
+              <FilterGroup title={t('filters.tag')}>
                 {tags.map((t) => (
                   <Option
                     key={t}
@@ -295,16 +297,16 @@ export function ListToolbar({
                 ))}
               </FilterGroup>
             ) : null}
-            <FilterGroup title="Other">
+            <FilterGroup title={t('filters.other')}>
               <Option
                 checked={filters.hideDeferred}
                 onChange={() => patch({ hideDeferred: !filters.hideDeferred })}
               >
-                Hide deferred
+                {t('filters.hideDeferred')}
               </Option>
             </FilterGroup>
             <button type="button" className={btn} disabled={!active} onClick={clearFilters}>
-              Clear filters
+              {t('filters.clear')}
             </button>
           </Popover.Content>
         </Popover.Portal>

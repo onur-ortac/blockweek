@@ -1,6 +1,5 @@
 // LAYOUT-01: top bar.
 import {
-  CalendarRange,
   ChevronLeft,
   ChevronRight,
   CopyPlus,
@@ -14,11 +13,13 @@ import {
 import { config } from '../config';
 import { formatWeekRange, formatWeekRangeShort } from '../domain/format';
 import { topBarLevel } from '../domain/responsive';
+import { useT } from '../i18n';
 import { useClockStore } from '../store/clockStore';
 import { useUiStore } from '../store/uiStore';
 import { useWeekStore } from '../store/weekStore';
 import { copyWeekToNext } from './actions';
 import { AppMenu } from './AppMenu';
+import { Logo } from './Logo';
 import { ImportButton } from './data/ImportButton';
 import { exportData, openImportPicker } from './data/ioActions';
 import { btnGhost, iconBtn } from './ui/styles';
@@ -26,7 +27,8 @@ import { toggleTheme, useResolvedTheme } from './theme';
 import { useElementWidth } from './ui/useElementWidth';
 import { usePhone } from './ui/usePhone';
 
-export function TopBar() {
+export function TopBar({ onShowTour }: { onShowTour?: () => void }) {
+  const t = useT();
   const week = useWeekStore((s) => s.week);
   const shiftWeek = useWeekStore((s) => s.shiftWeek);
   const goToToday = useWeekStore((s) => s.goToToday);
@@ -59,24 +61,24 @@ export function TopBar() {
           type="button"
           hidden={phone}
           className={`${iconBtn} ${listOpen ? '' : 'text-fg'}`}
-          aria-label={listOpen ? 'Hide task list' : 'Show task list'}
+          aria-label={listOpen ? t('top.hideList') : t('top.showList')}
           aria-pressed={!listOpen}
-          title={`${listOpen ? 'Hide' : 'Show'} the task list (L)`}
+          title={listOpen ? t('top.hideListTip') : t('top.showListTip')}
           onClick={toggleList}
         >
           <PanelLeft className="size-[18px]" />
         </button>
-        <CalendarRange className="size-5 text-accent" aria-hidden />
+        <Logo className="size-5 text-accent" />
         <span className={`text-[15px] font-semibold tracking-tight ${compact ? 'sr-only' : ''}`}>
           Blockweek
         </span>
       </div>
 
-      <nav className="flex min-w-0 items-center gap-1" aria-label="Week">
+      <nav className="flex min-w-0 items-center gap-1" aria-label={t('top.week')}>
         <button
           type="button"
           className={iconBtn}
-          aria-label="Previous week"
+          aria-label={t('top.prevWeek')}
           onClick={() => shiftWeek(-1)}
         >
           <ChevronLeft className="size-5" />
@@ -84,7 +86,7 @@ export function TopBar() {
         <button
           type="button"
           className={iconBtn}
-          aria-label="Next week"
+          aria-label={t('top.nextWeek')}
           onClick={() => shiftWeek(1)}
         >
           <ChevronRight className="size-5" />
@@ -92,10 +94,10 @@ export function TopBar() {
         <button
           type="button"
           className={`${btnGhost} ${compact ? 'px-1.5' : ''}`}
-          title="Go to today (T)"
+          title={t('top.todayTip')}
           onClick={() => goToToday(useClockStore.getState().now)}
         >
-          Today
+          {t('top.today')}
         </button>
         <span
           className={`min-w-0 truncate text-center text-sm font-medium text-fg tabular-nums ${level >= 2 ? '' : 'min-w-40'}`}
@@ -111,12 +113,12 @@ export function TopBar() {
           <button
             type="button"
             className={btnGhost}
-            title="Copy this week's active blocks to next week"
-            aria-label={labels ? undefined : 'Copy week to next'}
+            title={t('top.copyWeekTip')}
+            aria-label={labels ? undefined : t('menu.copyWeek')}
             onClick={copyWeek}
           >
             <CopyPlus className="size-4" aria-hidden />
-            {labels ? <span>Copy week to next</span> : null}
+            {labels ? <span>{t('menu.copyWeek')}</span> : null}
           </button>
         )}
       </nav>
@@ -128,34 +130,34 @@ export function TopBar() {
               type="button"
               className={btnGhost}
               aria-pressed={gridVisible}
-              title="Toggle the hour grid (G)"
-              aria-label={labels ? undefined : 'Grid'}
+              title={t('top.gridTip')}
+              aria-label={labels ? undefined : t('menu.grid')}
               onClick={toggleGrid}
             >
               <Grid3x3 className="size-4" aria-hidden />
-              {labels ? <span>Grid</span> : null}
+              {labels ? <span>{t('menu.grid')}</span> : null}
             </button>
             {/* CAL-17 */}
             <button
               type="button"
               className={btnGhost}
               aria-pressed={details}
-              title="Show every task field on calendar blocks (D)"
-              aria-label={labels ? undefined : 'Show details'}
+              title={t('top.detailsTip')}
+              aria-label={labels ? undefined : t('menu.showDetails')}
               onClick={toggleDetails}
             >
               <Rows3 className="size-4" aria-hidden />
-              {labels ? <span>Show details</span> : null}
+              {labels ? <span>{t('menu.showDetails')}</span> : null}
             </button>
             <button
               type="button"
               className={btnGhost}
-              title="Export JSON"
-              aria-label={labels ? undefined : 'Export JSON'}
+              title={t('menu.export')}
+              aria-label={labels ? undefined : t('menu.export')}
               onClick={exportData}
             >
               <Download className="size-4" aria-hidden />
-              {labels ? <span>Export JSON</span> : null}
+              {labels ? <span>{t('menu.export')}</span> : null}
             </button>
           </>
         )}
@@ -164,13 +166,14 @@ export function TopBar() {
         <button
           type="button"
           className={iconBtn}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          aria-label={theme === 'dark' ? t('top.toLight') : t('top.toDark')}
+          title={theme === 'dark' ? t('top.lightTip') : t('top.darkTip')}
           onClick={toggleTheme}
         >
           {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
         </button>
         <AppMenu
+          onShowTour={onShowTour}
           folded={
             folded
               ? {

@@ -5,3 +5,7 @@ coverage
 .DS_Store
 playwright-report
 test-results
+
+# SHOW-06: the raw demo recording (the GIF in docs/media is committed)
+docs/media/demo.webm
+docs/media/video/

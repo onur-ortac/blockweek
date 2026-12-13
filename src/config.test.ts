@@ -7,6 +7,7 @@ describe('config', () => {
       weekStartsOn: 1,
       timeFormat: '24h',
       locale: 'en-GB',
+      siteUrl: 'https://onur-ortac.github.io/blockweek/',
       defaultBlockMinutes: 60,
       minBlockMinutes: 15,
       snapMinutes: 15,

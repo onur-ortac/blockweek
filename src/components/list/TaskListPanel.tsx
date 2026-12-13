@@ -1,4 +1,5 @@
 // Section 6: the left panel.
+import { t } from '../../i18n/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { toISODate } from '../../domain/dates';
@@ -78,31 +79,31 @@ function CompletedTab({
   if (ids.length === 0) {
     return (
       <p className="anim-fade-in py-8 text-center text-sm text-fg-3">
-        {query.trim() === '' ? 'No completed tasks yet.' : 'No completed tasks match your search.'}
+        {query.trim() === '' ? t('list.noCompleted') : t('list.noCompletedMatch')}
       </p>
     );
   }
   return (
-    <section aria-label="Completed tasks">
+    <section aria-label={t('list.completedTasks')}>
       <div className="mb-2 flex items-center justify-end gap-1">
         <button
           type="button"
           className={`${btn} px-2 py-1 text-xs`}
           onClick={() => archiveTasks(ids)}
         >
-          Archive all
+          {t('list.archiveAll')}
         </button>
         <button
           type="button"
           className={`${btn} px-2 py-1 text-xs text-danger`}
           onClick={() => setConfirmDelete(true)}
         >
-          Delete all
+          {t('list.deleteAll')}
         </button>
       </div>
       <div className="flex flex-col gap-3">
         {groups.map((g) => (
-          <section key={g.week} aria-label={`Completed ${g.label}`}>
+          <section key={g.week} aria-label={`${t('list.completed')} ${g.label}`}>
             <h3 className="mb-1 px-1 text-xs font-medium text-fg-3">
               {g.label} <span className="font-normal">· {g.rows.length}</span>
             </h3>
@@ -119,9 +120,9 @@ function CompletedTab({
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title={`Delete ${ids.length} completed ${ids.length === 1 ? 'task' : 'tasks'}?`}
-        description="Their blocks are deleted from the calendar too. You can undo it right after."
-        confirmLabel="Delete all"
+        title={t('list.deleteCompletedTitle', { count: ids.length })}
+        description={t('list.deleteCompletedBody')}
+        confirmLabel={t('list.deleteAll')}
         onConfirm={() => deleteTasks(ids)}
       />
     </section>
@@ -152,33 +153,37 @@ function ListHeader({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="tablist" aria-label="Task list" className="flex gap-1 whitespace-nowrap">
-          {(['tasks', 'completed'] as const).map((t) => (
+        <div role="tablist" aria-label={t('list.label')} className="flex gap-1 whitespace-nowrap">
+          {(['tasks', 'completed'] as const).map((id) => (
             <button
-              key={t}
+              key={id}
               type="button"
               role="tab"
-              aria-selected={tab === t}
+              aria-selected={tab === id}
               className={`rounded-lg px-2.5 py-1 text-sm motion-fast ${focusRing} ${
-                tab === t ? 'bg-fill font-medium text-fg' : 'text-fg-3 hover:text-fg'
+                tab === id ? 'bg-fill font-medium text-fg' : 'text-fg-3 hover:text-fg'
               }`}
-              onClick={() => setLeftTab(t)}
+              onClick={() => setLeftTab(id)}
             >
-              {t === 'tasks'
-                ? 'Tasks'
-                : `Completed${completedCount > 0 ? ` (${completedCount})` : ''}`}
+              {id === 'tasks'
+                ? t('tabs.tasks')
+                : `${t('list.completed')}${completedCount > 0 ? ` (${completedCount})` : ''}`}
             </button>
           ))}
         </div>
         {tab === 'tasks' ? (
-          <div role="group" aria-label="Scope" className="ml-auto flex rounded-lg bg-fill p-0.5">
+          <div
+            role="group"
+            aria-label={t('list.scope')}
+            className="ml-auto flex rounded-lg bg-fill p-0.5"
+          >
             <button
               type="button"
               aria-pressed={scope === 'all'}
               className={segment(scope === 'all')}
               onClick={() => setListScope('all')}
             >
-              All
+              {t('list.all')}
             </button>
             <button
               type="button"
@@ -186,19 +191,17 @@ function ListHeader({
               className={segment(scope === 'today')}
               onClick={() => setListScope('today')}
             >
-              Today
+              {t('top.today')}
             </button>
           </div>
         ) : null}
       </div>
       {tab === 'tasks' && progress.total > 0 ? (
         <div className="flex items-center gap-2 text-xs whitespace-nowrap text-fg-3 tabular-nums">
-          <span>
-            {progress.done}/{progress.total} completed
-          </span>
+          <span>{t('list.progress', { done: progress.done, count: progress.total })}</span>
           <div
             role="progressbar"
-            aria-label="Tasks completed"
+            aria-label={t('list.tasksCompleted')}
             aria-valuemin={0}
             aria-valuemax={progress.total}
             aria-valuenow={progress.done}
@@ -210,8 +213,8 @@ function ListHeader({
             />
           </div>
           {today ? (
-            <span aria-label={`Today ${today.done} of ${today.total} blocks done`}>
-              Today {today.done}/{today.total}
+            <span aria-label={t('list.todayAria', { done: today.done, count: today.total })}>
+              {t('list.todayShort', { done: today.done, count: today.total })}
             </span>
           ) : null}
         </div>
@@ -274,7 +277,7 @@ export function TaskListPanel({
   const flipRoot = useFlip(query);
 
   return (
-    <section ref={flipRoot} aria-label="Tasks" className="flex h-full min-h-0 flex-col">
+    <section ref={flipRoot} aria-label={t('tabs.tasks')} className="flex h-full min-h-0 flex-col">
       {/* RESP-02: the panel's own width drives its layout, not the window's. */}
       <div className="@container flex flex-col gap-3 px-4 pt-4 pb-3">
         <QuickAdd query={query} onClearQuery={() => onQueryChange('')} />
@@ -290,12 +293,10 @@ export function TaskListPanel({
         {tab === 'completed' ? (
           <CompletedTab groups={doneGroups} categories={categoryMap} now={now} query={query} />
         ) : !hasAnyTask ? (
-          <p className="anim-fade-in py-8 text-center text-sm text-fg-3">
-            No tasks yet. Type a title above and press Enter.
-          </p>
+          <p className="anim-fade-in py-8 text-center text-sm text-fg-3">{t('list.empty')}</p>
         ) : nothingShown && filtering ? (
           <div className="anim-fade-in py-8 text-center text-sm text-fg-3">
-            <p>No tasks match your search or filters.</p>
+            <p>{t('list.noMatch')}</p>
             <button
               type="button"
               className={`${btn} mt-3`}
@@ -304,14 +305,12 @@ export function TaskListPanel({
                 clearFilters();
               }}
             >
-              Clear filters
+              {t('filters.clear')}
             </button>
           </div>
         ) : nothingShown ? (
           <p className="anim-fade-in py-8 text-center text-sm text-fg-3">
-            {scope === 'today'
-              ? 'Nothing planned for today.'
-              : 'All done for this week. Completed tasks are in the Completed tab.'}
+            {scope === 'today' ? t('list.nothingToday') : t('list.allDone')}
           </p>
         ) : listView === 'flat' ? (
           <SortableContext
@@ -329,7 +328,7 @@ export function TaskListPanel({
           <div className="flex flex-col gap-3">
             {groups.map((g) => {
               const collapsed = collapsedGroups.includes(g.categoryId);
-              const name = g.category?.name ?? 'Uncategorized';
+              const name = g.category?.name ?? t('cat.uncategorized');
               return (
                 <section key={g.categoryId ?? 'uncategorized'} aria-label={name}>
                   <button

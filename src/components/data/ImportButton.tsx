@@ -1,4 +1,5 @@
 // IO-02 / IO-03: pick a file, validate it, confirm the replace.
+import { t } from '../../i18n/core';
 import { Upload } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { toast } from 'sonner';
@@ -25,7 +26,7 @@ export function ImportButton({
     if (!file) return;
     const result = parseImportFile(await file.text());
     if (!result.ok) {
-      toast.error("Couldn't import this file", { description: result.message });
+      toast.error(t('io.couldNotImportFile'), { description: result.message });
       return;
     }
     setPending(result);
@@ -37,12 +38,12 @@ export function ImportButton({
         <button
           type="button"
           className={btnGhost}
-          title="Import JSON"
-          aria-label={showLabel ? undefined : 'Import JSON'}
+          title={t('io.importJson')}
+          aria-label={showLabel ? undefined : t('io.importJson')}
           onClick={() => input.current?.click()}
         >
           <Upload className="size-4" aria-hidden />
-          {showLabel ? <span>Import JSON</span> : null}
+          {showLabel ? <span>{t('io.importJson')}</span> : null}
         </button>
       )}
       <input
@@ -51,7 +52,7 @@ export function ImportButton({
         type="file"
         accept="application/json,.json"
         className="hidden"
-        aria-label="Import file"
+        aria-label={t('io.importFile')}
         onChange={(e) => void onFile(e)}
       />
       <ConfirmDialog
@@ -59,13 +60,11 @@ export function ImportButton({
         onOpenChange={(open) => {
           if (!open) setPending(null);
         }}
-        title="Replace all data?"
+        title={t('io.replaceTitle')}
         description={
-          pending
-            ? `The file contains ${formatSummary(pending.summary)}. Importing replaces all current data, including sample data. A backup of your current data is kept and can be restored from the ⋯ menu.`
-            : ''
+          pending ? t('io.replaceBody', { summary: formatSummary(pending.summary) }) : ''
         }
-        confirmLabel="Replace data"
+        confirmLabel={t('io.replaceConfirm')}
         onConfirm={() => {
           if (pending) importData(pending.data, pending.summary);
           setPending(null);

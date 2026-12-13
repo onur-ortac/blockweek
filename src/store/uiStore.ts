@@ -10,6 +10,7 @@ import {
   type Filters,
   type LeftTab,
   type MobileTab,
+  type Language,
   type Priority,
   type ListScope,
   type ListView,
@@ -65,6 +66,10 @@ export interface UiActions {
   setWindowSize: (kind: WindowKind, size: WindowSize | null) => void;
   /** MOB-02 */
   setMobileTab: (tab: MobileTab) => void;
+  /** I18N-04 */
+  setLanguage: (language: Language | null) => void;
+  /** TOUR-01 */
+  setTourDone: (done: boolean) => void;
 }
 
 export type UiStoreState = UiState & UiActions;
@@ -121,6 +126,8 @@ export function createUiStore(storage?: Storage) {
             return { windowSizes };
           }),
         setMobileTab: (mobileTab) => set({ mobileTab }),
+        setLanguage: (language) => set({ language }),
+        setTourDone: (tourDone) => set({ tourDone }),
       }),
       {
         name: UI_KEY,
@@ -146,6 +153,8 @@ export function createUiStore(storage?: Storage) {
           quickAddPriority: s.quickAddPriority,
           windowSizes: s.windowSizes,
           mobileTab: s.mobileTab,
+          language: s.language,
+          tourDone: s.tourDone,
         }),
         merge: (persisted, current) => ({ ...current, ...parseUiState(persisted) }),
       },

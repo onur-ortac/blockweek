@@ -1,4 +1,5 @@
 // A11Y-02: Radix dialogs (focus trap, Esc, return focus).
+import { t } from '../../i18n/core';
 import { AlertDialog, Dialog } from 'radix-ui';
 import { X } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
@@ -80,7 +81,7 @@ function ModalContent({
             </Dialog.Description>
           ) : null}
         </div>
-        <Dialog.Close className={iconBtn} aria-label="Close">
+        <Dialog.Close className={iconBtn} aria-label={t('common.close')}>
           <X className="size-4" />
         </Dialog.Close>
       </div>
@@ -117,7 +118,7 @@ export function ConfirmDialog({
             {description}
           </AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-2">
-            <AlertDialog.Cancel className={btn}>Cancel</AlertDialog.Cancel>
+            <AlertDialog.Cancel className={btn}>{t('common.cancel')}</AlertDialog.Cancel>
             <AlertDialog.Action className={btnDanger} onClick={onConfirm}>
               {confirmLabel}
             </AlertDialog.Action>
