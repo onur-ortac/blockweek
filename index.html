@@ -3,7 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      /* THEME-05: pick the theme before the first paint (mirrors storedThemePreference). */
+      (function () {
+        var theme = null;
+        try {
+          theme = JSON.parse(localStorage.getItem('blockweek:ui')).state.theme;
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark')
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <title>Blockweek</title>
   </head>

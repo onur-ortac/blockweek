@@ -17,9 +17,11 @@ import { browserClockEnv, startClock, useClockStore } from './store/clockStore';
 import { listenToOtherTabs, useDataStore } from './store/dataStore';
 import { useUiStore } from './store/uiStore';
 import { focusRing } from './components/ui/styles';
+import { useApplyTheme } from './components/theme';
 
 export default function App() {
   const corrupt = useDataStore((s) => s.loadError !== null);
+  const theme = useApplyTheme();
 
   // IO-11: follow other tabs. IO-08: remember the first run.
   useEffect(() => listenToOtherTabs(useDataStore, window), []);
@@ -32,14 +34,14 @@ export default function App() {
   return corrupt ? (
     <>
       <CorruptDataScreen />
-      <Toaster theme="dark" position="bottom-right" duration={config.toastDurationMs} />
+      <Toaster theme={theme} position="bottom-right" duration={config.toastDurationMs} />
     </>
   ) : (
-    <MainApp />
+    <MainApp theme={theme} />
   );
 }
 
-function MainApp() {
+function MainApp({ theme }: { theme: 'light' | 'dark' }) {
   // DATA-13: the search query is not persisted.
   const [query, setQuery] = useState('');
   useShortcuts();
@@ -55,7 +57,7 @@ function MainApp() {
   return (
     <Tooltip.Provider delayDuration={300}>
       <DndShell>
-        <div className="flex h-screen flex-col bg-zinc-950 text-zinc-100">
+        <div className="flex h-screen flex-col bg-canvas text-fg">
           <TopBar />
           <Banners />
           {/* LAYOUT-03: fixed 35 / 65 split. LAYOUT-04: stacked below 1024 px. */}
@@ -92,7 +94,7 @@ function MainApp() {
         <ManageCategoriesDialog />
         <ArchiveDrawer />
         <ShortcutsDialog />
-        <Toaster theme="dark" position="bottom-right" duration={config.toastDurationMs} />
+        <Toaster theme={theme} position="bottom-right" duration={config.toastDurationMs} />
       </DndShell>
     </Tooltip.Provider>
   );
@@ -111,7 +113,7 @@ function StackToggle({
   return (
     <button
       type="button"
-      className={`flex shrink-0 items-center gap-1.5 border-b border-zinc-800 bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-800 lg:hidden ${focusRing}`}
+      className={`flex shrink-0 items-center gap-1.5 border-b border-line bg-surface px-3 py-2 text-sm font-medium text-fg hover:bg-fill lg:hidden ${focusRing}`}
       aria-expanded={open}
       onClick={onToggle}
     >
