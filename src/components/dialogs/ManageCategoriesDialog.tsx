@@ -1,4 +1,5 @@
 // LAYOUT-05: add, rename, colour, reorder, delete (DATA-10).
+import { t } from '../../i18n/core';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { sortByOrder } from '../../domain/order';
@@ -21,15 +22,15 @@ function ColorSwatches({
   name: string;
 }) {
   return (
-    <div className="flex gap-1" role="radiogroup" aria-label={`Colour of ${name}`}>
+    <div className="flex gap-1" role="radiogroup" aria-label={t('cat.colourOf', { name })}>
       {CATEGORY_COLORS.map((c) => (
         <button
           key={c}
           type="button"
           role="radio"
           aria-checked={c === value}
-          aria-label={c}
-          title={c}
+          aria-label={t(`colour.${c}`)}
+          title={t(`colour.${c}`)}
           className={`size-5 rounded-full ${CATEGORY_DOT[c]} ${focusRing} ${c === value ? 'ring-2 ring-fg ring-offset-2 ring-offset-surface' : ''}`}
           onClick={() => onChange(c)}
         />
@@ -65,7 +66,7 @@ function CategoryRow({
     <li data-flip-key={category.id} className="rounded-xl bg-fill/50 px-3 py-2">
       <div className="flex items-center gap-2">
         <input
-          aria-label={`Name of ${category.name}`}
+          aria-label={t('cat.nameOf', { name: category.name })}
           className={input}
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -77,7 +78,7 @@ function CategoryRow({
         <button
           type="button"
           className={iconBtn}
-          aria-label={`Move ${category.name} up`}
+          aria-label={t('cat.up', { name: category.name })}
           disabled={index === 0}
           onClick={() => reorderCategory(category.id, index - 1)}
         >
@@ -86,7 +87,7 @@ function CategoryRow({
         <button
           type="button"
           className={iconBtn}
-          aria-label={`Move ${category.name} down`}
+          aria-label={t('cat.down', { name: category.name })}
           disabled={index === count - 1}
           onClick={() => reorderCategory(category.id, index + 1)}
         >
@@ -95,7 +96,7 @@ function CategoryRow({
         <button
           type="button"
           className={`${iconBtn} hover:text-danger`}
-          aria-label={`Delete ${category.name}`}
+          aria-label={t('cat.delete', { name: category.name })}
           onClick={onDelete}
         >
           <Trash2 className="size-4" />
@@ -142,7 +143,7 @@ export function ManageCategoriesDialog() {
 
   return (
     <>
-      <Modal resize="categories" open={open} onOpenChange={setOpen} title="Manage categories">
+      <Modal resize="categories" open={open} onOpenChange={setOpen} title={t('cat.title')}>
         <ul ref={flipRoot} className="flex flex-col gap-2">
           {sorted.map((c, i) => (
             <CategoryRow
@@ -156,7 +157,7 @@ export function ManageCategoriesDialog() {
           ))}
         </ul>
         {sorted.length === 0 ? (
-          <p className="anim-fade-in mb-2 text-sm text-fg-3">No categories yet.</p>
+          <p className="anim-fade-in mb-2 text-sm text-fg-3">{t('cat.empty')}</p>
         ) : null}
 
         <form
@@ -168,15 +169,15 @@ export function ManageCategoriesDialog() {
         >
           <div className="flex gap-2">
             <input
-              aria-label="New category name"
-              placeholder="New category"
+              aria-label={t('cat.newField')}
+              placeholder={t('cat.newPlaceholder')}
               className={input}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
             />
             <button type="submit" className={btnPrimary} disabled={newName.trim() === ''}>
               <Plus className="size-4" aria-hidden />
-              Add
+              {t('quickAdd.add')}
             </button>
           </div>
           <ColorSwatches name="the new category" value={newColor} onChange={setNewColor} />
@@ -188,17 +189,17 @@ export function ManageCategoriesDialog() {
         onOpenChange={(o) => {
           if (!o) setPending(null);
         }}
-        title={`Delete “${pending?.name ?? ''}”?`}
+        title={t('task.deleteTitle', { name: pending?.name ?? '' })}
         description={
           pendingCount === 0
-            ? 'No tasks use this category.'
-            : `${pendingCount} ${pendingCount === 1 ? 'task becomes' : 'tasks become'} Uncategorized.`
+            ? t('cat.unused')
+            : t('cat.becomeUncategorized', { count: pendingCount })
         }
-        confirmLabel="Delete category"
+        confirmLabel={t('cat.deleteConfirm')}
         onConfirm={() => {
           if (pending) {
             deleteCategory(pending.id);
-            undoToast(`Category “${pending.name}” deleted`);
+            undoToast(t('cat.deleted', { name: pending.name }));
           }
         }}
       />

@@ -1,4 +1,5 @@
 // LIST-13: quick add row, title + Enter, with a category and a priority picker (PRIO-01).
+import { t } from '../../i18n/core';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -38,9 +39,9 @@ export function QuickAdd({ query, onClearQuery }: { query: string; onClearQuery:
     const now = useClockStore.getState().now;
     const row = buildRows(data, useWeekStore.getState().week, now).find((r) => r.task.id === id);
     if (row && isHiddenByFilters(row, ui.filters, query)) {
-      toast('Task added, hidden by filters', {
+      toast(t('quickAdd.hidden'), {
         action: {
-          label: 'Clear filters',
+          label: t('filters.clear'),
           onClick: () => {
             onClearQuery();
             useUiStore.getState().clearFilters();
@@ -61,8 +62,8 @@ export function QuickAdd({ query, onClearQuery }: { query: string; onClearQuery:
       >
         <input
           id={QUICK_ADD_ID}
-          aria-label="New task title"
-          placeholder="Add a task…  (N)"
+          aria-label={t('quickAdd.field')}
+          placeholder={t('quickAdd.placeholder')}
           className={`${input} min-w-30 flex-1`}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -71,7 +72,7 @@ export function QuickAdd({ query, onClearQuery }: { query: string; onClearQuery:
           }}
         />
         <CategoryButton
-          label="Category for the new task"
+          label={t('quickAdd.category')}
           className="w-40! shrink-0 @max-md:w-auto! @max-md:px-2.5"
           textClassName={narrow}
           value={known || null}
@@ -79,7 +80,7 @@ export function QuickAdd({ query, onClearQuery }: { query: string; onClearQuery:
           onCreate={(name, color) => addCategory({ name, color })}
         />
         <PriorityButton
-          label="Priority for the new task"
+          label={t('quickAdd.priority')}
           variant="quiet"
           className="shrink-0"
           textClassName={narrow}
@@ -89,11 +90,11 @@ export function QuickAdd({ query, onClearQuery }: { query: string; onClearQuery:
         <button
           type="submit"
           className={`${btnPrimary} shrink-0 @max-md:px-2`}
-          aria-label="Add"
+          aria-label={t('quickAdd.add')}
           disabled={title.trim() === ''}
         >
           <Plus className="size-4" aria-hidden />
-          <span className={narrow}>Add</span>
+          <span className={narrow}>{t('quickAdd.add')}</span>
         </button>
       </form>
     </div>

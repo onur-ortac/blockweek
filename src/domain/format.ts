@@ -1,6 +1,7 @@
-// Section 14: fixed en-GB, 24-hour formatting (FMT-01, FMT-02).
+// Section 14: 24-hour formatting in the active language (FMT-01, FMT-02, I18N-05).
 import { format } from 'date-fns';
-import { enGB } from 'date-fns/locale';
+import { enGB, tr } from 'date-fns/locale';
+import { activeLanguage, t, type Lang } from '../i18n/core';
 import { addDays, type ISODate } from './dates';
 import type { ScheduleEntry } from './schema';
 
@@ -10,7 +11,10 @@ function noon(date: ISODate): Date {
   return new Date(y, m - 1, d, 12);
 }
 
-const fmt = (date: ISODate, pattern: string) => format(noon(date), pattern, { locale: enGB });
+const LOCALES = { en: enGB, tr } as const;
+
+const fmt = (date: ISODate, pattern: string, lang: Lang = activeLanguage()) =>
+  format(noon(date), pattern, { locale: LOCALES[lang] });
 
 /** `Mon 19 Oct` */
 export function formatDayLabel(date: ISODate): string {
@@ -34,12 +38,13 @@ export function formatTimeRange(startMinute: number, duration: number): string {
   return `${formatMinute(startMinute)}–${formatMinute(startMinute + duration)}`;
 }
 
-/** `15m`, `1h`, `1h 30m` */
-export function formatDuration(minutes: number): string {
+/** `15m`, `1h`, `1h 30m`; Turkish `15 dk`, `1 sa`, `1 sa 30 dk` (I18N-05). */
+export function formatDuration(minutes: number, lang: Lang = activeLanguage()): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  if (h === 0) return `${m}m`;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+  const [hu, mu] = lang === 'tr' ? [' sa', ' dk'] : ['h', 'm'];
+  if (h === 0) return `${m}${mu}`;
+  return m === 0 ? `${h}${hu}` : `${h}${hu} ${m}${mu}`;
 }
 
 /** `19–25 Oct 2026`, `28 Sep – 4 Oct 2026`, `28 Dec 2026 – 3 Jan 2027` */
@@ -63,14 +68,13 @@ export function formatWeekRangeShort(weekStartDate: ISODate): string {
   return `${fmt(weekStartDate, 'd')}–${fmt(end, 'd MMM')}`;
 }
 
-/** SUB-02: shown in place of the date of an unscheduled subtask. */
-export const UNSCHEDULED_LABEL = 'Unscheduled';
-
 /** LIST-07: `Mon 19 Oct · 14:00–15:00`, `Mon 19 Oct · All day` or `Unscheduled` (SUB-02). */
 export function formatEntryLabel(entry: Pick<ScheduleEntry, 'date' | 'startMinute' | 'duration'>) {
-  if (entry.date === null) return UNSCHEDULED_LABEL;
+  if (entry.date === null) return t('entry.unscheduled');
   const when =
-    entry.startMinute === null ? 'All day' : formatTimeRange(entry.startMinute, entry.duration);
+    entry.startMinute === null
+      ? t('entry.allDay')
+      : formatTimeRange(entry.startMinute, entry.duration);
   return `${formatDayLabel(entry.date)} · ${when}`;
 }
 

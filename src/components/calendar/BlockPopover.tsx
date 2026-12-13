@@ -1,4 +1,5 @@
 // CAL-11: the block popover.
+import { t } from '../../i18n/core';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { DayBlock } from '../../domain/calendarModel';
@@ -39,13 +40,13 @@ function ActualMinutes({ id, minutes }: { id: string; minutes: number | null }) 
   return (
     <div>
       <label className={labelClass} htmlFor={`actual-${id}`}>
-        Actual time
+        {t('block.actualTime')}
       </label>
       <input
         id={`actual-${id}`}
         className={`${input} ${invalid ? 'border-red-400' : ''}`}
         value={text}
-        placeholder="e.g. 45, 1h30"
+        placeholder={t('block.actualPlaceholder')}
         aria-invalid={invalid}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
@@ -53,7 +54,7 @@ function ActualMinutes({ id, minutes }: { id: string; minutes: number | null }) 
           if (e.key === 'Enter') commit();
         }}
       />
-      {invalid ? <p className="mt-1 text-xs text-danger">Use minutes or e.g. 1h30.</p> : null}
+      {invalid ? <p className="mt-1 text-xs text-danger">{t('block.actualInvalid')}</p> : null}
     </div>
   );
 }
@@ -74,7 +75,7 @@ export function LabelField({
   return (
     <div>
       <label className={labelClass} htmlFor={`label-${entry.id}`}>
-        Label
+        {t('block.label')}
       </label>
       <input
         id={`label-${entry.id}`}
@@ -82,7 +83,7 @@ export function LabelField({
         className={input}
         value={text}
         maxLength={LABEL_MAX_LENGTH}
-        placeholder="Optional, e.g. HW1"
+        placeholder={t('block.labelPlaceholder')}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
@@ -126,15 +127,15 @@ export function BlockPopover({
         </p>
         <p className="mt-1 text-xs text-fg-2 tabular-nums">{formatEntryLabel(entry)}</p>
         <p className="mt-0.5 text-xs text-fg-3">
-          Duration {formatDuration(entry.duration)}
-          {entry.startMinute === null ? ' (kept when All-Day)' : ''}
+          {t('block.duration', { value: formatDuration(entry.duration) })}
+          {entry.startMinute === null ? ` ${t('block.keptAllDay')}` : ''}
         </p>
       </div>
 
       <LabelField key={entry.label ?? ''} entry={entry} autoFocus={focusLabel} onEnter={onClose} />
 
       <div>
-        <p className={labelClass}>Weight (share of the task)</p>
+        <p className={labelClass}>{t('block.weight')}</p>
         <WeightEditor key={entry.weight ?? 'none'} entry={entry} />
       </div>
 
@@ -145,17 +146,17 @@ export function BlockPopover({
           status={status}
           onDefer={onDefer}
         />
-        {block.afterDue ? <span className="text-warn">After due date</span> : null}
+        {block.afterDue ? <span className="text-warn">{t('block.afterDue')}</span> : null}
       </p>
 
       {canStartEntry(entry, task, now) ? (
         <button type="button" className={btn} onClick={() => startEntry(entry.id)}>
-          Start
+          {t('block.start')}
         </button>
       ) : null}
       {canStopEntry(entry) ? (
         <button type="button" className={btn} onClick={() => stopEntry(entry.id)}>
-          Stop
+          {t('block.stop')}
         </button>
       ) : null}
 
@@ -169,7 +170,7 @@ export function BlockPopover({
 
       {task.notes.trim() !== '' ? (
         <div>
-          <p className={labelClass}>Task notes</p>
+          <p className={labelClass}>{t('block.taskNotes')}</p>
           <p className="max-h-24 overflow-y-auto text-xs whitespace-pre-wrap text-fg-2">
             {task.notes}
           </p>
@@ -185,7 +186,7 @@ export function BlockPopover({
             goToTask(task.id);
           }}
         >
-          Go to task
+          {t('block.goToTask')}
         </button>
         <div className="flex items-center gap-1">
           <button
@@ -197,7 +198,7 @@ export function BlockPopover({
             }}
           >
             <Trash2 className="size-4" aria-hidden />
-            Delete
+            {t('common.delete')}
           </button>
           {/* MOB-07: the right-click actions without a right click. */}
           <BlockMoreMenu block={block} status={status} onDefer={onDefer} />

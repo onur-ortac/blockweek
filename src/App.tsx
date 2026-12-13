@@ -1,3 +1,5 @@
+import { t } from './i18n/core';
+import { useLanguage } from './i18n';
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChevronDown, ChevronRight, ListTodo } from 'lucide-react';
 import { Tooltip } from 'radix-ui';
@@ -24,6 +26,12 @@ import type { MobileTab } from './domain/schema';
 export default function App() {
   const corrupt = useDataStore((s) => s.loadError !== null);
   const theme = useApplyTheme();
+  // I18N-03 / I18N-04: the language applies at once; the tree re-renders in it.
+  const lang = useLanguage();
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = t('app.title');
+  }, [lang]);
 
   // IO-11: follow other tabs. IO-08: remember the first run.
   useEffect(() => listenToOtherTabs(useDataStore, window), []);
@@ -35,11 +43,11 @@ export default function App() {
   // DATA-16: nothing else renders while the stored data is unreadable.
   return corrupt ? (
     <>
-      <CorruptDataScreen />
+      <CorruptDataScreen key={lang} />
       <Toaster theme={theme} position="bottom-right" duration={config.toastDurationMs} />
     </>
   ) : (
-    <MainApp theme={theme} />
+    <MainApp key={lang} theme={theme} />
   );
 }
 
@@ -89,7 +97,7 @@ function MainApp({ theme }: { theme: 'light' | 'dark' }) {
                 listOpen ? 'lg:grid-cols-[35fr_65fr]' : 'lg:grid-cols-[0fr_100fr]'
               }`}
             >
-              <StackToggle label="Tasks" open={listOpen} onToggle={toggleList} />
+              <StackToggle label={t('tabs.tasks')} open={listOpen} onToggle={toggleList} />
               {/* The panel keeps its width and slides out to the left instead of squeezing. */}
               <div
                 className={`min-h-0 max-lg:h-[60dvh] max-lg:shrink-0 lg:flex lg:h-full lg:min-w-0 lg:justify-end lg:overflow-hidden ${listOpen ? '' : 'max-lg:hidden'}`}
@@ -101,7 +109,7 @@ function MainApp({ theme }: { theme: 'light' | 'dark' }) {
                 </div>
               </div>
               <StackToggle
-                label="Calendar"
+                label={t('tabs.calendar')}
                 open={calendarOpen}
                 onToggle={() => setCalendarOpen((o) => !o)}
               />
@@ -132,9 +140,9 @@ function MainApp({ theme }: { theme: 'light' | 'dark' }) {
   );
 }
 
-const TABS: { id: MobileTab; label: string; Icon: typeof ListTodo }[] = [
-  { id: 'tasks', label: 'Tasks', Icon: ListTodo },
-  { id: 'calendar', label: 'Calendar', Icon: CalendarDays },
+const TABS: { id: MobileTab; label: () => string; Icon: typeof ListTodo }[] = [
+  { id: 'tasks', label: () => t('tabs.tasks'), Icon: ListTodo },
+  { id: 'calendar', label: () => t('tabs.calendar'), Icon: CalendarDays },
 ];
 
 /** MOB-02: the phone's bottom tab bar, above the home indicator (MOB-11). */
@@ -142,7 +150,7 @@ function TabBar({ tab }: { tab: MobileTab }) {
   const setTab = useUiStore((s) => s.setMobileTab);
   return (
     <nav
-      aria-label="Views"
+      aria-label={t('tabs.views')}
       className="safe-bottom safe-x flex shrink-0 border-t border-line bg-surface"
     >
       {TABS.map(({ id, label, Icon }) => (
@@ -156,7 +164,7 @@ function TabBar({ tab }: { tab: MobileTab }) {
           onClick={() => setTab(id)}
         >
           <Icon className="size-5" aria-hidden />
-          {label}
+          {label()}
         </button>
       ))}
     </nav>

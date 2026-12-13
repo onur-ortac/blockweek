@@ -1,4 +1,5 @@
 // LIST-20: Schedule… dialog, the keyboard alternative to dragging onto the calendar.
+import { t } from '../../i18n/core';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { addDays, minuteOfDay, toISODate, weekDays, type ISODate } from '../../domain/dates';
@@ -89,13 +90,15 @@ export function ScheduleDialog({
       label: labelText,
     });
     undoToast(
-      `Scheduled ${formatEntryLabel({ date, startMinute: placement.startMinute, duration })}`,
+      t('schedule.done', {
+        when: formatEntryLabel({ date, startMinute: placement.startMinute, duration }),
+      }),
     );
     onOpenChange(false);
   };
 
   return (
-    <Modal open onOpenChange={onOpenChange} title="Schedule…" description={task.title}>
+    <Modal open onOpenChange={onOpenChange} title={t('row.schedule')} description={task.title}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -105,12 +108,12 @@ export function ScheduleDialog({
       >
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <span className={label}>Day</span>
+            <span className={label}>{t('schedule.day')}</span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 className={iconBtn}
-                aria-label="Previous week"
+                aria-label={t('top.prevWeek')}
                 onClick={() => shiftWeek(-1)}
               >
                 <ChevronLeft className="size-4" />
@@ -119,14 +122,14 @@ export function ScheduleDialog({
               <button
                 type="button"
                 className={iconBtn}
-                aria-label="Next week"
+                aria-label={t('top.nextWeek')}
                 onClick={() => shiftWeek(1)}
               >
                 <ChevronRight className="size-4" />
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-7 gap-1" role="group" aria-label="Day">
+          <div className="grid grid-cols-7 gap-1" role="group" aria-label={t('schedule.day')}>
             {weekDays(week).map((d) => (
               <button
                 key={d}
@@ -146,7 +149,7 @@ export function ScheduleDialog({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={label} htmlFor="schedule-start">
-              Start time
+              {t('schedule.startTime')}
             </label>
             <select
               id="schedule-start"
@@ -154,7 +157,7 @@ export function ScheduleDialog({
               value={start}
               onChange={(e) => setStart(e.target.value)}
             >
-              <option value="all-day">All day</option>
+              <option value="all-day">{t('entry.allDay')}</option>
               {TIMES.map((m) => (
                 <option key={m} value={m}>
                   {formatMinute(m)}
@@ -164,7 +167,7 @@ export function ScheduleDialog({
           </div>
           <div>
             <label className={label} htmlFor="schedule-duration">
-              Duration
+              {t('field.duration')}
             </label>
             <input
               id="schedule-duration"
@@ -177,33 +180,33 @@ export function ScheduleDialog({
         </div>
         {invalid ? (
           <p className="text-xs text-danger" role="alert">
-            Use minutes (90) or hours (1h30, 1.5h, 45m).
+            {t('field.durationHelp')}
           </p>
         ) : (
           <p className="text-xs text-fg-3">
-            Blocks are {formatDuration(normalizeDuration(minutes))} long (rounded up to 15 minutes).
+            {t('schedule.rounded', { value: formatDuration(normalizeDuration(minutes)) })}
           </p>
         )}
 
         <div>
           <label className={label} htmlFor="schedule-label">
-            Label <span className="font-normal text-fg-4">(optional)</span>
+            {t('block.label')} <span className="font-normal text-fg-4">{t('common.optional')}</span>
           </label>
           <input
             id="schedule-label"
             className={input}
             maxLength={LABEL_MAX_LENGTH}
-            placeholder="e.g. HW1"
+            placeholder={t('schedule.labelPlaceholder')}
             value={labelText}
             onChange={(e) => setLabelText(e.target.value)}
           />
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" className={btn} onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="submit" className={btnPrimary} disabled={invalid}>
-            Schedule
+            {t('schedule.confirm')}
           </button>
         </div>
       </form>

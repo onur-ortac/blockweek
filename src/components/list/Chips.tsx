@@ -1,5 +1,6 @@
 // LIST-03: line-2 chips, only for fields that have a value. Each chip opens a
 // small popover that edits its field (LIST-14).
+import { t } from '../../i18n/core';
 import { Popover } from 'radix-ui';
 import { Flag } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -68,7 +69,7 @@ export function TaskChips({
     <>
       {category ? (
         <EditableChip
-          label={`Category: ${category.name}. Edit`}
+          label={t('chip.category', { name: category.name })}
           chip={
             <>
               <span
@@ -88,7 +89,7 @@ export function TaskChips({
 
       {task.priority ? (
         <EditableChip
-          label={`Priority: ${PRIORITY_LABEL[task.priority]}. Edit`}
+          label={t('chip.priority', { name: PRIORITY_LABEL[task.priority] })}
           chip={
             <>
               <Flag className={`size-3 ${PRIORITY_FLAG[task.priority]}`} aria-hidden />
@@ -102,9 +103,13 @@ export function TaskChips({
 
       {task.dueDate ? (
         <EditableChip
-          label={`Due ${formatDayLabel(task.dueDate)}${overdueDue ? ', past due' : ''}. Edit`}
+          label={
+            overdueDue
+              ? t('chip.duePast', { date: formatDayLabel(task.dueDate) })
+              : t('chip.due', { date: formatDayLabel(task.dueDate) })
+          }
           className={overdueDue ? 'text-danger hover:text-danger' : ''}
-          chip={<>Due {formatDayLabel(task.dueDate)}</>}
+          chip={<>{t('chip.dueShort', { date: formatDayLabel(task.dueDate) })}</>}
         >
           {() => <DueField task={task} />}
         </EditableChip>
@@ -114,15 +119,23 @@ export function TaskChips({
         // SUB-04: with subtasks the chip shows their sum; the task estimate stays
         // the default duration for new blocks and is still edited here.
         <EditableChip
-          label={`Total of subtask durations: ${formatDuration(row.totalMinutes)}${task.estimatedMinutes ? `, default for new blocks ${formatDuration(task.estimatedMinutes)}` : ''}. Edit default`}
+          label={
+            task.estimatedMinutes
+              ? t('chip.totalWithDefault', {
+                  total: formatDuration(row.totalMinutes),
+                  value: formatDuration(task.estimatedMinutes),
+                })
+              : t('chip.total', { total: formatDuration(row.totalMinutes) })
+          }
           chip={<>Σ {formatDuration(row.totalMinutes)}</>}
         >
           {(close) => (
             <div className="flex flex-col gap-2">
               <p className="text-xs text-fg-3">
-                Σ {formatDuration(row.totalMinutes!)} over {row.entries.length}{' '}
-                {row.entries.length === 1 ? 'subtask' : 'subtasks'}. Default duration for new
-                blocks:
+                {t('chip.totalHelp', {
+                  total: formatDuration(row.totalMinutes!),
+                  count: row.entries.length,
+                })}
               </p>
               <EstimateField task={task} onDone={close} />
             </div>
@@ -130,7 +143,7 @@ export function TaskChips({
         </EditableChip>
       ) : task.estimatedMinutes ? (
         <EditableChip
-          label={`Estimate: ${formatDuration(task.estimatedMinutes)}. Edit`}
+          label={t('chip.estimate', { value: formatDuration(task.estimatedMinutes) })}
           chip={<>{formatDuration(task.estimatedMinutes)}</>}
         >
           {(close) => <EstimateField task={task} onDone={close} />}
@@ -140,7 +153,7 @@ export function TaskChips({
       {progress.total > 0 ? (
         <span
           className="rounded-full px-1 text-xs text-fg-3"
-          aria-label={`Progress: ${progress.done} of ${progress.total} blocks done`}
+          aria-label={t('chip.progress', { done: progress.done, count: progress.total })}
         >
           {progress.done}/{progress.total}
         </span>
@@ -150,16 +163,20 @@ export function TaskChips({
         <button
           type="button"
           className={`${chipBase} ${otherWeeks.hasOverdue ? 'text-danger hover:text-danger' : ''}`}
-          aria-label={`Blocks in ${otherWeeks.count} other ${otherWeeks.count === 1 ? 'week' : 'weeks'}${otherWeeks.hasOverdue ? ', some overdue' : ''}. Go to week`}
+          aria-label={
+            otherWeeks.hasOverdue
+              ? t('chip.otherWeeksOverdue', { count: otherWeeks.count })
+              : t('chip.otherWeeks', { count: otherWeeks.count })
+          }
           onClick={() => setWeek(otherWeeks.targetWeek!)}
         >
-          +{otherWeeks.count} wk
+          {t('chip.weeksShort', { count: otherWeeks.count })}
         </button>
       ) : null}
 
       {task.tags.length > 0 ? (
         <EditableChip
-          label={`Tags: ${task.tags.join(', ')}. Edit`}
+          label={t('chip.tags', { tags: task.tags.join(', ') })}
           chip={
             <span className="max-w-48 truncate" title={task.tags.join(' · ')}>
               {shownTags.join(' · ')}

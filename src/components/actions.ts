@@ -7,6 +7,7 @@ import type { ISODate } from '../domain/dates';
 import { describeToggle, describeUndefer } from '../domain/listModel';
 import { toISODate } from '../domain/dates';
 import { hasEntryOn, isInMainList } from '../domain/subtasks';
+import { t } from '../i18n/core';
 import { useClockStore } from '../store/clockStore';
 import { useDataStore } from '../store/dataStore';
 import { useFocusStore } from '../store/focusStore';
@@ -20,7 +21,7 @@ const data = () => useDataStore.getState();
 export function undoToast(message: string): void {
   toast(message, {
     duration: config.toastDurationMs,
-    action: { label: 'Undo', onClick: () => void data().undo() },
+    action: { label: t('common.undo'), onClick: () => void data().undo() },
   });
 }
 
@@ -36,12 +37,12 @@ export function toggleTask(id: string): void {
 
 export function archiveTask(id: string): void {
   data().archiveTask(id);
-  undoToast('Task archived');
+  undoToast(t('toast.taskArchived'));
 }
 
 export function deleteTask(id: string): void {
   data().deleteTask(id);
-  undoToast('Task deleted');
+  undoToast(t('toast.taskDeleted'));
 }
 
 export function undeferTask(id: string): void {
@@ -51,7 +52,7 @@ export function undeferTask(id: string): void {
 
 export function deleteEntry(id: string): void {
   data().deleteEntry(id);
-  undoToast('Block deleted');
+  undoToast(t('toast.blockDeleted'));
 }
 
 export function toggleEntry(id: string, done: boolean): void {
@@ -64,12 +65,12 @@ export function toggleEntry(id: string, done: boolean): void {
 
 export function archiveTasks(ids: readonly string[]): void {
   data().archiveTasks(ids);
-  undoToast(`Archived ${ids.length} ${ids.length === 1 ? 'task' : 'tasks'}`);
+  undoToast(t('toast.tasksArchived', { count: ids.length }));
 }
 
 export function deleteTasks(ids: readonly string[]): void {
   data().deleteTasks(ids);
-  undoToast(`Deleted ${ids.length} ${ids.length === 1 ? 'task' : 'tasks'}`);
+  undoToast(t('toast.tasksDeleted', { count: ids.length }));
 }
 
 /** CAL-16 / KEY-01: deleting the selected block also clears the selection. */
@@ -89,7 +90,7 @@ export function copyWeekToNext(week: ISODate): void {
 
 export function moveEntryToNextWeek(id: string): void {
   data().moveEntryToNextWeek(id);
-  undoToast('Moved block to next week');
+  undoToast(t('toast.movedNextWeek'));
 }
 
 const HIGHLIGHT_MS = 1600;
@@ -115,7 +116,7 @@ export function goToTask(taskId: string): void {
     requestAnimationFrame(() => {
       const row = document.querySelector(`[data-task-id="${CSS.escape(taskId)}"]`);
       if (!row) {
-        toast('The task is hidden by the current search or filters');
+        toast(t('toast.taskHidden'));
         return;
       }
       row.scrollIntoView({ block: 'center', behavior: 'smooth' });

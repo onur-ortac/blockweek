@@ -1,4 +1,5 @@
 // LIST-14: the row `⋯` menu (a button, not right-click).
+import { t, type MessageKey } from '../../i18n/core';
 import { DropdownMenu } from 'radix-ui';
 import { MoreHorizontal } from 'lucide-react';
 import { useRef } from 'react';
@@ -15,11 +16,11 @@ export type RowAction =
   | 'archive'
   | 'delete';
 
-const FULL: [RowAction, string][] = [
-  ['details', 'Details…'],
-  ['schedule', 'Schedule…'],
-  ['add-subtask', 'Add subtask'], // SUB-02
-  ['duplicate', 'Duplicate'],
+const FULL: [RowAction, MessageKey][] = [
+  ['details', 'row.details'],
+  ['schedule', 'row.schedule'],
+  ['add-subtask', 'row.addSubtask'], // SUB-02
+  ['duplicate', 'row.duplicate'],
 ];
 
 export function RowMenu({
@@ -47,7 +48,7 @@ export function RowMenu({
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         className={`${iconBtn} ${cardReveal}`}
-        aria-label={`Actions for ${title}`}
+        aria-label={t('row.actionsFor', { name: title })}
       >
         <MoreHorizontal className="size-4" />
       </DropdownMenu.Trigger>
@@ -66,7 +67,7 @@ export function RowMenu({
         >
           {completed ? (
             <DropdownMenu.Item className={menuItem} onSelect={() => select('reopen')}>
-              Reopen
+              {t('row.reopen')}
             </DropdownMenu.Item>
           ) : null}
           {completed
@@ -77,7 +78,7 @@ export function RowMenu({
                   className={menuItem}
                   onSelect={() => select(action)}
                 >
-                  {text}
+                  {t(text)}
                 </DropdownMenu.Item>
               ))}
           {completed ? null : (
@@ -85,17 +86,17 @@ export function RowMenu({
               className={menuItem}
               onSelect={() => select(deferred ? 'undefer' : 'defer')}
             >
-              {deferred ? 'Undefer' : 'Defer…'}
+              {deferred ? t('row.undefer') : t('row.defer')}
             </DropdownMenu.Item>
           )}
           <DropdownMenu.Item className={menuItem} onSelect={() => select('archive')}>
-            Archive
+            {t('row.archive')}
           </DropdownMenu.Item>
           <DropdownMenu.Item
             className={`${menuItem} text-danger data-[highlighted]:text-danger`}
             onSelect={() => select('delete')}
           >
-            Delete
+            {t('common.delete')}
           </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

@@ -10,6 +10,7 @@ import {
   type StatusOption,
   type StatusStep,
 } from '../domain/statusMenu';
+import { t } from '../i18n/core';
 import { useClockStore } from '../store/clockStore';
 import { useDataStore } from '../store/dataStore';
 import { toggleEntry, toggleTask, undeferTask } from './actions';
@@ -57,7 +58,7 @@ function Options({
               {o.hint ? <span className="text-xs leading-4 text-fg-4">{o.hint}</span> : null}
             </span>
             {o.current ? (
-              <Check className="mt-0.5 size-4 text-fg-2" aria-label="Current status" />
+              <Check className="mt-0.5 size-4 text-fg-2" aria-label={t('statusMenu.current')} />
             ) : null}
           </DropdownMenu.Item>
         );
@@ -105,11 +106,11 @@ function MenuShell({
           align="end"
           sideOffset={4}
           collisionPadding={8}
-          aria-label="Status"
+          aria-label={t('statusMenu.menu')}
           onClick={(e) => e.stopPropagation()}
         >
           <DropdownMenu.Label className="px-2 pt-1 pb-1.5 text-xs text-fg-3">
-            Set status
+            {t('statusMenu.set')}
           </DropdownMenu.Label>
           {children}
         </DropdownMenu.Content>
@@ -172,7 +173,10 @@ export function TaskStatusMenu({
   onDefer: () => void;
 }) {
   return (
-    <MenuShell status={status} label={`Status of ${title}: ${STATUS_STYLES[status].label}. Change`}>
+    <MenuShell
+      status={status}
+      label={t('statusMenu.trigger', { name: title, status: STATUS_STYLES[status].label })}
+    >
       <TaskOptions taskId={taskId} onSchedule={onSchedule} onDefer={onDefer} />
     </MenuShell>
   );
@@ -196,7 +200,7 @@ export function BlockStatusMenu({
     <MenuShell
       status={status}
       compact={compact}
-      label={`Status of ${label}: ${STATUS_STYLES[status].label}. Change`}
+      label={t('statusMenu.trigger', { name: label, status: STATUS_STYLES[status].label })}
     >
       <BlockOptions entryId={entryId} onDefer={onDefer} />
     </MenuShell>

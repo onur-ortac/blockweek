@@ -1,6 +1,7 @@
 // Section 7.1: the derived view of the weekly calendar (DATA-03). Pure.
 // Time-dependent parts (status, now line) are computed by the components from
 // the clock store, so this model never needs `now` (PERF-01).
+import { t } from '../i18n/core';
 import { config } from '../config';
 import { isInWeek, minuteOfDay, toISODate, weekDays, type ISODate } from './dates';
 import { formatTimeRange } from './format';
@@ -147,10 +148,10 @@ export function chipTime(entry: Pick<ScheduleEntry, 'startMinute' | 'duration'>)
 
 /** WEEK-06: toast text for a copy result. */
 export function describeCopy(result: { copied: number; skipped: number }): string {
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  if (result.copied === 0) return `Nothing copied, skipped ${plural(result.skipped, 'duplicate')}`;
-  const base = `Copied ${plural(result.copied, 'block')}`;
-  return result.skipped > 0 ? `${base}, skipped ${plural(result.skipped, 'duplicate')}` : base;
+  const skipped = t('toast.skippedDuplicates', { count: result.skipped });
+  if (result.copied === 0) return t('toast.nothingCopied', { skipped });
+  const base = t('toast.copiedBlocks', { count: result.copied });
+  return result.skipped > 0 ? `${base}, ${skipped}` : base;
 }
 
 /** True when `now` falls on `date` (used for today highlight and the now line). */

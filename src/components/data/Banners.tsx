@@ -1,4 +1,5 @@
 // DATA-17, IO-08, IO-09 / IO-10: banners under the top bar.
+import { t } from '../../i18n/core';
 import { AlertTriangle, Archive, FlaskConical, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { backupReminderDays, formatBackupAge, snoozeUntil } from '../../domain/backup';
@@ -9,10 +10,11 @@ import { useSaveStatusStore } from '../../store/saveStatusStore';
 import { useUiStore } from '../../store/uiStore';
 import { Collapse } from '../ui/Collapse';
 import { iconBtn } from '../ui/styles';
-import { clearSampleData, exportData } from './ioActions';
+import { exportData, startWithOwnData } from './ioActions';
 
 const link =
   'motion-fast rounded px-1.5 py-0.5 font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-indigo-400';
+const primaryLink = `${link} text-accent`;
 
 function Banner({
   tone,
@@ -43,7 +45,7 @@ function Banner({
         <button
           type="button"
           className={iconBtn}
-          aria-label={`Dismiss ${label}`}
+          aria-label={t('banner.dismiss', { name: label })}
           onClick={onDismiss}
         >
           <X className="size-4" />
@@ -60,12 +62,12 @@ function StorageErrorBanner() {
     <Collapse open={saveError}>
       <Banner
         tone="error"
-        label="Storage error"
+        label={t('banner.storageError')}
         icon={<AlertTriangle className="size-4" aria-hidden />}
       >
-        <span>Couldn&apos;t save. Your latest changes are only in this tab.</span>
+        <span>{t('banner.saveFailed')}</span>
         <button type="button" className={link} onClick={exportData}>
-          Export now
+          {t('banner.exportNow')}
         </button>
       </Banner>
     </Collapse>
@@ -95,25 +97,25 @@ function BackupReminderBanner() {
     <Collapse open={days !== null}>
       <Banner
         tone="info"
-        label="Backup reminder"
+        label={t('banner.backup')}
         icon={<Archive className="size-4 text-accent" aria-hidden />}
         onDismiss={remindLater}
       >
         <span>{shownDays === null ? null : formatBackupAge(shownDays)}</span>
         <span aria-hidden>·</span>
         <button type="button" className={link} onClick={exportData}>
-          Export now
+          {t('banner.exportNow')}
         </button>
         <span aria-hidden>·</span>
         <button type="button" className={link} onClick={remindLater}>
-          Remind me later
+          {t('banner.remindLater')}
         </button>
       </Banner>
     </Collapse>
   );
 }
 
-/** IO-09 / IO-10 */
+/** IO-09 / IO-10 / SHOW-02 */
 function SampleBanner() {
   const hasSample = useDataStore(hasSampleData);
   const dismissed = useUiStore((s) => s.sampleBannerDismissed);
@@ -122,15 +124,20 @@ function SampleBanner() {
     <Collapse open={hasSample && !dismissed}>
       <Banner
         tone="info"
-        label="Sample data"
+        label={t('banner.sample')}
         icon={<FlaskConical className="size-4 text-accent" aria-hidden />}
         onDismiss={dismiss}
       >
-        <span>This is sample data</span>
-        <span aria-hidden>·</span>
-        <button type="button" className={link} onClick={clearSampleData}>
-          Clear sample data
-        </button>
+        <span>{t('banner.sampleText')}</span>
+        <span className="flex flex-wrap items-center gap-1">
+          <button type="button" className={primaryLink} onClick={startWithOwnData}>
+            {t('banner.startOwn')}
+          </button>
+          <span aria-hidden>·</span>
+          <button type="button" className={link} onClick={dismiss}>
+            {t('banner.keepExploring')}
+          </button>
+        </span>
       </Banner>
     </Collapse>
   );

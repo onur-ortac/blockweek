@@ -1,5 +1,6 @@
 // LIST-07 / SYNC-02 / SYNC-04 / section 20.2: a derived view of one subtask,
 // with its number, label, duration and weight.
+import { formatPercent, t } from '../../i18n/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -101,7 +102,7 @@ export function SubRow({
         <TaskCheckbox
           checked={done}
           onToggle={() => toggleEntry(entry.id, done)}
-          label={`${done ? 'Untick' : 'Tick'} block ${named}`}
+          label={done ? t('sub.untick', { name: named }) : t('sub.tick', { name: named })}
         />
         {number ? (
           <span className="shrink-0 text-[11px] text-fg-3 tabular-nums" aria-hidden>
@@ -111,8 +112,8 @@ export function SubRow({
         {editing ? (
           <input
             autoFocus
-            aria-label={`Subtask name, ${number ?? title}`}
-            placeholder="Subtask name, e.g. HW1"
+            aria-label={t('sub.nameField', { name: number ?? title })}
+            placeholder={t('sub.namePlaceholder')}
             maxLength={LABEL_MAX_LENGTH}
             className={`${input} min-w-0 flex-1 py-0 text-xs`}
             value={draft}
@@ -134,7 +135,7 @@ export function SubRow({
           // RESP-04: the label truncates first; the date and time stay readable.
           <span
             className={`flex min-w-0 flex-1 basis-32 text-xs strike-fade ${done ? 'is-done text-fg-3' : 'text-fg'}`}
-            title={`${entry.label !== null ? `${entry.label} · ` : ''}${formatEntryLabel(entry)}\n(Double-click to name this subtask)`}
+            title={`${entry.label !== null ? `${entry.label} · ` : ''}${formatEntryLabel(entry)}\n${t('sub.renameHint')}`}
             onDoubleClick={startEditing}
           >
             {entry.label !== null ? (
@@ -153,14 +154,14 @@ export function SubRow({
             <button
               type="button"
               className={`${iconBtn} hover-fade size-6`}
-              aria-label={`Rename ${named}`}
+              aria-label={t('sub.rename', { name: named })}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={startEditing}
             >
               <Pencil className="size-3.5" />
             </button>
             <ChipPopover
-              label={`Duration ${formatDuration(entry.duration)}. Edit`}
+              label={t('chip.durationEdit', { value: formatDuration(entry.duration) })}
               chip={formatDuration(entry.duration)}
             >
               {(close) => <DurationEditor entry={entry} onDone={close} />}
@@ -168,11 +169,11 @@ export function SubRow({
             <ChipPopover
               label={
                 entry.weight === null
-                  ? 'No weight set. Set weight'
-                  : `Weight ${entry.weight} %. Edit`
+                  ? t('weight.none')
+                  : t('weight.edit', { value: formatPercent(entry.weight) })
               }
               className={entry.weight === null ? 'hover-fade text-fg-3' : ''}
-              chip={entry.weight === null ? '%' : `${entry.weight} %`}
+              chip={entry.weight === null ? '%' : formatPercent(entry.weight)}
             >
               {(close) => <WeightEditor entry={entry} onDone={close} />}
             </ChipPopover>
@@ -186,7 +187,7 @@ export function SubRow({
             <button
               type="button"
               className={`${iconBtn} hover-fade size-6`}
-              aria-label={`Delete block ${named}`}
+              aria-label={t('sub.delete', { name: named })}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => deleteEntry(entry.id)}
             >

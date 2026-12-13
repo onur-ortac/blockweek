@@ -2,6 +2,7 @@
 // one runs the section 4 events that lead to it. An option is offered only when
 // simulating those events really yields that status, so the menu can never
 // disagree with blockStatus / taskStatus. Pure; `now` is a parameter (TIME-02).
+import { t } from '../i18n/core';
 import * as ev from './events';
 import { toISODate } from './dates';
 import type { DataContent, ScheduleEntry, Status } from './schema';
@@ -137,15 +138,15 @@ function findSteps(
 }
 
 function disabledHint(wanted: Status, current: Status, hasEntries: boolean, block: boolean) {
-  if (wanted === 'overdue') return 'Set by the clock when a block’s time has passed';
-  if (current === 'done' && wanted === 'deferred') return 'Reopen it first';
-  if (wanted === 'backlog' && hasEntries) return 'Has blocks on the calendar. Delete them first';
-  if (wanted === 'in-progress') return 'Start works on blocks dated today or earlier';
+  if (wanted === 'overdue') return t('hint.overdueByClock');
+  if (current === 'done' && wanted === 'deferred') return t('hint.reopenFirst');
+  if (wanted === 'backlog' && hasEntries) return t('hint.hasBlocks');
+  if (wanted === 'in-progress') return t('hint.startToday');
   if (wanted === 'planned' && current === 'overdue')
-    return block ? 'Move it to today or a later day' : 'Move its overdue blocks first';
+    return block ? t('hint.moveToToday') : t('hint.moveOverdueFirst');
   if (wanted === 'planned' && current === 'in-progress')
-    return block ? 'Its time is now. Move it to plan it later' : 'Some blocks are running or done';
-  return 'Not available right now';
+    return block ? t('hint.timeIsNow') : t('hint.someRunning');
+  return t('hint.notAvailable');
 }
 
 /** STATUS-15: status menu of a task in the list. */
@@ -158,8 +159,8 @@ export function taskStatusOptions(data: DataContent, taskId: string, now: Date):
     if (status === current) return { status, current: true, steps: null, hint: null };
     if (status === 'planned' && !hasEntries) {
       return current === 'deferred'
-        ? { status, current: false, steps: null, hint: 'Undefer it first' }
-        : { status, current: false, steps: ['schedule'], hint: 'Pick a day and time' };
+        ? { status, current: false, steps: null, hint: t('hint.undeferFirst') }
+        : { status, current: false, steps: ['schedule'], hint: t('hint.pickDayTime') };
     }
     const steps = status === 'overdue' ? null : findSteps(data, candidates, target, status, now);
     return {
@@ -168,7 +169,7 @@ export function taskStatusOptions(data: DataContent, taskId: string, now: Date):
       steps,
       hint: steps
         ? status === 'deferred'
-          ? 'Optionally until a date'
+          ? t('hint.optionalUntil')
           : null
         : disabledHint(status, current, hasEntries, false),
     };
@@ -191,7 +192,7 @@ export function blockStatusOptions(data: DataContent, entryId: string, now: Date
       steps,
       hint: steps
         ? steps.includes('defer') || steps.includes('undefer')
-          ? 'Applies to the whole task'
+          ? t('hint.wholeTask')
           : null
         : disabledHint(status, current, true, true),
     };

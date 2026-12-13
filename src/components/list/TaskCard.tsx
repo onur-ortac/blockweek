@@ -1,4 +1,5 @@
 // LIST-01 … LIST-07, LIST-14, section 20: one task card with its number and subtasks.
+import { formatPercent, t } from '../../i18n/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { AlertTriangle, ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
@@ -47,7 +48,7 @@ function WeightBar({ row, indent }: { row: TaskRow; indent: string }) {
     <div className={`mt-2 flex items-center gap-2 ${indent}`}>
       <div
         role="progressbar"
-        aria-label={`Weighted progress of ${row.task.title}`}
+        aria-label={t('weight.progressOf', { name: row.task.title })}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
@@ -58,7 +59,7 @@ function WeightBar({ row, indent }: { row: TaskRow; indent: string }) {
           style={{ width: `${weighted.percent}%`, transitionProperty: 'width, background-color' }}
         />
       </div>
-      <span className="shrink-0 text-[11px] text-fg-3 tabular-nums">{percent} %</span>
+      <span className="shrink-0 text-[11px] text-fg-3 tabular-nums">{formatPercent(percent)}</span>
       {weighted.mismatch ? (
         <Tooltip.Root>
           <Tooltip.Trigger asChild>
@@ -67,13 +68,12 @@ function WeightBar({ row, indent }: { row: TaskRow; indent: string }) {
               className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-px text-[11px] text-warn tabular-nums"
             >
               <AlertTriangle className="size-3" aria-hidden />
-              Weights: {total} %
+              {t('weight.chip', { value: formatPercent(total) })}
             </span>
           </Tooltip.Trigger>
           <Tooltip.Portal>
             <Tooltip.Content className={tooltipContent} sideOffset={4}>
-              The subtask weights add up to {total} %, not 100 %. Progress is still shown out of the
-              total.
+              {t('weight.mismatch', { value: formatPercent(total), full: formatPercent(100) })}
             </Tooltip.Content>
           </Tooltip.Portal>
         </Tooltip.Root>
@@ -164,7 +164,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
           data-flip-key={`task:${task.id}`}
           data-fx={`task:${task.id}`}
           style={{ transform: CSS.Transform.toString(transform), transition }}
-          aria-label={`${task.title}, ${style.label}${row.number !== null && !completed ? `, number ${row.number}` : ''}${row.isNext && !completed ? ', next up' : ''}`}
+          aria-label={`${task.title}, ${style.label}${row.number !== null && !completed ? `, ${t('task.number', { number: row.number })}` : ''}${row.isNext && !completed ? `, ${t('task.nextUp')}` : ''}`}
           className={`group/card relative rounded-xl border-l-[3px] bg-surface py-3 pr-2 pl-2 shadow-card motion-fast ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : row.isNext && !completed ? 'ring-1 ring-indigo-400/60' : ''}`}
         >
           <div className="flex min-w-0 items-center gap-2">
@@ -182,13 +182,11 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
                 ref={setActivatorNodeRef}
                 className={`${iconBtn} ${cardReveal} size-5 shrink-0 cursor-grab touch-none`}
                 aria-label={
-                  reorderEnabled ? `Drag ${task.title}` : `Drag ${task.title} to the calendar`
-                }
-                title={
                   reorderEnabled
-                    ? 'Drag to reorder or onto the calendar (or Space, then arrow keys to reorder)'
-                    : 'Drag onto the calendar. Reordering needs Manual sort, flat view, no search and no filters'
+                    ? t('task.drag', { name: task.title })
+                    : t('task.dragToCalendar', { name: task.title })
                 }
+                title={reorderEnabled ? t('task.dragTip') : t('task.dragTipNoReorder')}
                 {...(reorderEnabled ? { ...attributes, ...listeners } : pointerListener(listeners))}
               >
                 <GripVertical className="size-4" />
@@ -198,7 +196,11 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
             <TaskCheckbox
               checked={done}
               onToggle={() => toggleTask(task.id)}
-              label={`${done ? 'Reopen' : 'Complete'} ${task.title}`}
+              label={
+                done
+                  ? t('task.reopen', { name: task.title })
+                  : t('task.complete', { name: task.title })
+              }
             />
 
             {subRows.length > 0 ? (
@@ -206,7 +208,11 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
                 type="button"
                 className={`${iconBtn} size-5 shrink-0`}
                 aria-expanded={!collapsed}
-                aria-label={`${collapsed ? 'Expand' : 'Collapse'} blocks of ${task.title}`}
+                aria-label={
+                  collapsed
+                    ? t('task.expand', { name: task.title })
+                    : t('task.collapse', { name: task.title })
+                }
                 onClick={() => toggleCollapsed(task.id)}
               >
                 {collapsed ? (
@@ -226,7 +232,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
               <div className="flex shrink-0 items-center gap-2">
                 {row.isNext && !completed ? (
                   <span className="shrink-0 rounded-full bg-indigo-500/15 px-2 py-px text-[11px] font-medium text-accent">
-                    Next
+                    {t('task.next')}
                   </span>
                 ) : null}
 
@@ -262,7 +268,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
             >
               <ul
                 className={`mt-3 ml-[1.75rem] flex min-w-0 flex-col gap-1`}
-                aria-label={`Subtasks of ${task.title}`}
+                aria-label={t('task.subtasksOf', { name: task.title })}
               >
                 {subRows.map((s) => (
                   <SubRow
@@ -289,13 +295,13 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
           <ConfirmDialog
             open={deleteOpen}
             onOpenChange={setDeleteOpen}
-            title={`Delete “${task.title}”?`}
+            title={t('task.deleteTitle', { name: task.title })}
             description={
               row.progress.total > 0
-                ? `This also deletes its ${row.progress.total} ${row.progress.total === 1 ? 'block' : 'blocks'} on the calendar. You can undo it right after.`
-                : 'You can undo it right after.'
+                ? t('task.deleteWithBlocks', { count: row.progress.total })
+                : t('archive.deleteBody')
             }
-            confirmLabel="Delete"
+            confirmLabel={t('common.delete')}
             onConfirm={() => deleteTask(task.id)}
           />
         </li>

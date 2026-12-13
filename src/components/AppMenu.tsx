@@ -1,16 +1,17 @@
 // LAYOUT-02: the `⋯` app menu.
 import { DropdownMenu } from 'radix-ui';
-import { Check, MoreHorizontal } from 'lucide-react';
+import { Check, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { formatSummary, summarize } from '../domain/io';
 import { hasSampleData } from '../domain/sample';
 import { useDataStore } from '../store/dataStore';
 import { useOverlayStore } from '../store/overlayStore';
 import { clearSampleData, restorePreImport } from './data/ioActions';
+import { LANGUAGES, useLanguage, useT, type Lang } from '../i18n';
+import { useUiStore } from '../store/uiStore';
+import { AboutDialog } from './dialogs/AboutDialog';
 import { ConfirmDialog } from './ui/Modal';
 import { iconBtn, menuContent, menuItem } from './ui/styles';
-
-export const GITHUB_URL = 'https://github.com/onur-ortac/blockweek';
 
 /** RESP-03: top bar actions that move into the menu when the bar is narrow. */
 export interface FoldedActions {
@@ -25,7 +26,20 @@ export interface FoldedActions {
 
 const kbd = 'ml-auto pl-4 font-sans text-xs text-fg-4';
 
-export function AppMenu({ folded }: { folded?: FoldedActions | null }) {
+/** I18N-04: names stay in their own language whatever the UI language is. */
+const LANGUAGE_NAMES: Record<Lang, string> = { en: 'English', tr: 'Türkçe' };
+
+export function AppMenu({
+  folded,
+  onShowTour,
+}: {
+  folded?: FoldedActions | null;
+  onShowTour?: () => void;
+}) {
+  const t = useT();
+  const lang = useLanguage();
+  const setLanguage = useUiStore((s) => s.setLanguage);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const setManageOpen = useOverlayStore((s) => s.setManageCategoriesOpen);
   const setArchiveOpen = useOverlayStore((s) => s.setArchiveOpen);
   const setShortcutsOpen = useOverlayStore((s) => s.setShortcutsOpen);
@@ -41,7 +55,7 @@ export function AppMenu({ folded }: { folded?: FoldedActions | null }) {
   return (
     <>
       <DropdownMenu.Root>
-        <DropdownMenu.Trigger className={iconBtn} aria-label="App menu">
+        <DropdownMenu.Trigger className={iconBtn} aria-label={t('menu.app')}>
           <MoreHorizontal className="size-5" />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
@@ -58,11 +72,11 @@ export function AppMenu({ folded }: { folded?: FoldedActions | null }) {
                   checked={folded.gridVisible}
                   onSelect={folded.onToggleGrid}
                 >
-                  Grid
+                  {t('menu.grid')}
                   <kbd className={kbd}>G</kbd>
                   <span className="flex size-4 items-center justify-center">
                     <DropdownMenu.ItemIndicator>
-                      <Check className="size-4" aria-label="On" />
+                      <Check className="size-4" aria-label={t('common.on')} />
                     </DropdownMenu.ItemIndicator>
                   </span>
                 </DropdownMenu.CheckboxItem>
@@ -71,40 +85,40 @@ export function AppMenu({ folded }: { folded?: FoldedActions | null }) {
                   checked={folded.details}
                   onSelect={folded.onToggleDetails}
                 >
-                  Show details
+                  {t('menu.showDetails')}
                   <kbd className={kbd}>D</kbd>
                   <span className="flex size-4 items-center justify-center">
                     <DropdownMenu.ItemIndicator>
-                      <Check className="size-4" aria-label="On" />
+                      <Check className="size-4" aria-label={t('common.on')} />
                     </DropdownMenu.ItemIndicator>
                   </span>
                 </DropdownMenu.CheckboxItem>
                 <DropdownMenu.Item className={menuItem} onSelect={folded.onCopyWeek}>
-                  Copy week to next
+                  {t('menu.copyWeek')}
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className={menuItem} onSelect={folded.onExport}>
-                  Export JSON
+                  {t('menu.export')}
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className={menuItem} onSelect={folded.onImport}>
-                  Import JSON…
+                  {t('menu.import')}
                 </DropdownMenu.Item>
                 <DropdownMenu.Separator className="my-1 h-px bg-fill" />
               </>
             ) : null}
             <DropdownMenu.Item className={menuItem} onSelect={() => setManageOpen(true)}>
-              Manage categories…
+              {t('menu.manageCategories')}
             </DropdownMenu.Item>
             <DropdownMenu.Item className={menuItem} onSelect={() => setArchiveOpen(true)}>
-              Archive…
+              {t('menu.archive')}
             </DropdownMenu.Item>
             {hasSample ? (
               <DropdownMenu.Item className={menuItem} onSelect={clearSampleData}>
-                Clear sample data
+                {t('menu.clearSample')}
               </DropdownMenu.Item>
             ) : null}
             {preImportAvailable ? (
               <DropdownMenu.Item className={menuItem} onSelect={askRestore}>
-                Restore pre-import backup…
+                {t('menu.restorePreImport')}
               </DropdownMenu.Item>
             ) : null}
             <DropdownMenu.Separator className="my-1 h-px bg-fill" />
@@ -112,13 +126,51 @@ export function AppMenu({ folded }: { folded?: FoldedActions | null }) {
               className={`${menuItem} justify-between`}
               onSelect={() => setShortcutsOpen(true)}
             >
-              Keyboard shortcuts
+              {t('menu.shortcuts')}
               <kbd className="font-sans text-xs text-fg-4">?</kbd>
             </DropdownMenu.Item>
-            <DropdownMenu.Item className={menuItem} asChild>
-              <a href={GITHUB_URL} target="_blank" rel="noreferrer">
-                About / GitHub
-              </a>
+            {/* I18N-04: each language named in its own language. */}
+            <DropdownMenu.Sub>
+              <DropdownMenu.SubTrigger className={`${menuItem} justify-between`}>
+                {t('menu.language')}
+                <ChevronRight className="size-4 text-fg-4" aria-hidden />
+              </DropdownMenu.SubTrigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.SubContent
+                  className={menuContent}
+                  sideOffset={4}
+                  collisionPadding={8}
+                >
+                  <DropdownMenu.RadioGroup
+                    value={lang}
+                    onValueChange={(value) => setLanguage(value as Lang)}
+                  >
+                    {LANGUAGES.map((code) => (
+                      <DropdownMenu.RadioItem
+                        key={code}
+                        value={code}
+                        lang={code}
+                        className={`${menuItem} justify-between`}
+                      >
+                        {LANGUAGE_NAMES[code]}
+                        <span className="flex size-4 items-center justify-center">
+                          <DropdownMenu.ItemIndicator>
+                            <Check className="size-4" aria-hidden />
+                          </DropdownMenu.ItemIndicator>
+                        </span>
+                      </DropdownMenu.RadioItem>
+                    ))}
+                  </DropdownMenu.RadioGroup>
+                </DropdownMenu.SubContent>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Sub>
+            {onShowTour ? (
+              <DropdownMenu.Item className={menuItem} onSelect={onShowTour}>
+                {t('menu.showTour')}
+              </DropdownMenu.Item>
+            ) : null}
+            <DropdownMenu.Item className={menuItem} onSelect={() => setAboutOpen(true)}>
+              {t('menu.about')}
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
@@ -129,15 +181,14 @@ export function AppMenu({ folded }: { folded?: FoldedActions | null }) {
         onOpenChange={(open) => {
           if (!open) setRestoreSummary(null);
         }}
-        title="Restore pre-import backup?"
+        title={t('restore.title')}
         description={
-          restoreSummary
-            ? `The backup taken before the last import contains ${restoreSummary}. Restoring replaces all current data. You can undo it.`
-            : 'The pre-import backup is unreadable and cannot be restored.'
+          restoreSummary ? t('restore.body', { summary: restoreSummary }) : t('restore.unreadable')
         }
-        confirmLabel="Restore"
+        confirmLabel={t('restore.confirm')}
         onConfirm={restorePreImport}
       />
+      <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
     </>
   );
 }

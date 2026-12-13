@@ -1,4 +1,5 @@
 // CAL-14: block right-click menu. Items only appear when the action is allowed.
+import { t } from '../../i18n/core';
 import { ContextMenu, DropdownMenu } from 'radix-ui';
 import type { ComponentType, ReactNode } from 'react';
 import type { DayBlock } from '../../domain/calendarModel';
@@ -41,55 +42,55 @@ function BlockMenuItems({ block, status, onDefer, onRename, Item, Separator }: P
   return (
     <>
       <Item className={menuItem} onSelect={() => toggleEntry(entry.id, done)}>
-        {done ? 'Mark not done' : 'Mark done'}
+        {done ? t('block.markNotDone') : t('block.markDone')}
       </Item>
       {canStartEntry(entry, task, now) ? (
         <Item className={menuItem} onSelect={() => data.startEntry(entry.id)}>
-          Start
+          {t('block.start')}
         </Item>
       ) : null}
       {canStopEntry(entry) ? (
         <Item className={menuItem} onSelect={() => data.stopEntry(entry.id)}>
-          Stop
+          {t('block.stop')}
         </Item>
       ) : null}
       {status === 'overdue' ? (
         <Item className={menuItem} onSelect={() => data.moveEntryToToday(entry.id)}>
-          Move to today
+          {t('block.moveToday')}
         </Item>
       ) : null}
       {onRename ? (
         <Item className={menuItem} onSelect={onRename}>
-          Rename…
+          {t('block.rename')}
         </Item>
       ) : null}
       <Item className={menuItem} onSelect={() => data.copyEntry(entry.id)}>
-        Duplicate
+        {t('row.duplicate')}
       </Item>
       <Item className={menuItem} onSelect={() => copyEntryToNextWeek(entry.id)}>
-        Copy to next week
+        {t('block.copyNext')}
       </Item>
       <Item className={menuItem} onSelect={() => moveEntryToNextWeek(entry.id)}>
-        Move to next week
+        {t('block.moveNext')}
       </Item>
       {entry.startMinute !== null ? (
         <Item className={menuItem} onSelect={() => data.convertEntryToAllDay(entry.id)}>
-          Convert to all-day
+          {t('block.toAllDay')}
         </Item>
       ) : null}
       <Separator className="my-1 h-px bg-fill" />
       <Item className={menuItem} onSelect={() => goToTask(task.id)}>
-        Go to task
+        {t('block.goToTask')}
       </Item>
       <Item className={menuItem} onSelect={() => (deferred ? undeferTask(task.id) : onDefer())}>
-        {deferred ? 'Undefer task' : 'Defer task…'}
+        {deferred ? t('block.undeferTask') : t('block.deferTask')}
       </Item>
       <Separator className="my-1 h-px bg-fill" />
       <Item
         className={`${menuItem} text-danger data-[highlighted]:text-danger`}
         onSelect={() => deleteEntryAndDeselect(entry.id)}
       >
-        Delete
+        {t('common.delete')}
       </Item>
     </>
   );
@@ -98,7 +99,11 @@ function BlockMenuItems({ block, status, onDefer, onRename, Item, Separator }: P
 export function BlockMenu(props: Props) {
   return (
     <ContextMenu.Portal>
-      <ContextMenu.Content collisionPadding={8} className={menuContent} aria-label="Block actions">
+      <ContextMenu.Content
+        collisionPadding={8}
+        className={menuContent}
+        aria-label={t('block.actions')}
+      >
         <BlockMenuItems {...props} Item={ContextMenu.Item} Separator={ContextMenu.Separator} />
       </ContextMenu.Content>
     </ContextMenu.Portal>
@@ -109,7 +114,7 @@ export function BlockMenu(props: Props) {
 export function BlockMoreMenu(props: Props) {
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger className={iconBtn} aria-label="More block actions">
+      <DropdownMenu.Trigger className={iconBtn} aria-label={t('block.moreActions')}>
         <MoreHorizontal className="size-4" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -117,7 +122,7 @@ export function BlockMoreMenu(props: Props) {
           collisionPadding={8}
           align="end"
           className={menuContent}
-          aria-label="Block actions"
+          aria-label={t('block.actions')}
         >
           <BlockMenuItems {...props} Item={DropdownMenu.Item} Separator={DropdownMenu.Separator} />
         </DropdownMenu.Content>

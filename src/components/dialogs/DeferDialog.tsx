@@ -1,4 +1,5 @@
 // EVT-09: Defer… with an optional end date (STATUS-14).
+import { dateInputLang, t } from '../../i18n/core';
 import { useState } from 'react';
 import { addDays, toISODate } from '../../domain/dates';
 import type { Task } from '../../domain/schema';
@@ -24,8 +25,8 @@ export function DeferDialog({
     <Modal
       open
       onOpenChange={onOpenChange}
-      title="Defer task"
-      description={`${task.title} stays on the calendar with the Deferred look.`}
+      title={t('defer.title')}
+      description={t('defer.description', { name: task.title })}
     >
       <form
         className="flex flex-col gap-4"
@@ -38,27 +39,25 @@ export function DeferDialog({
       >
         <div>
           <label className={label} htmlFor="defer-until">
-            Defer until (optional)
+            {t('defer.until')}
           </label>
           <input
             id="defer-until"
             type="date"
-            lang="en-GB"
+            lang={dateInputLang()}
             min={tomorrow}
             className={input}
             value={until}
             onChange={(e) => setUntil(e.target.value)}
           />
-          <p className="mt-1 text-xs text-fg-3">
-            The deferral ends at 00:00 on that day. Leave empty to defer until you undefer it.
-          </p>
+          <p className="mt-1 text-xs text-fg-3">{t('defer.help')}</p>
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" className={btn} onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="submit" className={btnPrimary} disabled={invalid}>
-            Defer
+            {t('defer.confirm')}
           </button>
         </div>
       </form>

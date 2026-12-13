@@ -1,4 +1,5 @@
 // IO-08: backup reminder. Pure; `now` is a parameter (TIME-02).
+import { t } from '../i18n/core';
 import { config } from '../config';
 import type { DataContent } from './schema';
 
@@ -31,5 +32,5 @@ export function snoozeUntil(now: Date): string {
 }
 
 export function formatBackupAge(days: number): string {
-  return `Last backup was ${days} ${days === 1 ? 'day' : 'days'} ago`;
+  return t('backup.age', { count: days });
 }

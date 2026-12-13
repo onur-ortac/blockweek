@@ -1,5 +1,6 @@
 // Section 10: export file format, import parsing and the import summary
 // (IO-01 … IO-06). Pure: no storage, no DOM.
+import { t } from '../i18n/core';
 import { toISODate } from './dates';
 import { loadDataState } from './migrations';
 import { CURRENT_SCHEMA_VERSION, type DataContent, type DataState } from './schema';
@@ -56,20 +57,18 @@ export function summarize(data: DataContent): DataSummary {
   };
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 /** IO-03: "14 tasks, 38 blocks, 4 categories". */
 export function formatSummary(s: DataSummary): string {
   return [
-    plural(s.tasks, 'task', 'tasks'),
-    plural(s.blocks, 'block', 'blocks'),
-    plural(s.categories, 'category', 'categories'),
+    t('count.tasks', { count: s.tasks }),
+    t('count.blocks', { count: s.blocks }),
+    t('count.categories', { count: s.categories }),
   ].join(', ');
 }
 
 /** IO-05: "Imported 14 tasks". */
 export function importedMessage(s: DataSummary): string {
-  return `Imported ${plural(s.tasks, 'task', 'tasks')}`;
+  return t('io.imported', { tasks: t('count.tasks', { count: s.tasks }) });
 }
 
 export type ImportError = 'not-json' | 'not-blockweek' | 'newer-version' | 'invalid';
@@ -93,21 +92,23 @@ export function parseImportFile(raw: string): ImportResult {
   try {
     json = JSON.parse(raw);
   } catch {
-    return fail('not-json', 'The file is not valid JSON.');
+    return fail('not-json', t('io.notJson'));
   }
   if (!isRecord(json) || json.app !== EXPORT_APP_ID || !isRecord(json.data)) {
-    return fail('not-blockweek', 'This file is not a Blockweek backup.');
+    return fail('not-blockweek', t('io.notBlockweek'));
   }
   const loaded = loadDataState({ ...json.data, schemaVersion: json.schemaVersion });
   if (!loaded.ok) {
     if (loaded.reason === 'newer-version') {
       return fail(
         'newer-version',
-        `This backup was made by a newer version of Blockweek (schema ${String(json.schemaVersion)}). ` +
-          `This app supports up to schema ${CURRENT_SCHEMA_VERSION}. Update the app and try again.`,
+        t('io.newerVersion', {
+          schema: String(json.schemaVersion),
+          supported: CURRENT_SCHEMA_VERSION,
+        }),
       );
     }
-    return fail('invalid', 'The backup file is damaged or incomplete. Nothing was changed.');
+    return fail('invalid', t('io.invalid'));
   }
   const data = toContent(loaded.data);
   return { ok: true, data, summary: summarize(data), migrated: loaded.migrated };

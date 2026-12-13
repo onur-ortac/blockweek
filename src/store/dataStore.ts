@@ -12,7 +12,9 @@ import { buildSampleData, clearSampleData } from '../domain/sample';
 import { emptyHistory, record, redo, undo, type History } from '../domain/undo';
 import * as wk from '../domain/week';
 import { applyStatusSteps, type StatusStep } from '../domain/statusMenu';
+import { resolveLanguage } from '../i18n/core';
 import { useSaveStatusStore } from './saveStatusStore';
+import { useUiStore } from './uiStore';
 import {
   browserStorage,
   createDataStorage,
@@ -393,6 +395,12 @@ export function listenToOtherTabs(
 
 export const useDataStore = createDataStore({
   storage: browserStorage(),
-  seed: (now) => buildSampleData(now),
+  // SHOW-01 / I18N-03: the samples are written in the language the app opens in.
+  seed: (now) =>
+    buildSampleData(
+      now,
+      undefined,
+      resolveLanguage(useUiStore.getState().language, globalThis.navigator?.languages),
+    ),
   onSaveResult: (ok) => useSaveStatusStore.getState().setSaveResult(ok),
 });

@@ -1,5 +1,6 @@
 // SUB-04 / SUB-06: per-subtask duration and weight editors, shared by the
 // sub-row chips and the block popover.
+import { t } from '../../i18n/core';
 import { Popover } from 'radix-ui';
 import { useState, type ReactNode } from 'react';
 import { ESTIMATE_PRESETS, parseEstimate } from '../../domain/estimate';
@@ -44,7 +45,7 @@ export function DurationEditor({
         ))}
       </div>
       <input
-        aria-label="Duration"
+        aria-label={t('field.duration')}
         aria-invalid={invalid}
         placeholder="90, 1h30, 1.5h, 45m"
         className={`${input} ${invalid ? 'border-red-500' : ''}`}
@@ -59,7 +60,7 @@ export function DurationEditor({
       />
       {invalid ? (
         <p className="text-xs text-danger" role="alert">
-          Use minutes (90) or hours (1h30, 1.5h, 45m).
+          {t('field.durationHelp')}
         </p>
       ) : null}
     </div>
@@ -98,7 +99,7 @@ export function WeightEditor({
       </div>
       <div className="flex items-center gap-2">
         <input
-          aria-label="Weight in percent"
+          aria-label={t('weight.field')}
           aria-invalid={!parsed.ok}
           inputMode="numeric"
           placeholder="1–100"
@@ -114,15 +115,15 @@ export function WeightEditor({
         />
         {entry.weight !== null ? (
           <button type="button" className={btn} onClick={() => apply(null)}>
-            Clear
+            {t('common.clear')}
           </button>
         ) : null}
       </div>
       {parsed.ok ? (
-        <p className="text-xs text-fg-3">How much of its task this subtask is.</p>
+        <p className="text-xs text-fg-3">{t('weight.help')}</p>
       ) : (
         <p className="text-xs text-danger" role="alert">
-          Use a whole number from 1 to 100.
+          {t('weight.invalid')}
         </p>
       )}
     </div>

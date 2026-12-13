@@ -1,4 +1,5 @@
 // LIST-23: restore or permanently delete archived tasks.
+import { t } from '../../i18n/core';
 import { useMemo, useState } from 'react';
 import { buildRows, type TaskRow } from '../../domain/listModel';
 import { useClockStore } from '../../store/clockStore';
@@ -38,11 +39,11 @@ export function ArchiveDrawer() {
         open={open}
         onOpenChange={setOpen}
         side="right"
-        title="Archive"
-        description="Archived tasks and their blocks are hidden from the list and the calendar."
+        title={t('archive.title')}
+        description={t('archive.description')}
       >
         {rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-fg-3">The archive is empty.</p>
+          <p className="py-6 text-center text-sm text-fg-3">{t('archive.empty')}</p>
         ) : (
           <ul ref={flipRoot} className="flex flex-col gap-2">
             {rows.map((row) => (
@@ -58,17 +59,17 @@ export function ArchiveDrawer() {
                   className={`${btn} px-2 py-1 text-xs`}
                   onClick={() => {
                     unarchiveTask(row.task.id);
-                    undoToast('Task restored');
+                    undoToast(t('archive.restored'));
                   }}
                 >
-                  Restore
+                  {t('archive.restore')}
                 </button>
                 <button
                   type="button"
                   className={`${btn} px-2 py-1 text-xs text-danger`}
                   onClick={() => setPending(row)}
                 >
-                  Delete
+                  {t('common.delete')}
                 </button>
               </li>
             ))}
@@ -80,13 +81,13 @@ export function ArchiveDrawer() {
         onOpenChange={(o) => {
           if (!o) setPending(null);
         }}
-        title={`Delete “${pending?.task.title ?? ''}” permanently?`}
+        title={t('archive.deleteTitle', { name: pending?.task.title ?? '' })}
         description={
           pending && pending.progress.total > 0
-            ? `Its ${pending.progress.total} ${pending.progress.total === 1 ? 'block is' : 'blocks are'} deleted too. You can undo it right after.`
-            : 'You can undo it right after.'
+            ? t('archive.deleteWithBlocks', { count: pending.progress.total })
+            : t('archive.deleteBody')
         }
-        confirmLabel="Delete"
+        confirmLabel={t('common.delete')}
         onConfirm={() => {
           if (pending) deleteTask(pending.task.id);
         }}

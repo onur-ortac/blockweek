@@ -157,6 +157,8 @@ export const leftTabSchema = z.enum(['tasks', 'completed']);
 export const mobileTabSchema = z.enum(['tasks', 'calendar']);
 /** THEME-04: `null` follows the system setting. */
 export const themeSchema = z.enum(['light', 'dark']).nullable();
+/** I18N-03: `null` follows the browser language. */
+export const languageSchema = z.enum(['en', 'tr']);
 
 export const listViewSchema = z.enum(['flat', 'grouped']);
 export const sortBySchema = z.enum(['manual', 'priority', 'dueDate', 'created']);
@@ -213,6 +215,10 @@ export const uiStateSchema = z.object({
   windowSizes: windowSizesSchema.default({}),
   /** MOB-02 */
   mobileTab: mobileTabSchema.default('calendar'),
+  /** I18N-03 */
+  language: languageSchema.nullable().default(null),
+  /** TOUR-01 */
+  tourDone: z.boolean().default(false),
 });
 
 export type Status = z.infer<typeof statusSchema>;
@@ -221,6 +227,7 @@ export type ListScope = z.infer<typeof listScopeSchema>;
 export type LeftTab = z.infer<typeof leftTabSchema>;
 export type MobileTab = z.infer<typeof mobileTabSchema>;
 export type ThemePreference = z.infer<typeof themeSchema>;
+export type Language = z.infer<typeof languageSchema>;
 export type SortBy = z.infer<typeof sortBySchema>;
 export type Filters = z.infer<typeof filtersSchema>;
 export type UiState = z.infer<typeof uiStateSchema>;
@@ -256,4 +263,6 @@ export const defaultUiState = (): UiState => ({
   quickAddPriority: null,
   windowSizes: {},
   mobileTab: 'calendar',
+  language: null,
+  tourDone: false,
 });
