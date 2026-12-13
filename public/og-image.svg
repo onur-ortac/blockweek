@@ -1,0 +1,25 @@
+<!-- SHOW-08: social preview source. scripts/media fills #shot with a screenshot of the week and saves og-image.png. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <clipPath id="shot-clip">
+      <rect x="560" y="70" width="700" height="490" rx="18" />
+    </clipPath>
+    <linearGradient id="fade" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#09090b" stop-opacity="0" />
+      <stop offset="1" stop-color="#09090b" stop-opacity="1" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#09090b" />
+  <image id="shot" x="560" y="70" width="700" height="490" preserveAspectRatio="xMinYMin slice" clip-path="url(#shot-clip)" href="" />
+  <rect x="560" y="70" width="700" height="490" rx="18" fill="none" stroke="#3f3f46" stroke-width="2" />
+  <rect x="1080" y="60" width="120" height="510" fill="url(#fade)" />
+  <g transform="translate(80 196) scale(5)" fill="none" stroke="#818cf8" stroke-width="3" stroke-linejoin="miter">
+    <path d="M1 14.5H5.5V10.5H9.5V6.5H13.5V1" />
+  </g>
+  <text x="80" y="352" fill="#f4f4f5" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="64" font-weight="700" letter-spacing="-1.5">Blockweek</text>
+  <text font-family="-apple-system, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="26" fill="#a1a1aa">
+    <tspan x="80" y="404">A weekly planner where one task</tspan>
+    <tspan x="80" y="440">becomes many calendar blocks.</tspan>
+    <tspan x="80" y="494" fill="#a5b4fc" font-size="22">Your data stays in your browser.</tspan>
+  </text>
+</svg>
