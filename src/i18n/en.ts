@@ -407,4 +407,13 @@ export const en = {
   'sample.task.gym': 'Gym',
   'sample.task.tidy': 'Tidy my room',
   'sample.task.planWeek': 'Plan next week',
+  'tour.label': 'Tour, step {step} of {count}',
+  'tour.step1': 'Write a task here.',
+  'tour.step2': 'Drag it onto the week to plan it.',
+  'tour.step2Phone': "Tap Schedule… in a task's menu to plan it.",
+  'tour.step3': "Tick a block when it's done. Everything stays in your browser.",
+  'tour.skip': 'Skip',
+  'tour.next': 'Next',
+  'tour.done': 'Done',
+  'sample.sub.ship': 'Polish and ship',
 } as const;

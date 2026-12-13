@@ -129,11 +129,10 @@ function SampleBanner() {
         onDismiss={dismiss}
       >
         <span>{t('banner.sampleText')}</span>
-        <span className="flex flex-wrap items-center gap-1">
+        <span className="flex flex-wrap items-center gap-x-1">
           <button type="button" className={primaryLink} onClick={startWithOwnData}>
             {t('banner.startOwn')}
           </button>
-          <span aria-hidden>·</span>
           <button type="button" className={link} onClick={dismiss}>
             {t('banner.keepExploring')}
           </button>

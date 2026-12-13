@@ -13,10 +13,12 @@ import { ManageCategoriesDialog } from './components/dialogs/ManageCategoriesDia
 import { ShortcutsDialog } from './components/dialogs/ShortcutsDialog';
 import { TaskListPanel } from './components/list/TaskListPanel';
 import { TopBar } from './components/TopBar';
+import { Tour } from './components/Tour';
 import { useShortcuts } from './components/useShortcuts';
 import { config } from './config';
 import { browserClockEnv, startClock, useClockStore } from './store/clockStore';
 import { listenToOtherTabs, useDataStore } from './store/dataStore';
+import { useOverlayStore } from './store/overlayStore';
 import { useUiStore } from './store/uiStore';
 import { focusRing } from './components/ui/styles';
 import { useApplyTheme } from './components/theme';
@@ -65,6 +67,12 @@ function MainApp({ theme }: { theme: 'light' | 'dark' }) {
   const tab = useUiStore((s) => s.mobileTab);
   const keyboardOpen = useOnScreenKeyboard(phone);
 
+  // TOUR-01: replay from the ⋯ menu.
+  const showTour = () => {
+    useOverlayStore.getState().setTourReplay(true);
+    useUiStore.getState().setTourDone(false);
+  };
+
   // TIME-01: one minute-aligned clock.
   useEffect(() => startClock(useClockStore, browserClockEnv()), []);
 
@@ -72,8 +80,9 @@ function MainApp({ theme }: { theme: 'light' | 'dark' }) {
     <Tooltip.Provider delayDuration={300}>
       <DndShell>
         <div className="flex h-dvh flex-col bg-canvas text-fg" data-phone={phone || undefined}>
-          <TopBar />
+          <TopBar onShowTour={showTour} />
           <Banners />
+          <Tour />
           {phone ? (
             <main className="relative min-h-0 flex-1">
               {/* MOB-02: both panels stay mounted; the other one is hidden. */}

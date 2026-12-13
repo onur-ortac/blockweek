@@ -71,6 +71,8 @@ const TASKS: SampleTask[] = [
     blocks: [
       { day: 1, start: h(20), duration: 90 },
       { day: 3, start: h(20), duration: 90 },
+      // Unscheduled (SUB-02), so the task is still In progress late in the week.
+      { day: null, start: null, duration: 60, label: 'sample.sub.ship' },
     ],
   },
   { title: 'sample.task.portfolio', category: 1, priority: 'low' },

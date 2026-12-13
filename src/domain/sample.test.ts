@@ -24,6 +24,11 @@ describe('sample data', () => {
   it('IO-09: blocks are in the current week; only blocks that have ended are ticked', () => {
     const days = weekDays('2026-10-19');
     for (const e of sample.scheduleEntries) {
+      // SUB-02: an unscheduled subtask is never ticked by the seed.
+      if (e.date === null) {
+        expect(e.completedAt).toBeNull();
+        continue;
+      }
       expect(days).toContain(e.date);
       const endedToday =
         e.date === '2026-10-21' && e.startMinute !== null && e.startMinute + e.duration <= 720;
@@ -79,11 +84,13 @@ describe('sample data', () => {
     expect(new Set(sample.tasks.map((t) => t.priority)).size).toBeGreaterThanOrEqual(4);
   });
 
-  it('SHOW-01: the statuses hold on Monday morning too', () => {
-    const monday = buildSampleData(at('2026-10-19', '07:00'), idSequence('m'));
-    const found = statuses(monday, at('2026-10-19', '07:00'));
-    for (const s of ['in-progress', 'done', 'deferred', 'backlog'] as const) {
-      expect(found).toContain(s);
+  it('SHOW-01: the statuses hold on Monday morning and Sunday night too', () => {
+    for (const when of [at('2026-10-19', '07:00'), at('2026-10-25', '23:00')]) {
+      const found = statuses(buildSampleData(when, idSequence('m')), when);
+      for (const s of ['in-progress', 'done', 'deferred', 'backlog'] as const) {
+        expect(found).toContain(s);
+      }
+      expect(found).not.toContain('overdue');
     }
   });
 

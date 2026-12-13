@@ -411,4 +411,13 @@ export const tr = {
   'sample.task.gym': 'Spor',
   'sample.task.tidy': 'Odayı topla',
   'sample.task.planWeek': 'Gelecek haftayı planla',
+  'tour.label': 'Rehber, adım {step}/{count}',
+  'tour.step1': 'Görevini buraya yaz.',
+  'tour.step2': 'Planlamak için haftaya sürükle.',
+  'tour.step2Phone': "Planlamak için görev menüsündeki Planla…'ya dokun.",
+  'tour.step3': 'Bitirdiğinde bloğu işaretle. Her şey yalnızca bu tarayıcıda kalır.',
+  'tour.skip': 'Geç',
+  'tour.next': 'İleri',
+  'tour.done': 'Tamam',
+  'sample.sub.ship': 'Son rötuşlar ve yayın',
 } satisfies Messages;

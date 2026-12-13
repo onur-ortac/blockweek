@@ -46,3 +46,25 @@ test('SHOW-03: About Blockweek shows the privacy note', async ({ page }) => {
     'https://github.com/onur-ortac/blockweek',
   );
 });
+
+test('TOUR-01: the 3-step guide shows once and can be replayed', async ({ page }) => {
+  await page.goto('./');
+  const tour = page.getByRole('dialog', { name: /^Tour, step/ });
+  await expect(tour).toContainText('Write a task here.');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour).toContainText('Drag it onto the week to plan it.');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour).toContainText('Tick a block when it');
+  await tour.getByRole('button', { name: 'Done' }).click();
+  await expect(tour).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator('[data-entry-id]').first()).toBeVisible();
+  await expect(tour).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'App menu' }).click();
+  await page.getByRole('menuitem', { name: 'Show tour' }).click();
+  await expect(tour).toContainText('Write a task here.');
+  await page.keyboard.press('Escape');
+  await expect(tour).toHaveCount(0);
+});
