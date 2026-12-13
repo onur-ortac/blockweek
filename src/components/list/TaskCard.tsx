@@ -16,8 +16,9 @@ import { ScheduleDialog } from '../dialogs/ScheduleDialog';
 import { STATUS_STYLES } from '../statusStyles';
 import { TaskStatusMenu } from '../StatusMenu';
 import { Collapse } from '../ui/Collapse';
+import { ResizablePopoverContent } from '../ui/ResizablePopover';
 import { ConfirmDialog } from '../ui/Modal';
-import { cardReveal, iconBtn, popoverContent, tooltipContent } from '../ui/styles';
+import { cardReveal, iconBtn, tooltipContent } from '../ui/styles';
 import { TaskChips } from './Chips';
 import { DetailsContent } from './DetailsContent';
 import { InlineTitle } from './InlineTitle';
@@ -300,14 +301,15 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
         </li>
       </Popover.Anchor>
       <Popover.Portal>
-        <Popover.Content
-          className={`${popoverContent} max-h-[80vh] w-80 overflow-y-auto`}
+        <ResizablePopoverContent
+          kind="details"
+          className="w-80"
           align="start"
           sideOffset={6}
           collisionPadding={8}
         >
           <DetailsContent row={row} />
-        </Popover.Content>
+        </ResizablePopoverContent>
       </Popover.Portal>
     </Popover.Root>
   );

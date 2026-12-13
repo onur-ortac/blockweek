@@ -1,7 +1,9 @@
 // A11Y-02: Radix dialogs (focus trap, Esc, return focus).
 import { AlertDialog, Dialog } from 'radix-ui';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import type { WindowKind } from '../../domain/schema';
+import { useResizableWindow } from './useResizableWindow';
 import { btn, btnDanger, iconBtn } from './styles';
 
 interface ModalProps {
@@ -11,46 +13,78 @@ interface ModalProps {
   description?: string;
   /** `right` renders a side drawer. */
   side?: 'center' | 'right';
+  /** RESIZE-01: the window kind, when the user can resize it. */
+  resize?: WindowKind;
   children: ReactNode;
 }
 
-export function Modal({
-  open,
-  onOpenChange,
+export function Modal({ open, onOpenChange, ...content }: ModalProps) {
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="anim-backdrop fixed inset-0 z-40 bg-scrim backdrop-blur-[2px]" />
+        {content.resize ? (
+          <ResizableModalContent {...content} resize={content.resize} />
+        ) : (
+          <ModalContent {...content} />
+        )}
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+type ContentProps = Omit<ModalProps, 'open' | 'onOpenChange'>;
+
+/** Mounted only while open, so the resize hook runs only then. */
+function ResizableModalContent(props: ContentProps & { resize: WindowKind }) {
+  const { attach, style, grip } = useResizableWindow(
+    props.resize,
+    props.side === 'right' ? 'left-edge' : 'centered',
+  );
+  return <ModalContent {...props} attach={attach} style={style} grip={grip} />;
+}
+
+function ModalContent({
   title,
   description,
   side = 'center',
   children,
-}: ModalProps) {
+  attach,
+  style,
+  grip,
+}: ContentProps & {
+  attach?: (el: HTMLElement | null) => void;
+  style?: CSSProperties;
+  grip?: ReactNode;
+}) {
+  // RESP-07: never larger than the window; full width minus 8 px margins under 640 px.
   const position =
     side === 'right'
       ? 'inset-y-0 right-0 w-full max-w-md border-l border-line max-sm:max-w-none'
       : 'left-1/2 top-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl max-h-[min(90vh,calc(100dvh-16px))] max-sm:w-[calc(100%-16px)]';
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="anim-backdrop fixed inset-0 z-40 bg-scrim backdrop-blur-[2px]" />
-        <Dialog.Content
-          className={`${side === 'right' ? 'anim-drawer' : 'anim-dialog'} fixed z-50 flex flex-col bg-surface p-6 text-fg shadow-pop ${position}`}
-          {...(description ? {} : { 'aria-describedby': undefined })}
-        >
-          <div className="mb-4 flex items-start justify-between gap-2">
-            <div>
-              <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
-              {description ? (
-                <Dialog.Description className="mt-0.5 text-sm text-fg-3">
-                  {description}
-                </Dialog.Description>
-              ) : null}
-            </div>
-            <Dialog.Close className={iconBtn} aria-label="Close">
-              <X className="size-4" />
-            </Dialog.Close>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog.Content
+      ref={attach}
+      style={style}
+      className={`${side === 'right' ? 'anim-drawer' : 'anim-dialog'} group/win fixed z-50 flex flex-col bg-surface p-6 text-fg shadow-pop ${style ? 'max-h-none' : ''} ${position}`}
+      {...(description ? {} : { 'aria-describedby': undefined })}
+    >
+      <div className="mb-4 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
+          {description ? (
+            <Dialog.Description className="mt-0.5 text-sm text-fg-3">
+              {description}
+            </Dialog.Description>
+          ) : null}
+        </div>
+        <Dialog.Close className={iconBtn} aria-label="Close">
+          <X className="size-4" />
+        </Dialog.Close>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      {grip}
+    </Dialog.Content>
   );
 }
 

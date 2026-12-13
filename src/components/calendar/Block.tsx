@@ -43,7 +43,8 @@ import { DeferDialog } from '../dialogs/DeferDialog';
 import { pointerListener, type DragData } from '../dndIds';
 import { TaskCheckbox } from '../list/TaskCheckbox';
 import { STATUS_STYLES, type StatusStyle } from '../statusStyles';
-import { iconBtn, popoverContent, tooltipContent } from '../ui/styles';
+import { iconBtn, tooltipContent } from '../ui/styles';
+import { ResizablePopoverContent } from '../ui/ResizablePopover';
 import { BlockMenu } from './BlockMenu';
 import { BlockPopover } from './BlockPopover';
 import { CategoryDot } from './CategoryDot';
@@ -303,9 +304,10 @@ function BlockImpl({ block, variant, slot }: Props) {
               </Tooltip.Trigger>
             </ContextMenu.Trigger>
             <Popover.Portal>
-              <Popover.Content
+              <ResizablePopoverContent
+                kind="blockPopover"
                 data-block-popover=""
-                className={`${popoverContent} w-72`}
+                className="w-72"
                 side="right"
                 align="start"
                 sideOffset={6}
@@ -325,7 +327,7 @@ function BlockImpl({ block, variant, slot }: Props) {
                     setDeferOpen(true);
                   }}
                 />
-              </Popover.Content>
+              </ResizablePopoverContent>
             </Popover.Portal>
           </Popover.Root>
           {showTooltip ? (

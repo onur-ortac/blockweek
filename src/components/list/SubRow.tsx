@@ -133,7 +133,7 @@ export function SubRow({
         ) : (
           // RESP-04: the label truncates first; the date and time stay readable.
           <span
-            className={`flex min-w-0 flex-1 basis-40 text-xs strike-fade ${done ? 'is-done text-fg-3' : 'text-fg'}`}
+            className={`flex min-w-0 flex-1 basis-32 text-xs strike-fade ${done ? 'is-done text-fg-3' : 'text-fg'}`}
             title={`${entry.label !== null ? `${entry.label} · ` : ''}${formatEntryLabel(entry)}\n(Double-click to name this subtask)`}
             onDoubleClick={startEditing}
           >

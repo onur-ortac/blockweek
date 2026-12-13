@@ -26,6 +26,14 @@ export const config = {
   resizeStepLarge: 64,
   /** RESIZE-07 / RESP-07: below this window width resizing is off. */
   resizeMinViewport: 640,
+  /** RESIZE-03: default (and minimum) size of each resizable window, px. */
+  windowDefaults: {
+    details: { width: 320, height: 480 },
+    blockPopover: { width: 288, height: 240 },
+    categories: { width: 448, height: 360 },
+    archive: { width: 448, height: 0 },
+    shortcuts: { width: 448, height: 420 },
+  },
 } as const;
 
 /** RESP-05 */

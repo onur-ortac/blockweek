@@ -180,7 +180,7 @@ export function ListToolbar({
 
       <Popover.Root>
         <Popover.Trigger
-          className={`${iconBtn} hidden size-8 shrink-0 @max-sm:inline-flex`}
+          className={`${iconBtn} size-8 shrink-0 @sm:hidden!`}
           aria-label="View options"
           title="View options"
         >

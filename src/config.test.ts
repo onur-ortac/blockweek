@@ -24,6 +24,13 @@ describe('config', () => {
       resizeStep: 16,
       resizeStepLarge: 64,
       resizeMinViewport: 640,
+      windowDefaults: {
+        details: { width: 320, height: 480 },
+        blockPopover: { width: 288, height: 240 },
+        categories: { width: 448, height: 360 },
+        archive: { width: 448, height: 0 },
+        shortcuts: { width: 448, height: 420 },
+      },
     });
   });
 

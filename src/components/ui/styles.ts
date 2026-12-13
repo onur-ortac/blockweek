@@ -22,8 +22,14 @@ const floating = 'bg-surface/90 shadow-pop backdrop-blur-xl backdrop-saturate-15
 
 /** RESP-07: an overlay never grows past the window minus 8 px on each side; it scrolls inside. */
 const fitWindow = 'max-w-[calc(100vw-16px)] max-h-[calc(100dvh-16px)] overflow-y-auto';
+/** A popover also stays inside the room Radix measured on its side of the anchor. */
+const fitPopover =
+  'max-w-[calc(100vw-16px)] max-h-[min(calc(100dvh-16px),var(--radix-popover-content-available-height))] overflow-y-auto';
 
-export const popoverContent = `anim-overlay z-50 w-64 rounded-xl ${floating} p-3 text-sm text-fg ${fitWindow}`;
+export const popoverContent = `anim-overlay z-50 w-64 rounded-xl ${floating} p-3 text-sm text-fg ${fitPopover}`;
+
+/** RESIZE-01: a resizable popover; its body scrolls, so the grip stays in its corner. */
+export const resizablePopover = `anim-overlay group/win relative z-50 flex flex-col overflow-hidden rounded-xl ${floating} text-sm text-fg max-w-[calc(100vw-16px)] max-h-[min(calc(100dvh-16px),var(--radix-popover-content-available-height))]`;
 
 export const menuContent = `anim-overlay z-50 min-w-44 rounded-xl ${floating} p-1 text-sm text-fg ${fitWindow}`;
 

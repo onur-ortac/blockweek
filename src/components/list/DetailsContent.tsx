@@ -13,7 +13,7 @@ export function DetailsContent({ row }: { row: TaskRow }) {
   const endEditSession = useDataStore((s) => s.endEditSession);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-3">
       <div>
         <label className={label} htmlFor={`d-title-${task.id}`}>
           Title
@@ -71,14 +71,15 @@ export function DetailsContent({ row }: { row: TaskRow }) {
         <TagsField task={task} />
       </div>
 
-      <div>
+      {/* RESIZE-03: the notes field takes the extra height of a larger window. */}
+      <div className="flex flex-1 flex-col">
         <label className={label} htmlFor={`d-notes-${task.id}`}>
           Notes
         </label>
         <textarea
           id={`d-notes-${task.id}`}
           rows={4}
-          className={input}
+          className={`${input} min-h-24 flex-1`}
           value={task.notes}
           onChange={(e) => updateTask(task.id, { notes: e.target.value }, { coalesce: true })}
           onBlur={endEditSession}
