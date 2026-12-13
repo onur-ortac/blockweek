@@ -8,6 +8,7 @@ import {
   formatMinute,
   formatTimeRange,
   formatWeekRange,
+  formatWeekRangeShort,
 } from './format';
 
 describe('FMT-02', () => {
@@ -63,5 +64,11 @@ describe('LIST-16: parseEstimate', () => {
 
   it.each(['', 'abc', '0', '0h', '-5', '1h30x', 'h'])('rejects %j', (input) => {
     expect(parseEstimate(input)).toBeNull();
+  });
+
+  it('RESP-03: short week range without the year', () => {
+    expect(formatWeekRangeShort('2026-12-07')).toBe('7–13 Dec');
+    expect(formatWeekRangeShort('2026-11-30')).toBe('30 Nov – 6 Dec');
+    expect(formatWeekRangeShort('2026-12-28')).toBe('28 Dec – 3 Jan');
   });
 });

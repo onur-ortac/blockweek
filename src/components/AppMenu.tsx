@@ -1,6 +1,6 @@
 // LAYOUT-02: the `⋯` app menu.
 import { DropdownMenu } from 'radix-ui';
-import { MoreHorizontal } from 'lucide-react';
+import { Check, MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { formatSummary, summarize } from '../domain/io';
 import { hasSampleData } from '../domain/sample';
@@ -12,7 +12,20 @@ import { iconBtn, menuContent, menuItem } from './ui/styles';
 
 export const GITHUB_URL = 'https://github.com/onur-ortac/blockweek';
 
-export function AppMenu() {
+/** RESP-03: top bar actions that move into the menu when the bar is narrow. */
+export interface FoldedActions {
+  gridVisible: boolean;
+  onToggleGrid: () => void;
+  details: boolean;
+  onToggleDetails: () => void;
+  onCopyWeek: () => void;
+  onExport: () => void;
+  onImport: () => void;
+}
+
+const kbd = 'ml-auto pl-4 font-sans text-xs text-fg-4';
+
+export function AppMenu({ folded }: { folded?: FoldedActions | null }) {
   const setManageOpen = useOverlayStore((s) => s.setManageCategoriesOpen);
   const setArchiveOpen = useOverlayStore((s) => s.setArchiveOpen);
   const setShortcutsOpen = useOverlayStore((s) => s.setShortcutsOpen);
@@ -32,7 +45,52 @@ export function AppMenu() {
           <MoreHorizontal className="size-5" />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content className={menuContent} align="end" sideOffset={6}>
+          <DropdownMenu.Content
+            className={menuContent}
+            align="end"
+            sideOffset={6}
+            collisionPadding={8}
+          >
+            {folded ? (
+              <>
+                <DropdownMenu.CheckboxItem
+                  className={menuItem}
+                  checked={folded.gridVisible}
+                  onSelect={folded.onToggleGrid}
+                >
+                  Grid
+                  <kbd className={kbd}>G</kbd>
+                  <span className="flex size-4 items-center justify-center">
+                    <DropdownMenu.ItemIndicator>
+                      <Check className="size-4" aria-label="On" />
+                    </DropdownMenu.ItemIndicator>
+                  </span>
+                </DropdownMenu.CheckboxItem>
+                <DropdownMenu.CheckboxItem
+                  className={menuItem}
+                  checked={folded.details}
+                  onSelect={folded.onToggleDetails}
+                >
+                  Show details
+                  <kbd className={kbd}>D</kbd>
+                  <span className="flex size-4 items-center justify-center">
+                    <DropdownMenu.ItemIndicator>
+                      <Check className="size-4" aria-label="On" />
+                    </DropdownMenu.ItemIndicator>
+                  </span>
+                </DropdownMenu.CheckboxItem>
+                <DropdownMenu.Item className={menuItem} onSelect={folded.onCopyWeek}>
+                  Copy week to next
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className={menuItem} onSelect={folded.onExport}>
+                  Export JSON
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className={menuItem} onSelect={folded.onImport}>
+                  Import JSON…
+                </DropdownMenu.Item>
+                <DropdownMenu.Separator className="my-1 h-px bg-fill" />
+              </>
+            ) : null}
             <DropdownMenu.Item className={menuItem} onSelect={() => setManageOpen(true)}>
               Manage categories…
             </DropdownMenu.Item>

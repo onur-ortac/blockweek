@@ -1,7 +1,8 @@
 // CAL-01 … CAL-07: the weekly calendar panel. DROP-02: one droppable per day
 // column and one per All-Day cell.
 import { useDroppable } from '@dnd-kit/core';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CAL_MIN_DAY_WIDTH } from '../../config';
 import {
   GRID_HEIGHT_PX,
   HOUR_PX,
@@ -36,6 +37,10 @@ const COLUMNS = 'grid-cols-[3rem_repeat(7,minmax(0,1fr))]';
 // The same reserved scrollbar gutter on header, All-Day area and grid keeps columns aligned.
 const GUTTER = '[scrollbar-gutter:stable]';
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
+/** RESP-05: the time column plus seven days at their minimum width. */
+const MIN_WIDTH = { minWidth: `calc(3rem + 7 * ${CAL_MIN_DAY_WIDTH}px)` };
+/** RESP-05: the time column stays in place while the days scroll sideways. */
+const STICKY = 'sticky left-0 z-20 bg-canvas';
 
 /** CAL-01: today's column is highlighted; re-renders only when the date changes. */
 function useIsToday(date: string): boolean {
@@ -212,6 +217,15 @@ export function CalendarPanel() {
 
   // CAL-03: on load (and when the grid comes back) scroll to ~07:00.
   const scroller = useRef<HTMLDivElement>(null);
+  const headScroll = useRef<HTMLDivElement>(null);
+  const allDayScroll = useRef<HTMLDivElement | null>(null);
+  const syncScroll = () => {
+    const x = scroller.current?.scrollLeft ?? 0;
+    if (headScroll.current) headScroll.current.scrollLeft = x;
+    if (allDayScroll.current) allDayScroll.current.scrollLeft = x;
+  };
+  // A new week or view starts at the same sideways position.
+  useLayoutEffect(syncScroll, [week, gridVisible]);
   useEffect(() => {
     // A little above the hour line, so its label is not cut off.
     if (gridVisible && scroller.current) scroller.current.scrollTop = initialScrollTop() - 12;
@@ -236,15 +250,19 @@ export function CalendarPanel() {
           Nothing planned this week. Drag a task here to block time.
         </p>
       ) : null}
-      <div
-        key={`head-${week}`}
-        className={`grid ${COLUMNS} overflow-y-hidden border-b border-grid ${GUTTER} ${nav.anim === 'view-in' ? '' : nav.anim}`}
-        role="row"
-      >
-        <div />
-        {days.map((d) => (
-          <DayHeader key={d.date} date={d.date} />
-        ))}
+      {/* RESP-05: header and All-Day rows follow the day area's sideways scroll. */}
+      <div ref={headScroll} className={`overflow-hidden border-b border-grid ${GUTTER}`}>
+        <div
+          key={`head-${week}`}
+          className={`grid ${COLUMNS} ${nav.anim === 'view-in' ? '' : nav.anim}`}
+          style={MIN_WIDTH}
+          role="row"
+        >
+          <div className={STICKY} />
+          {days.map((d) => (
+            <DayHeader key={d.date} date={d.date} />
+          ))}
+        </div>
       </div>
 
       <Collapse open={gridVisible} className="shrink-0">
@@ -252,25 +270,38 @@ export function CalendarPanel() {
         <div ref={allDayOuter} className="overflow-hidden">
           <div
             key={`allday-${week}`}
-            ref={allDayInner}
+            ref={(el) => {
+              allDayInner(el);
+              allDayScroll.current = el;
+            }}
             data-flip-clip=""
-            className={`grid ${COLUMNS} max-h-[35vh] min-h-24 overflow-y-auto border-b border-grid ${GUTTER} ${nav.anim}`}
+            className={`max-h-[35vh] overflow-x-hidden overflow-y-auto border-b border-grid ${GUTTER} ${nav.anim}`}
             aria-label="All-day"
           >
-            <div className="pt-1.5 pr-2 text-right text-[10.5px] font-medium text-fg-4">
-              All day
+            <div className={`grid min-h-24 ${COLUMNS}`} style={MIN_WIDTH}>
+              <div
+                className={`${STICKY} pt-1.5 pr-2 text-right text-[10.5px] font-medium text-fg-4`}
+              >
+                All day
+              </div>
+              {days.map((d) => (
+                <AllDayCell key={d.date} day={d} />
+              ))}
             </div>
-            {days.map((d) => (
-              <AllDayCell key={d.date} day={d} />
-            ))}
           </div>
         </div>
       </Collapse>
 
-      <div ref={scroller} data-flip-clip="" className={`min-h-0 flex-1 overflow-y-auto ${GUTTER}`}>
+      <div
+        ref={scroller}
+        data-flip-clip=""
+        data-testid="calendar-scroller"
+        className={`min-h-0 flex-1 overflow-auto ${GUTTER}`}
+        onScroll={syncScroll}
+      >
         {gridVisible ? (
-          <div key={`grid-${week}`} className={`grid ${COLUMNS} ${nav.anim}`}>
-            <div className="relative" style={{ height: GRID_HEIGHT_PX }} aria-hidden>
+          <div key={`grid-${week}`} className={`grid ${COLUMNS} ${nav.anim}`} style={MIN_WIDTH}>
+            <div className={`relative ${STICKY}`} style={{ height: GRID_HEIGHT_PX }} aria-hidden>
               {/* CAL-03a: quiet sans labels with tabular figures, centred on their line; no 00:00. */}
               {HOURS.slice(1).map((h) => (
                 <span
@@ -287,8 +318,12 @@ export function CalendarPanel() {
             ))}
           </div>
         ) : (
-          <div key={`chips-${week}`} className={`grid min-h-full ${COLUMNS} ${nav.anim}`}>
-            <div />
+          <div
+            key={`chips-${week}`}
+            className={`grid min-h-full ${COLUMNS} ${nav.anim}`}
+            style={MIN_WIDTH}
+          >
+            <div className={STICKY} />
             {days.map((d) => (
               <ChipColumn key={d.date} day={d} />
             ))}

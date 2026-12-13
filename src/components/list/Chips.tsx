@@ -14,7 +14,7 @@ import { CategoryPicker, DueField, EstimateField, PriorityPicker, TagsField } fr
 import { useState } from 'react';
 
 // LOOK-02: chips are quiet metadata: no border or fill until hovered.
-const chipBase = `motion-fast press inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-fg-3 hover:bg-fill hover:text-fg ${focusRing}`;
+const chipBase = `motion-fast press inline-flex max-w-full min-w-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-fg-3 hover:bg-fill hover:text-fg ${focusRing}`;
 
 function EditableChip({
   label,
@@ -35,7 +35,12 @@ function EditableChip({
         {chip}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content className={popoverContent} sideOffset={4} align="start">
+        <Popover.Content
+          className={popoverContent}
+          sideOffset={4}
+          align="start"
+          collisionPadding={8}
+        >
           {children(() => setOpen(false))}
         </Popover.Content>
       </Popover.Portal>
@@ -65,8 +70,14 @@ export function TaskChips({
           label={`Category: ${category.name}. Edit`}
           chip={
             <>
-              <span className={`size-2 rounded-full ${CATEGORY_DOT[category.color]}`} aria-hidden />
-              {category.name}
+              <span
+                className={`size-2 shrink-0 rounded-full ${CATEGORY_DOT[category.color]}`}
+                aria-hidden
+              />
+              {/* RESP-04: a long name truncates; the full name is in the tooltip. */}
+              <span className="max-w-40 truncate" title={category.name}>
+                {category.name}
+              </span>
             </>
           }
         >
@@ -149,10 +160,10 @@ export function TaskChips({
         <EditableChip
           label={`Tags: ${task.tags.join(', ')}. Edit`}
           chip={
-            <>
+            <span className="max-w-48 truncate" title={task.tags.join(' · ')}>
               {shownTags.join(' · ')}
               {task.tags.length > 2 ? ` +${task.tags.length - 2}` : ''}
-            </>
+            </span>
           }
         >
           {() => <TagsField task={task} />}

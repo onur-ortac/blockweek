@@ -62,3 +62,10 @@ export function clearSampleData(): void {
   useDataStore.getState().clearSampleData();
   undoToast('Sample data cleared');
 }
+
+export const IMPORT_INPUT_ID = 'import-file-input';
+
+/** RESP-03: the `⋯` menu opens the same file picker when the Import button is folded away. */
+export function openImportPicker(): void {
+  document.getElementById(IMPORT_INPUT_ID)?.click();
+}

@@ -320,7 +320,9 @@ body {
     color var(--duration-fast) var(--ease-out-soft),
     background-color var(--duration-fast) var(--ease-out-soft);
   .group:hover > &,
-  .group:focus-within > & {
+  .group:focus-within > &,
+  .group:hover > .hover-fade-host > &,
+  .group:focus-within > .hover-fade-host > & {
     opacity: 1;
   }
 }

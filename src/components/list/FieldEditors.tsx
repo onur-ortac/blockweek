@@ -259,7 +259,7 @@ export function PriorityButton({
   const trigger =
     variant === 'field'
       ? `${input} flex items-center gap-2 text-left`
-      : `${input} flex w-auto items-center gap-1.5 px-2.5`;
+      : `motion-fast flex items-center gap-1.5 rounded-lg bg-fill px-2.5 py-1.5 text-sm text-fg ${focusRing}`;
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger

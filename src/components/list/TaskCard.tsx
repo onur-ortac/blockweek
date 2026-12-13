@@ -166,7 +166,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
           aria-label={`${task.title}, ${style.label}${row.number !== null && !completed ? `, number ${row.number}` : ''}${row.isNext && !completed ? ', next up' : ''}`}
           className={`group/card relative rounded-xl border-l-[3px] bg-surface py-3 pr-2 pl-2 shadow-card motion-fast ${style.stripe} ${style.tint} ${isDragging ? 'opacity-40' : ''} ${highlighted ? 'ring-2 ring-indigo-400' : row.isNext && !completed ? 'ring-1 ring-indigo-400/60' : ''}`}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             {/* ORDER-01: the derived order number. */}
             {completed ? null : (
               <span className="w-5 shrink-0 text-right text-xs text-fg-4 tabular-nums" aria-hidden>
@@ -216,23 +216,28 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
               </button>
             ) : null}
 
-            <InlineTitle
-              task={task}
-              className={`min-w-0 flex-1 truncate text-sm font-medium strike-fade ${done ? 'is-done text-fg-3' : deferred ? 'text-fg-3' : 'text-fg'}`}
-            />
-            {row.isNext && !completed ? (
-              <span className="shrink-0 rounded-full bg-indigo-500/15 px-2 py-px text-[11px] font-medium text-accent">
-                Next
-              </span>
-            ) : null}
+            {/* RESP-04: the title takes up to 2 lines; the badges wrap below it when narrow. */}
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+              <InlineTitle
+                task={task}
+                className={`line-clamp-2 min-w-24 flex-1 text-sm font-medium [overflow-wrap:anywhere] strike-fade ${done ? 'is-done text-fg-3' : deferred ? 'text-fg-3' : 'text-fg'}`}
+              />
+              <div className="flex shrink-0 items-center gap-2">
+                {row.isNext && !completed ? (
+                  <span className="shrink-0 rounded-full bg-indigo-500/15 px-2 py-px text-[11px] font-medium text-accent">
+                    Next
+                  </span>
+                ) : null}
 
-            <TaskStatusMenu
-              taskId={task.id}
-              title={task.title}
-              status={status}
-              onSchedule={() => setScheduleOpen(true)}
-              onDefer={() => setDeferOpen(true)}
-            />
+                <TaskStatusMenu
+                  taskId={task.id}
+                  title={task.title}
+                  status={status}
+                  onSchedule={() => setScheduleOpen(true)}
+                  onDefer={() => setDeferOpen(true)}
+                />
+              </div>
+            </div>
             <RowMenu
               title={task.title}
               deferred={isDeferredNow}
@@ -242,7 +247,7 @@ function TaskCardImpl({ row, category, now, reorderEnabled, completed = false }:
           </div>
 
           <div
-            className={`mt-1 -ml-1.5 flex flex-wrap items-center gap-x-1 ${completed ? 'pl-[3.25rem]' : 'pl-[5rem]'}`}
+            className={`mt-1 -ml-1.5 flex min-w-0 flex-wrap items-center gap-x-1 ${completed ? 'pl-[3.25rem]' : 'pl-[5rem]'}`}
           >
             <TaskChips row={row} category={category} now={now} />
           </div>

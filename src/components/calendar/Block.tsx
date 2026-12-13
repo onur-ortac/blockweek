@@ -402,8 +402,9 @@ function BlockContent({
   // CAL-18: a labelled block shows the label first and the task title as secondary text.
   const main = entry.label ?? task.title;
   const secondary = entry.label !== null ? task.title : null;
+  // RESP-05: a narrow block gives all its room to the title.
   const num = number ? (
-    <span className="shrink-0 text-[11px] leading-4 font-normal text-fg-3 tabular-nums">
+    <span className="shrink-0 text-[11px] leading-4 font-normal text-fg-3 tabular-nums @max-[6rem]:hidden">
       {number}
     </span>
   ) : null;
@@ -428,9 +429,11 @@ function BlockContent({
     return (
       <div className={`flex h-full min-w-0 items-center gap-1.5 ${timed ? 'px-1.5' : 'px-2 py-1'}`}>
         {!timed && time ? (
-          <span className="shrink-0 text-[11px] text-fg-3 tabular-nums">{time}</span>
+          <span className="shrink-0 text-[11px] text-fg-3 tabular-nums @max-[6rem]:hidden">
+            {time}
+          </span>
         ) : null}
-        {dot}
+        {dot ? <span className="flex @max-[6rem]:hidden">{dot}</span> : null}
         {num}
         <span className={`min-w-0 truncate text-[12px] leading-4 font-medium ${titleClass}`}>
           {main}
@@ -451,10 +454,10 @@ function BlockContent({
     <div className={`flex min-w-0 flex-col ${lines < 2 ? 'px-1.5 py-px' : 'px-2 py-0.5'}`}>
       <div className="flex min-w-0 items-start gap-1.5">
         {/* In a narrow side-by-side block the dot gives its room to the title. */}
-        {dot ? <span className="hidden h-4 items-center @[5.5rem]:flex">{dot}</span> : null}
+        {dot ? <span className="hidden h-4 items-center @[6rem]:flex">{dot}</span> : null}
         {num}
         <span
-          className={`min-w-0 flex-1 overflow-hidden text-[12.5px] leading-4 font-medium break-normal text-ellipsis ${titleClass}`}
+          className={`min-w-0 flex-1 overflow-hidden text-[12.5px] leading-4 font-medium break-normal text-ellipsis @max-[6rem]:block! @max-[6rem]:whitespace-nowrap ${titleClass}`}
           style={details ? undefined : clamp(secondary && lines > 1 ? lines - 1 : lines)}
         >
           {main}
@@ -462,9 +465,11 @@ function BlockContent({
         {warn}
       </div>
       {secondary ? (
-        <span className="truncate text-[11px] leading-[14px] text-fg-2">{secondary}</span>
+        <span className="truncate text-[11px] leading-[14px] text-fg-2 @max-[6rem]:hidden">
+          {secondary}
+        </span>
       ) : null}
-      <span className="truncate text-[11px] leading-[14px] text-fg-3 tabular-nums">
+      <span className="truncate text-[11px] leading-[14px] text-fg-3 tabular-nums @max-[6rem]:hidden">
         {time}
         {/* The duration joins the time once the block is wide enough. */}
         <span className={time ? 'hidden @[9.5rem]:inline' : ''}>

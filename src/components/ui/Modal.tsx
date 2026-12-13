@@ -24,14 +24,14 @@ export function Modal({
 }: ModalProps) {
   const position =
     side === 'right'
-      ? 'inset-y-0 right-0 w-full max-w-md border-l border-line'
-      : 'left-1/2 top-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl';
+      ? 'inset-y-0 right-0 w-full max-w-md border-l border-line max-sm:max-w-none'
+      : 'left-1/2 top-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl max-h-[min(90vh,calc(100dvh-16px))] max-sm:w-[calc(100%-16px)]';
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="anim-backdrop fixed inset-0 z-40 bg-scrim backdrop-blur-[2px]" />
         <Dialog.Content
-          className={`${side === 'right' ? 'anim-drawer' : 'anim-dialog'} fixed z-50 flex max-h-[90vh] flex-col bg-surface p-6 text-fg shadow-pop ${position}`}
+          className={`${side === 'right' ? 'anim-drawer' : 'anim-dialog'} fixed z-50 flex flex-col bg-surface p-6 text-fg shadow-pop ${position}`}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           <div className="mb-4 flex items-start justify-between gap-2">
@@ -75,7 +75,7 @@ export function ConfirmDialog({
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="anim-backdrop fixed inset-0 z-[60] bg-scrim backdrop-blur-[2px]" />
-        <AlertDialog.Content className="anim-dialog fixed top-1/2 left-1/2 z-[60] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-surface p-6 text-fg shadow-pop">
+        <AlertDialog.Content className="anim-dialog fixed top-1/2 left-1/2 z-[60] max-h-[calc(100dvh-16px)] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-surface p-6 text-fg shadow-pop max-sm:w-[calc(100%-16px)]">
           <AlertDialog.Title className="text-base font-semibold">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-1 text-sm text-fg-3">
             {description}

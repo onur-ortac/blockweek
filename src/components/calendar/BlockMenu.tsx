@@ -36,7 +36,7 @@ export function BlockMenu({
 
   return (
     <ContextMenu.Portal>
-      <ContextMenu.Content className={menuContent} aria-label="Block actions">
+      <ContextMenu.Content collisionPadding={8} className={menuContent} aria-label="Block actions">
         <ContextMenu.Item className={menuItem} onSelect={() => toggleEntry(entry.id, done)}>
           {done ? 'Mark not done' : 'Mark done'}
         </ContextMenu.Item>

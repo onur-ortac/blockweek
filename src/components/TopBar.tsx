@@ -11,16 +11,19 @@ import {
   Rows3,
   Sun,
 } from 'lucide-react';
-import { formatWeekRange } from '../domain/format';
+import { config } from '../config';
+import { formatWeekRange, formatWeekRangeShort } from '../domain/format';
+import { topBarLevel } from '../domain/responsive';
 import { useClockStore } from '../store/clockStore';
 import { useUiStore } from '../store/uiStore';
 import { useWeekStore } from '../store/weekStore';
 import { copyWeekToNext } from './actions';
 import { AppMenu } from './AppMenu';
 import { ImportButton } from './data/ImportButton';
-import { exportData } from './data/ioActions';
+import { exportData, openImportPicker } from './data/ioActions';
 import { btnGhost, iconBtn } from './ui/styles';
 import { toggleTheme, useResolvedTheme } from './theme';
+import { useElementWidth } from './ui/useElementWidth';
 
 export function TopBar() {
   const week = useWeekStore((s) => s.week);
@@ -34,10 +37,20 @@ export function TopBar() {
   const toggleDetails = useUiStore((s) => s.toggleBlockDetails);
   const copyWeek = () => copyWeekToNext(week);
   const theme = useResolvedTheme();
+  // RESP-03: one row with a fixed height; it gives way step by step as it narrows.
+  const [headerRef, width] = useElementWidth<HTMLElement>(window.innerWidth);
+  const level = topBarLevel(width);
+  const labels = level === 0;
+  const folded = level === 3;
+  const compact = width < config.topBarCompactBelow;
 
   return (
-    <header className="flex items-center justify-between gap-4 border-b border-line bg-canvas px-4 py-2 whitespace-nowrap">
-      <div className="flex items-center gap-2">
+    <header
+      ref={headerRef}
+      data-level={level}
+      className={`flex h-[49px] shrink-0 items-center justify-between overflow-hidden border-b border-line bg-canvas whitespace-nowrap ${compact ? 'gap-1 px-2' : 'gap-4 px-4'}`}
+    >
+      <div className="flex shrink-0 items-center gap-2">
         {/* LAYOUT-07: hide the task list to see the calendar at full width. */}
         <button
           type="button"
@@ -50,10 +63,12 @@ export function TopBar() {
           <PanelLeft className="size-[18px]" />
         </button>
         <CalendarRange className="size-5 text-accent" aria-hidden />
-        <span className="text-[15px] font-semibold tracking-tight">Blockweek</span>
+        <span className={`text-[15px] font-semibold tracking-tight ${compact ? 'sr-only' : ''}`}>
+          Blockweek
+        </span>
       </div>
 
-      <nav className="flex items-center gap-1" aria-label="Week">
+      <nav className="flex min-w-0 items-center gap-1" aria-label="Week">
         <button
           type="button"
           className={iconBtn}
@@ -72,59 +87,75 @@ export function TopBar() {
         </button>
         <button
           type="button"
-          className={btnGhost}
+          className={`${btnGhost} ${compact ? 'px-1.5' : ''}`}
           title="Go to today (T)"
           onClick={() => goToToday(useClockStore.getState().now)}
         >
           Today
         </button>
         <span
-          className="min-w-40 text-center text-sm font-medium text-fg tabular-nums"
+          className={`min-w-0 truncate text-center text-sm font-medium text-fg tabular-nums ${level >= 2 ? '' : 'min-w-40'}`}
           aria-live="polite"
+          title={formatWeekRange(week)}
         >
           {/* MOTION-08: the range cross-fades with the columns. */}
           <span key={week} className="anim-fade-in inline-block">
-            {formatWeekRange(week)}
+            {level >= 2 ? formatWeekRangeShort(week) : formatWeekRange(week)}
           </span>
         </span>
-        <button
-          type="button"
-          className={btnGhost}
-          title="Copy this week's active blocks to next week"
-          onClick={copyWeek}
-        >
-          <CopyPlus className="size-4" aria-hidden />
-          <span className="max-xl:sr-only">Copy week to next</span>
-        </button>
+        {folded ? null : (
+          <button
+            type="button"
+            className={btnGhost}
+            title="Copy this week's active blocks to next week"
+            aria-label={labels ? undefined : 'Copy week to next'}
+            onClick={copyWeek}
+          >
+            <CopyPlus className="size-4" aria-hidden />
+            {labels ? <span>Copy week to next</span> : null}
+          </button>
+        )}
       </nav>
 
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          className={btnGhost}
-          aria-pressed={gridVisible}
-          title="Toggle the hour grid (G)"
-          onClick={toggleGrid}
-        >
-          <Grid3x3 className="size-4" aria-hidden />
-          <span className="max-xl:sr-only">Grid</span>
-        </button>
-        {/* CAL-17 */}
-        <button
-          type="button"
-          className={btnGhost}
-          aria-pressed={details}
-          title="Show every task field on calendar blocks (D)"
-          onClick={toggleDetails}
-        >
-          <Rows3 className="size-4" aria-hidden />
-          <span className="max-xl:sr-only">Show details</span>
-        </button>
-        <button type="button" className={btnGhost} title="Export JSON" onClick={exportData}>
-          <Download className="size-4" aria-hidden />
-          <span className="max-xl:sr-only">Export JSON</span>
-        </button>
-        <ImportButton />
+      <div className="flex shrink-0 items-center gap-1">
+        {folded ? null : (
+          <>
+            <button
+              type="button"
+              className={btnGhost}
+              aria-pressed={gridVisible}
+              title="Toggle the hour grid (G)"
+              aria-label={labels ? undefined : 'Grid'}
+              onClick={toggleGrid}
+            >
+              <Grid3x3 className="size-4" aria-hidden />
+              {labels ? <span>Grid</span> : null}
+            </button>
+            {/* CAL-17 */}
+            <button
+              type="button"
+              className={btnGhost}
+              aria-pressed={details}
+              title="Show every task field on calendar blocks (D)"
+              aria-label={labels ? undefined : 'Show details'}
+              onClick={toggleDetails}
+            >
+              <Rows3 className="size-4" aria-hidden />
+              {labels ? <span>Show details</span> : null}
+            </button>
+            <button
+              type="button"
+              className={btnGhost}
+              title="Export JSON"
+              aria-label={labels ? undefined : 'Export JSON'}
+              onClick={exportData}
+            >
+              <Download className="size-4" aria-hidden />
+              {labels ? <span>Export JSON</span> : null}
+            </button>
+          </>
+        )}
+        <ImportButton showLabel={labels} hidden={folded} />
         {/* THEME-04: one click switches light and dark. */}
         <button
           type="button"
@@ -135,7 +166,21 @@ export function TopBar() {
         >
           {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
         </button>
-        <AppMenu />
+        <AppMenu
+          folded={
+            folded
+              ? {
+                  gridVisible,
+                  onToggleGrid: toggleGrid,
+                  details,
+                  onToggleDetails: toggleDetails,
+                  onCopyWeek: copyWeek,
+                  onExport: exportData,
+                  onImport: openImportPicker,
+                }
+              : null
+          }
+        />
       </div>
     </header>
   );

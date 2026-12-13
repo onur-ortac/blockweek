@@ -11,6 +11,24 @@ export const config = {
   backupSnoozeDays: 3,
   toastDurationMs: 6000,
   undoLimit: 20,
+  /** RESP-05: below 7 × this width the calendar's day area scrolls sideways. */
+  calMinDayWidth: 96,
+  /** RESP-03: top bar widths (px) below which it gives way, step by step. */
+  topBarIconsBelow: 1280,
+  topBarShortDateBelow: 820,
+  topBarMenuBelow: 720,
+  /** RESP-03: below this the app name hides; the logo stays. */
+  topBarCompactBelow: 480,
+  /** RESIZE-03: the gap kept between a resized window and the window edge (px). */
+  resizeMargin: 16,
+  /** RESIZE-06: keyboard resize steps (px). */
+  resizeStep: 16,
+  resizeStepLarge: 64,
+  /** RESIZE-07 / RESP-07: below this window width resizing is off. */
+  resizeMinViewport: 640,
 } as const;
+
+/** RESP-05 */
+export const CAL_MIN_DAY_WIDTH = config.calMinDayWidth;
 
 export type Config = typeof config;

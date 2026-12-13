@@ -152,7 +152,7 @@ export function ChipPopover({
         {chip}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content className={popoverContent} sideOffset={4} align="end">
+        <Popover.Content collisionPadding={8} className={popoverContent} sideOffset={4} align="end">
           {children(() => setOpen(false))}
         </Popover.Content>
       </Popover.Portal>

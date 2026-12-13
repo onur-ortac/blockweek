@@ -53,6 +53,7 @@ export function RowMenu({
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
+          collisionPadding={8}
           className={menuContent}
           align="end"
           sideOffset={4}

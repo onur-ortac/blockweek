@@ -20,9 +20,12 @@ export const input = `motion-fast w-full rounded-lg bg-fill px-3 py-1.5 text-sm 
 /** LOOK-01 / LOOK-05: floating panels are borderless with a hairline shadow and a light blur. */
 const floating = 'bg-surface/90 shadow-pop backdrop-blur-xl backdrop-saturate-150';
 
-export const popoverContent = `anim-overlay z-50 w-64 rounded-xl ${floating} p-3 text-sm text-fg`;
+/** RESP-07: an overlay never grows past the window minus 8 px on each side; it scrolls inside. */
+const fitWindow = 'max-w-[calc(100vw-16px)] max-h-[calc(100dvh-16px)] overflow-y-auto';
 
-export const menuContent = `anim-overlay z-50 min-w-44 rounded-xl ${floating} p-1 text-sm text-fg`;
+export const popoverContent = `anim-overlay z-50 w-64 rounded-xl ${floating} p-3 text-sm text-fg ${fitWindow}`;
+
+export const menuContent = `anim-overlay z-50 min-w-44 rounded-xl ${floating} p-1 text-sm text-fg ${fitWindow}`;
 
 export const menuItem =
   'motion-fast flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[disabled]:text-fg-4 data-[highlighted]:bg-fill';
