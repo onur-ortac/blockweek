@@ -616,6 +616,8 @@ Goal: nothing is cut off, overlaps or pushes the page sideways, at any window si
 | RESP-07 | **Overlays fit the window.** Popovers, menus, dialogs and drawers are never larger than the window: at most `100vw − 16 px` wide and `100dvh − 16 px` high, with their content scrolling inside. Radix popovers and menus use 8 px collision padding and flip or shift to stay on screen. Under 640 px wide, dialogs use the full width minus 8 px margins and the Archive drawer takes the full width. |
 | RESP-08 | **Checked widths.** The layout is verified at 390, 768, 1024, 1280, 1440 and 1920 px wide (and at 200 % zoom, A11Y-03), in light and dark, with sample data plus a task with a very long title, many tags and a long category name. |
 
+Implementation values (decided in M10): the top bar becomes icon-only below 1280 px, shortens the date below 820 px, folds into the `⋯` menu below 720 px and hides the app name (the logo stays) below 480 px (`topBar*` in `src/config.ts`). The list toolbar folds Sort and the view toggle into **View options** when the list panel is narrower than 24rem (Tailwind `@sm` container). The quick add row turns icon-only below a 28rem row (`@md`). A calendar block narrower than 6rem shows only its title on one line. A new task hidden by the search (not only by filters) gets the same PRIO-05 toast; **Clear filters** clears both.
+
 ### 20.6 Resizable windows (decided in M10)
 
 | ID | Rule |
@@ -627,3 +629,5 @@ Goal: nothing is cut off, overlaps or pushes the page sideways, at any window si
 | RESIZE-05 | **Implementation.** Dedicated pointer handlers with pointer capture, like block resize (CAL-13), and no new dependency; CSS `resize` is not used. Resizing is 1:1 with the pointer, with no transition (MOTION-02, MOTION-11). Esc during a resize returns to the size before the drag and does not close the window. A resize is a UI change, not a data mutation, so it is not in the undo history. |
 | RESIZE-06 | **Keyboard and accessibility.** The grip is a focusable button (`aria-label` "Resize window"); ← → ↑ ↓ change the size by 16 px (Shift: 64 px), Home restores the default size. Focus stays inside the window (A11Y-02). |
 | RESIZE-07 | **Narrow windows.** Under 640 px wide, resizing is off and the windows follow RESP-07. |
+
+Implementation values (decided in M10): default sizes are Details 320 × 480, block popover 288 × 240, Manage categories 448 × 360, Archive 448 wide and Keyboard shortcuts 448 × 420 px (`windowDefaults` in `src/config.ts`). A window whose natural height is below its default height keeps that natural height as its minimum, so it never jumps taller when grabbed. A popover's grip sits on the corner away from its anchor (it moves when the popover flips side), and a popover also stays within the room Radix measures on its side of the anchor.
