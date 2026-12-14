@@ -208,6 +208,9 @@ export const tr = {
   'banner.sampleText': 'Bu örnek veri. Verilerin yalnızca bu tarayıcıda kalır.',
   'banner.startOwn': 'Kendi verimle başla',
   'banner.keepExploring': 'Keşfetmeye devam et',
+  'banner.desktop': 'Masaüstü ipucu',
+  'banner.desktopText':
+    'En iyi deneyim masaüstünde. Telefonda görevleri menüdeki Planla… ile planlayabilirsin.',
   'quickAdd.hidden': 'Görev eklendi, filtreler yüzünden gizli',
   'filters.clear': 'Filtreleri temizle',
   'quickAdd.field': 'Yeni görev başlığı',

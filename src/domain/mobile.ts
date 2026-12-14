@@ -43,3 +43,24 @@ export function nextFreeHour(
   }
   return null;
 }
+
+/**
+ * MOB-15: on a phone, one info banner at a time. The "best on desktop" hint
+ * waits for the tour to close and goes before the sample banner.
+ */
+export function showDesktopHint(s: {
+  phone: boolean;
+  dismissed: boolean;
+  tourOpen: boolean;
+}): boolean {
+  return s.phone && !s.dismissed && !s.tourOpen;
+}
+
+/** MOB-15 / IO-10: the sample banner waits while the desktop hint is shown. */
+export function showSampleBanner(s: {
+  hasSample: boolean;
+  dismissed: boolean;
+  desktopHint: boolean;
+}): boolean {
+  return s.hasSample && !s.dismissed && !s.desktopHint;
+}

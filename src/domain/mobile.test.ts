@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isPhoneWidth, nextFreeHour, scrollTargetDay, visibleDayCount } from './mobile';
+import {
+  isPhoneWidth,
+  nextFreeHour,
+  scrollTargetDay,
+  showDesktopHint,
+  showSampleBanner,
+  visibleDayCount,
+} from './mobile';
 
 describe('phone layout', () => {
   it('MOB-01: the phone layout applies below 640 px', () => {
@@ -55,5 +62,24 @@ describe('MOB-04: Schedule… default slot', () => {
   it('returns null when nothing fits before midnight', () => {
     expect(nextFreeHour([], '2026-12-10', 60, '2026-12-10', 23 * 60 + 10)).toBeNull();
     expect(nextFreeHour([at(23 * 60)], '2026-12-10', 60, '2026-12-10', 22 * 60 + 30)).toBeNull();
+  });
+});
+
+describe('MOB-15: best-on-desktop hint', () => {
+  const hint = { phone: true, dismissed: false, tourOpen: false };
+  it('shows on a phone until dismissed, never from 640 px up', () => {
+    expect(showDesktopHint(hint)).toBe(true);
+    expect(showDesktopHint({ ...hint, dismissed: true })).toBe(false);
+    expect(showDesktopHint({ ...hint, phone: false })).toBe(false);
+  });
+  it('waits while the tour is open', () => {
+    expect(showDesktopHint({ ...hint, tourOpen: true })).toBe(false);
+  });
+  it('holds the sample banner back while it is shown (one banner at a time)', () => {
+    const sample = { hasSample: true, dismissed: false, desktopHint: false };
+    expect(showSampleBanner(sample)).toBe(true);
+    expect(showSampleBanner({ ...sample, desktopHint: true })).toBe(false);
+    expect(showSampleBanner({ ...sample, dismissed: true })).toBe(false);
+    expect(showSampleBanner({ ...sample, hasSample: false })).toBe(false);
   });
 });

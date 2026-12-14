@@ -70,6 +70,8 @@ export interface UiActions {
   setLanguage: (language: Language | null) => void;
   /** TOUR-01 */
   setTourDone: (done: boolean) => void;
+  /** MOB-15 */
+  dismissDesktopHint: () => void;
 }
 
 export type UiStoreState = UiState & UiActions;
@@ -128,6 +130,7 @@ export function createUiStore(storage?: Storage) {
         setMobileTab: (mobileTab) => set({ mobileTab }),
         setLanguage: (language) => set({ language }),
         setTourDone: (tourDone) => set({ tourDone }),
+        dismissDesktopHint: () => set({ desktopHintDismissed: true }),
       }),
       {
         name: UI_KEY,
@@ -155,6 +158,7 @@ export function createUiStore(storage?: Storage) {
           mobileTab: s.mobileTab,
           language: s.language,
           tourDone: s.tourDone,
+          desktopHintDismissed: s.desktopHintDismissed,
         }),
         merge: (persisted, current) => ({ ...current, ...parseUiState(persisted) }),
       },
