@@ -1,16 +1,652 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/geist';
-@import '@fontsource-variable/geist-mono';
+
+/* THEME-01: light and dark follow `data-theme` on <html>. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  /* TECH-12: one family, the system font (SF Pro on macOS). */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto,
+    'Helvetica Neue', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* THEME-02: semantic colour tokens. These are the dark values; the light
+     values override them below. Status, accent and category hues stay
+     Tailwind's (COLOR-02, COLOR-06). */
+  --color-canvas: #09090b;
+  --color-surface: #18181b;
+  --color-fill: #27272a;
+  --color-fill-2: #3f3f46;
+  --color-fg: #f4f4f5;
+  --color-fg-2: #d4d4d8;
+  --color-fg-3: #a1a1aa;
+  --color-fg-4: #71717a;
+  --color-line: #27272a;
+  --color-line-2: #3f3f46;
+  --color-grid: rgb(255 255 255 / 0.06);
+  --color-accent: #a5b4fc;
+  --color-danger: #fca5a5;
+  --color-danger-tint: rgb(69 10 10 / 0.7);
+  --color-warn: #fcd34d;
+  --color-success: #4ade80;
+  --color-progress: #d4a017;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-bar: rgb(9 9 11 / 0.72);
+
+  /* THEME-03: raised surfaces get a hairline instead of a border. */
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.03);
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 32px -8px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 16px -6px rgb(0 0 0 / 0.7);
+  --shadow-drag: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 32px -8px rgb(0 0 0 / 0.7);
 }
 
-:root {
+:root,
+[data-theme='dark'] {
   color-scheme: dark;
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-canvas: #f5f5f7;
+  --color-surface: #ffffff;
+  --color-fill: #ececf0;
+  --color-fill-2: #dcdce2;
+  --color-fg: #1d1d1f;
+  --color-fg-2: #3a3a40;
+  --color-fg-3: #5b5b63;
+  --color-fg-4: #65656d;
+  --color-line: #e4e4e9;
+  --color-line-2: #cdcdd4;
+  --color-grid: rgb(0 0 0 / 0.07);
+  --color-accent: #4f46e5;
+  --color-danger: #c81e1e;
+  --color-danger-tint: #fdecec;
+  --color-warn: #a35200;
+  --color-success: #137336;
+  --color-progress: #8a6500;
+  --color-scrim: rgb(0 0 0 / 0.25);
+  --color-bar: rgb(245 245 247 / 0.72);
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.18);
+  --shadow-lift: 0 0 0 1px rgb(0 0 0 / 0.05), 0 6px 16px -6px rgb(0 0 0 / 0.2);
+  --shadow-drag: 0 0 0 1px rgb(0 0 0 / 0.06), 0 16px 32px -8px rgb(0 0 0 / 0.25);
+}
+
 body {
-  @apply bg-zinc-950 font-sans text-zinc-100 antialiased;
+  @apply bg-canvas font-sans text-fg antialiased;
+}
+
+/* MOTION-01: the only durations and easings used anywhere. */
+@theme static {
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
+  --duration-move: 340ms;
+  /* A long, quiet deceleration with no overshoot: things arrive, they don't bounce. */
+  --ease-out-soft: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+  /* Moving and resizing in place (MOTION-12): starts a little slower, settles softly. */
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  /* MOTION-16: a damped spring (damping ratio 0.8, about 1.5 % overshoot) for things
+     that arrive, move or respond to touch. Colour and opacity keep the curves above. */
+  --ease-spring: linear(
+    0,
+    0.0352,
+    0.1205,
+    0.2319,
+    0.3526,
+    0.4712,
+    0.5808,
+    0.6775,
+    0.7597,
+    0.8274,
+    0.8815,
+    0.9235,
+    0.955,
+    0.9779,
+    0.9938,
+    1.0043,
+    1.0106,
+    1.0139,
+    1.0151,
+    1.0149,
+    1.0138,
+    1.0121,
+    1.0103,
+    1.0085,
+    1.0068,
+    1.0053,
+    1.004,
+    1.0029,
+    1
+  );
+  /* FX-01: the completion fill. */
+  --duration-fx: 620ms;
+}
+
+/* MOTION-16: browsers without linear() easing fall back to the soft curves. */
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: var(--ease-glide);
+  }
+}
+
+/* MOTION-04: colour transitions on hover/focus; never opacity or layout. */
+@utility motion-fast {
+  transition-property:
+    color, background-color, border-color, text-decoration-color, box-shadow, scale;
+  transition-duration:
+    var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast),
+    var(--duration-base), var(--duration-base);
+  transition-timing-function:
+    var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft),
+    var(--ease-out-soft), var(--ease-spring);
+}
+
+/* MOTION-04 / MOTION-16: buttons give a little while pressed and spring back. */
+@utility press {
+  &:active:not(:disabled) {
+    scale: 0.97;
+    transition-duration: 60ms;
+  }
+}
+
+/* MOTION-16: a calendar block lifts a little under the pointer and gives when pressed. */
+@utility hover-lift {
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: var(--shadow-lift);
+      z-index: 1;
+    }
+  }
+  &:active {
+    scale: 0.985;
+  }
+}
+
+/* MOTION-06: the strikethrough fades in with the status colour. */
+@utility strike-fade {
+  text-decoration-line: line-through;
+  text-decoration-color: transparent;
+  transition-property: color, text-decoration-color;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-out-soft);
+  &.is-done {
+    text-decoration-color: currentColor;
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    transform: scale(0.96);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    transform: scale(0.97) translateY(4px);
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+  }
+}
+@keyframes tick-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes week-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+@keyframes week-in-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+/* MOTION-05: a block settles from where it was dropped (offset set by Block). */
+@keyframes settle {
+  from {
+    opacity: 0.6;
+    transform: translate(var(--settle-x, 0), var(--settle-y, 0)) scale(1.02);
+  }
+}
+
+/* MOTION-03: overlays fade + scale in from the Radix origin, fade out. */
+.anim-overlay {
+  transform-origin: var(--radix-popper-transform-origin);
+  &[data-state='open'] {
+    animation:
+      overlay-in var(--duration-slow) var(--ease-spring),
+      fade-in var(--duration-base) var(--ease-out-soft);
+  }
+  &[data-state='closed'] {
+    animation: fade-out calc(var(--duration-base) * 0.67) var(--ease-in-soft) forwards;
+  }
+}
+.anim-backdrop {
+  &[data-state='open'] {
+    animation: fade-in var(--duration-slow) var(--ease-out-soft);
+  }
+  &[data-state='closed'] {
+    animation: fade-out calc(var(--duration-slow) * 0.67) var(--ease-in-soft) forwards;
+  }
+}
+.anim-dialog {
+  &[data-state='open'] {
+    animation:
+      dialog-in var(--duration-move) var(--ease-spring),
+      fade-in var(--duration-base) var(--ease-out-soft);
+  }
+  &[data-state='closed'] {
+    animation: fade-out calc(var(--duration-slow) * 0.67) var(--ease-in-soft) forwards;
+  }
+}
+.anim-drawer {
+  &[data-state='open'] {
+    animation:
+      drawer-in var(--duration-move) var(--ease-spring),
+      fade-in var(--duration-base) var(--ease-out-soft);
+  }
+  &[data-state='closed'] {
+    animation: fade-out calc(var(--duration-slow) * 0.67) var(--ease-in-soft) forwards;
+  }
+}
+.anim-tick {
+  animation: tick-pop var(--duration-slow) var(--ease-spring);
+}
+.anim-fade-in {
+  animation: fade-in var(--duration-base) var(--ease-out-soft);
+}
+/* MOTION-05: the drag overlay lifts. */
+.anim-lift {
+  scale: 1.02;
+  box-shadow: var(--shadow-drag);
+}
+.week-in-next {
+  animation: week-in-next var(--duration-slow) var(--ease-out-soft);
+}
+.week-in-prev {
+  animation: week-in-prev var(--duration-slow) var(--ease-out-soft);
+}
+.anim-settle {
+  animation: settle var(--duration-move) var(--ease-spring);
+}
+/* MOTION-14: grid on/off swaps the day columns with a plain cross-fade. */
+.view-in {
+  animation: fade-in var(--duration-slow) var(--ease-out-soft);
+}
+
+/* MOTION-13: a timed block glides to a new time, length or overlap column. Blocks
+   are absolutely positioned, so this lays out only the block itself. */
+.block-glide {
+  transition-property:
+    color, background-color, border-color, text-decoration-color, box-shadow, top, left, width,
+    height;
+  transition-duration:
+    var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast),
+    var(--duration-fast), var(--duration-move), var(--duration-move), var(--duration-move),
+    var(--duration-move);
+  transition-timing-function:
+    var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft),
+    var(--ease-out-soft), var(--ease-spring), var(--ease-spring), var(--ease-spring),
+    var(--ease-spring);
+  /* CAL-13: resize stays 1:1 with the pointer. */
+  &.no-glide {
+    transition-property: color, background-color, border-color, text-decoration-color, box-shadow;
+  }
+}
+
+/* MOTION-04: a control that shows on row hover fades in (stays focusable). */
+.hover-fade {
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast) var(--ease-out-soft),
+    color var(--duration-fast) var(--ease-out-soft),
+    background-color var(--duration-fast) var(--ease-out-soft);
+  .group:hover > &,
+  .group:focus-within > &,
+  .group:hover > .hover-fade-host > &,
+  .group:focus-within > .hover-fade-host > & {
+    opacity: 1;
+  }
+}
+
+/* MOTION-04: hover controls fade in; hidden ones stay out of the tab order. */
+.hover-reveal {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast) var(--ease-out-soft),
+    visibility 0s linear var(--duration-fast);
+  .group:hover > &,
+  .group:focus-within > & {
+    visibility: visible;
+    opacity: 1;
+    transition:
+      opacity var(--duration-fast) var(--ease-out-soft),
+      visibility 0s;
+  }
+}
+
+/* MOTION-07: expand/collapse with grid-template-rows 0fr -> 1fr. */
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  /* RESP-04: the content never makes the row wider than its card. */
+  grid-template-columns: minmax(0, 1fr);
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration-slow) var(--ease-glide),
+    opacity var(--duration-slow) var(--ease-out-soft);
+  &[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  & > .reveal-inner {
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+  /* Once fully open, let focus rings and shadows escape. */
+  &[data-open='true'][data-settled='true'] > .reveal-inner {
+    overflow: visible;
+  }
+}
+
+/* MOTION-09: the now line glides between minute ticks. */
+.now-line {
+  transition: transform var(--duration-slow) linear;
+}
+
+/* MOTION-10: reduced motion keeps only short opacity fades. */
+@media (prefers-reduced-motion: reduce) {
+  .anim-overlay[data-state='open'],
+  .anim-dialog[data-state='open'],
+  .anim-drawer[data-state='open'],
+  .anim-tick,
+  .anim-settle,
+  .anim-fade-in,
+  .view-in,
+  .week-in-next,
+  .week-in-prev {
+    animation: fade-in var(--duration-fast) linear;
+  }
+  .block-glide {
+    transition-property: color, background-color, border-color, text-decoration-color;
+    transition-duration: var(--duration-fast);
+  }
+  .anim-overlay[data-state='closed'],
+  .anim-dialog[data-state='closed'],
+  .anim-drawer[data-state='closed'],
+  .anim-backdrop[data-state='closed'] {
+    animation: fade-out var(--duration-fast) linear forwards;
+  }
+  .anim-backdrop[data-state='open'] {
+    animation: fade-in var(--duration-fast) linear;
+  }
+  .anim-lift {
+    scale: none;
+  }
+  .press:active {
+    scale: none !important;
+  }
+  .reveal {
+    transition: opacity var(--duration-fast) linear;
+    grid-template-rows: 1fr;
+    &[data-open='false'] {
+      display: none;
+    }
+  }
+  .now-line {
+    transition: none;
+  }
+  .motion-fast {
+    transition-property: color, background-color, border-color, text-decoration-color;
+  }
+}
+
+/* CAL-17: a block that cannot show everything fades out at its bottom edge. */
+.block-fade {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+}
+
+/* LAYOUT-07: the task list slides out and the calendar takes the width. The
+   split animates grid-template-columns like MOTION-07 animates rows. */
+.panel-split {
+  transition: grid-template-columns var(--duration-move) var(--ease-glide);
+}
+.panel-slide {
+  transition: opacity var(--duration-move) var(--ease-out-soft);
+  [data-open='false'] > & {
+    opacity: 0;
+    transition-timing-function: var(--ease-in-soft);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-split {
+    transition: none;
+  }
+  .panel-slide {
+    transition: opacity var(--duration-fast) linear;
+  }
+}
+
+/* THEME-04: the theme switches the whole page at once; single controls don't fade behind. */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+/* MOTION-15: a theme switch cross-fades the page (View Transitions where supported). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-out-soft);
+}
+
+/* FX-01: completing an item fills it once from its leading edge in the Done colour,
+   then the fill dissolves into the resting Done tint. Played by playCompletionFx(). */
+@keyframes fill-sweep {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  55% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+.fx-complete::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--color-green-500) 18%, transparent);
+  transform-origin: left center;
+  animation: fill-sweep var(--duration-fx) var(--ease-out-soft) forwards;
+}
+/* FX-04: reduced motion keeps only a short fade. */
+@media (prefers-reduced-motion: reduce) {
+  .fx-complete::after {
+    transform: none;
+    animation: fade-out var(--duration-fast) linear forwards;
+  }
+  .hover-lift:active {
+    scale: none;
+  }
+}
+
+/* MOB-11: safe areas (viewport-fit=cover). */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* MOB-03: the phone calendar snaps a day at a time, after the sticky time column.
+   Snapping pauses while dragging, so edge auto-scroll can move freely (MOB-05). */
+.cal-snap {
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 3rem;
+  [data-phone] & [data-zone='grid'],
+  [data-phone] & [data-zone='day'] {
+    scroll-snap-align: start;
+  }
+}
+:root[data-dragging] .cal-snap {
+  scroll-snap-type: none;
+}
+
+@media (hover: none) {
+  /* MOB-07: hover-only controls are always visible on touch screens. */
+  .hover-fade,
+  .hover-reveal {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  /* MOB-13: no zoom on focus in iOS Safari. */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+  /* MOB-08: 44 × 44 px hit areas. Most controls simply grow; a checkbox keeps its
+     look and gets an invisible extension, with margins so it never overlaps a neighbour. */
+  button:not([role='checkbox']),
+  [role='button']:not([data-entry-id]),
+  [role='tab'],
+  [role='menuitem'],
+  [role='menuitemradio'],
+  [role='menuitemcheckbox'],
+  [role='option'],
+  input:not([type='checkbox'], [type='radio'], [type='hidden']),
+  select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  [role='checkbox'] {
+    position: relative;
+    margin-inline: 14px;
+    &::before {
+      content: '';
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      left: 50%;
+      top: 50%;
+      translate: -50% -50%;
+    }
+  }
+  /* MOB-05: a long press drags instead of selecting text or opening the callout. */
+  [data-entry-id],
+  [data-task-id] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* MOB-09: windows on a phone. Popovers become bottom sheets, dialogs sheets or full screen. */
+@media (max-width: 639.98px) {
+  [data-radix-popper-content-wrapper]:has(> [data-sheet]) {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    transform: none !important;
+    will-change: auto !important;
+    min-width: 0 !important;
+    z-index: 50 !important;
+    &::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: var(--color-scrim);
+      animation: fade-in var(--duration-base) var(--ease-out-soft);
+    }
+  }
+  [data-sheet] {
+    width: 100% !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: 90dvh !important;
+    border-radius: 1rem 1rem 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-surface);
+    transform-origin: bottom center;
+    &[data-state='open'] {
+      animation: sheet-in var(--duration-move) var(--ease-spring) !important;
+    }
+    & .resize-grip {
+      display: none;
+    }
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sheet][data-state='open'] {
+    animation: fade-in var(--duration-fast) linear !important;
+  }
+}
+@media (max-width: 639.98px) {
+  [data-phone-window] {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    translate: none !important;
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+  [data-phone-window='full'] {
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    padding-top: max(1rem, env(safe-area-inset-top));
+  }
+  [data-phone-window='sheet'] {
+    top: auto !important;
+    bottom: 0 !important;
+    max-height: 90dvh !important;
+    border-radius: 1rem 1rem 0 0 !important;
+    &[data-state='open'] {
+      animation: sheet-in var(--duration-move) var(--ease-spring) !important;
+    }
+  }
 }

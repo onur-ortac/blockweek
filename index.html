@@ -2,9 +2,73 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
-    <title>Blockweek</title>
+    <!-- MOB-11 / MOB-12 / MOB-13: safe areas, keyboard resizes the layout, pinch zoom allowed. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      /* THEME-05 / I18N-03: pick the theme and language before the first paint
+         (mirrors storedThemePreference and resolveLanguage). */
+      (function () {
+        var state = {};
+        try {
+          state = JSON.parse(localStorage.getItem('blockweek:ui')).state || {};
+        } catch (e) {}
+        var theme = state.theme;
+        if (theme !== 'light' && theme !== 'dark')
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+        var lang = state.language;
+        if (lang !== 'en' && lang !== 'tr') {
+          lang = 'en';
+          var tags = navigator.languages || [];
+          for (var i = 0; i < tags.length; i++) {
+            var primary = String(tags[i]).toLowerCase().split('-')[0];
+            if (primary === 'tr' || primary === 'en') {
+              lang = primary;
+              break;
+            }
+          }
+        }
+        document.documentElement.lang = lang;
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+    <!-- SHOW-07: static English tags for link previews (crawlers do not run JavaScript). -->
+    <title>Blockweek · weekly planner</title>
+    <meta
+      name="description"
+      content="A weekly planner where one task becomes many blocks on your calendar. Your data stays in your browser."
+    />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b" />
+    <meta property="og:title" content="Blockweek" />
+    <meta
+      property="og:description"
+      content="A weekly planner where one task becomes many blocks on your calendar. Your data stays in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Blockweek" />
+    <meta property="og:url" content="%SITE_URL%" />
+    <meta property="og:image" content="%SITE_URL%og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Blockweek: a task list next to a weekly calendar with coloured time blocks"
+    />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="tr_TR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Blockweek" />
+    <meta
+      name="twitter:description"
+      content="A weekly planner where one task becomes many blocks on your calendar. Your data stays in your browser."
+    />
+    <meta name="twitter:image" content="%SITE_URL%og-image.png" />
   </head>
   <body>
     <div id="root"></div>
