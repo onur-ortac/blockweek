@@ -14,11 +14,9 @@ A weekly planner where one task becomes many blocks on your calendar.
 
 ## Why I built it
 
-<!-- DRAFT for the owner to review: written from the "Why" notes in ROADMAP.md. -->
+Every planner I tried landed in one of three places. To-do lists were too simple: a list of things, with no idea of when I'd actually do them. All-in-one workspaces were too much: planning the week became a project of its own. Calendars got the time right but forgot the task: a block on Tuesday didn't know it was 40% of my exam prep. I wanted one thing in between, a task list that turns into blocks on my week. I couldn't find it, so I built Blockweek.
 
-I plan my weeks in time blocks, and every tool I tried made me choose: a to-do list that does not know when I will do things, or a calendar that does not know what I am working on. A task such as "AutoCAD homework" never fits in one sitting. I drop it on the calendar three or four times, each block needs its own name (HW1, HW2…), and I want to see how much of the whole task is really done.
-
-So I built the planner I wanted: the task lives once in a list, and every block of it on the calendar is a subtask with its own name, duration and weight. Then I kept using it every day and fixed what got in the way, from a "do this first" number to a phone layout, because people open a link on their phone first.
+In Blockweek the task lives once in a list, and every block of it on the calendar is a subtask with its own name, duration and weight. Then I kept using it every day and fixed what got in the way, from a "do this first" number to a phone layout, because people open a link on their phone first.
 
 ## Features
 
