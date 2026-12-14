@@ -135,4 +135,16 @@ describe('ui store', () => {
     expect(parsed.gridVisible).toBe(false);
     expect(parsed.mobileTab).toBe('calendar');
   });
+
+  it('MOB-15 / DATA-15: the desktop hint dismissal persists, and older states load', () => {
+    const storage = createMemoryStorage();
+    expect(createUiStore(storage).getState().desktopHintDismissed).toBe(false);
+    createUiStore(storage).getState().dismissDesktopHint();
+    expect(createUiStore(storage).getState().desktopHintDismissed).toBe(true);
+    const older: Record<string, unknown> = { ...defaultUiState(), gridVisible: false };
+    delete older.desktopHintDismissed;
+    const parsed = parseUiState(older);
+    expect(parsed.gridVisible).toBe(false);
+    expect(parsed.desktopHintDismissed).toBe(false);
+  });
 });

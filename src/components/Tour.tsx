@@ -2,7 +2,7 @@
 // the sample data is on screen; replayed from the ⋯ menu (Show tour).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { hasSampleData } from '../domain/sample';
-import { tourTarget, type TourStep } from '../domain/tour';
+import { isTourOpen, tourTarget, type TourStep } from '../domain/tour';
 import { t } from '../i18n/core';
 import { useDataStore } from '../store/dataStore';
 import { useOverlayStore } from '../store/overlayStore';
@@ -67,7 +67,7 @@ export function Tour() {
   const [placement, setPlacement] = useState<Placement | null>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   // Shown on its own only while the sample data is there (the first open).
-  const open = !tourDone && (hasSample || replay);
+  const open = isTourOpen({ tourDone, hasSample, replay });
   const target = tourTarget(step, phone);
 
   const finish = useCallback(() => {

@@ -1,15 +1,19 @@
-// DATA-17, IO-08, IO-09 / IO-10: banners under the top bar.
+// DATA-17, IO-08, IO-09 / IO-10, MOB-15: banners under the top bar.
 import { t } from '../../i18n/core';
-import { AlertTriangle, Archive, FlaskConical, X } from 'lucide-react';
+import { AlertTriangle, Archive, FlaskConical, Monitor, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { backupReminderDays, formatBackupAge, snoozeUntil } from '../../domain/backup';
+import { showDesktopHint, showSampleBanner } from '../../domain/mobile';
 import { hasSampleData } from '../../domain/sample';
+import { isTourOpen } from '../../domain/tour';
 import { useClockStore } from '../../store/clockStore';
 import { useDataStore } from '../../store/dataStore';
+import { useOverlayStore } from '../../store/overlayStore';
 import { useSaveStatusStore } from '../../store/saveStatusStore';
 import { useUiStore } from '../../store/uiStore';
 import { Collapse } from '../ui/Collapse';
 import { iconBtn } from '../ui/styles';
+import { usePhone } from '../ui/usePhone';
 import { exportData, startWithOwnData } from './ioActions';
 
 const link =
@@ -116,12 +120,12 @@ function BackupReminderBanner() {
 }
 
 /** IO-09 / IO-10 / SHOW-02 */
-function SampleBanner() {
+function SampleBanner({ desktopHint }: { desktopHint: boolean }) {
   const hasSample = useDataStore(hasSampleData);
   const dismissed = useUiStore((s) => s.sampleBannerDismissed);
   const dismiss = useUiStore((s) => s.dismissSampleBanner);
   return (
-    <Collapse open={hasSample && !dismissed}>
+    <Collapse open={showSampleBanner({ hasSample, dismissed, desktopHint })}>
       <Banner
         tone="info"
         label={t('banner.sample')}
@@ -142,12 +146,37 @@ function SampleBanner() {
   );
 }
 
+/** MOB-15 */
+function DesktopHintBanner({ open }: { open: boolean }) {
+  const dismiss = useUiStore((s) => s.dismissDesktopHint);
+  return (
+    <Collapse open={open}>
+      <Banner
+        tone="info"
+        label={t('banner.desktop')}
+        icon={<Monitor className="size-4 shrink-0 text-accent" aria-hidden />}
+        onDismiss={dismiss}
+      >
+        <span>{t('banner.desktopText')}</span>
+      </Banner>
+    </Collapse>
+  );
+}
+
 export function Banners() {
+  const phone = usePhone();
+  const dismissed = useUiStore((s) => s.desktopHintDismissed);
+  const tourDone = useUiStore((s) => s.tourDone);
+  const hasSample = useDataStore(hasSampleData);
+  const replay = useOverlayStore((s) => s.tourReplay);
+  const tourOpen = isTourOpen({ tourDone, hasSample, replay });
+  const desktopHint = showDesktopHint({ phone, dismissed, tourOpen });
   return (
     <>
       <StorageErrorBanner />
       <BackupReminderBanner />
-      <SampleBanner />
+      <DesktopHintBanner open={desktopHint} />
+      <SampleBanner desktopHint={desktopHint} />
     </>
   );
 }

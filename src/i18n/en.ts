@@ -204,6 +204,8 @@ export const en = {
   'banner.sampleText': 'This is sample data. Your data stays only in this browser.',
   'banner.startOwn': 'Start with my own data',
   'banner.keepExploring': 'Keep exploring',
+  'banner.desktop': 'Desktop hint',
+  'banner.desktopText': 'Best on a desktop. On a phone, plan tasks with Schedule… in their menu.',
   'quickAdd.hidden': 'Task added, hidden by filters',
   'filters.clear': 'Clear filters',
   'quickAdd.field': 'New task title',

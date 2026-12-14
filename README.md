@@ -36,7 +36,7 @@ So I built the planner I wanted: the task lives once in a list, and every block 
 
 - **Order and focus.** Every task has a number that stays put through sorting and filtering, the next task is highlighted, and the header shows `2/8 completed` with an All / Today switch. Finished tasks move to a Completed tab grouped by week.
 - **Light and dark.** Follows the system until you pick one with the sun/moon button.
-- **On your phone.** One column with Tasks and Calendar tabs, 1 to 3 days side by side, long press to drag, bottom sheets.
+- **On your phone.** Blockweek is desktop-first; the phone gets a lighter view: one column with Tasks and Calendar tabs, 1 to 3 days side by side, Schedule… instead of dragging from the list, long press to move blocks, bottom sheets.
 
   <img src="docs/media/phone-calendar.png" alt="The calendar on a phone" width="220" /> <img src="docs/media/phone-tasks.png" alt="The task list on a phone" width="220" />
 
@@ -102,7 +102,7 @@ A tab picks up changes made in another tab. If two tabs edit at the same time, t
 
 ## Türkçe
 
-Blockweek, bir görevin takviminde birçok bloğa dönüştüğü haftalık bir planlayıcı. Görev listede bir kez durur; takvimdeki her bloğu kendi adı, süresi ve ağırlığı olan bir alt görevdir. Durumlar (Beklemede, Planlandı, Sürüyor, Tamamlandı, Gecikti, Ertelendi) bloklardan ve saatten hesaplanır. Telefonda da çalışır, açık ve koyu tema vardır, arayüz Türkçe ve İngilizce kullanılabilir (tarayıcı diline göre açılır, `⋯` menüsünden değiştirilir).
+Blockweek, bir görevin takviminde birçok bloğa dönüştüğü haftalık bir planlayıcı. Görev listede bir kez durur; takvimdeki her bloğu kendi adı, süresi ve ağırlığı olan bir alt görevdir. Durumlar (Beklemede, Planlandı, Sürüyor, Tamamlandı, Gecikti, Ertelendi) bloklardan ve saatten hesaplanır. Masaüstü öncelikli tasarlandı; telefonda daha sade bir görünümle çalışır (görevler menüdeki Planla… ile planlanır), açık ve koyu tema vardır, arayüz Türkçe ve İngilizce kullanılabilir (tarayıcı diline göre açılır, `⋯` menüsünden değiştirilir).
 
 Verilerin yalnızca bu tarayıcıda kalır: hesap yok, sunucu yok, takip yok. Tarayıcı verilerini temizlersen silinir, o yüzden arada bir JSON olarak yedek al.
 

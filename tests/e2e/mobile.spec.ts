@@ -152,3 +152,13 @@ test('MOB-14 (4): every visible control on the Tasks tab has a 44 px hit area', 
   );
   expect(small).toEqual([]);
 });
+
+test('MOB-15: the best-on-desktop hint shows on a phone and stays dismissed', async ({ page }) => {
+  const hint = page.getByRole('status', { name: 'Desktop hint' });
+  await expect(hint).toContainText('Best on a desktop.');
+  await hint.getByRole('button', { name: 'Dismiss Desktop hint' }).click();
+  await expect(hint).toBeHidden();
+  await page.reload();
+  await expect(tabBar(page)).toBeVisible();
+  await expect(hint).toBeHidden();
+});

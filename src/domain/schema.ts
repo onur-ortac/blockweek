@@ -219,6 +219,8 @@ export const uiStateSchema = z.object({
   language: languageSchema.nullable().default(null),
   /** TOUR-01 */
   tourDone: z.boolean().default(false),
+  /** MOB-15 */
+  desktopHintDismissed: z.boolean().default(false),
 });
 
 export type Status = z.infer<typeof statusSchema>;
@@ -265,4 +267,5 @@ export const defaultUiState = (): UiState => ({
   mobileTab: 'calendar',
   language: null,
   tourDone: false,
+  desktopHintDismissed: false,
 });

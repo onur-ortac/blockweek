@@ -55,6 +55,7 @@ async function openApp(browser: Browser, shot: Shot = {}): Promise<Page> {
     language,
     // No banners in the pictures: the backup reminder and the sample banner are tested elsewhere.
     sampleBannerDismissed: true,
+    desktopHintDismissed: true,
     firstRunAt: NOW.toISOString(),
     lastExportAt: NOW.toISOString(),
     tourDone: true,
